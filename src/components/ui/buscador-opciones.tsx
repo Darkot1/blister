@@ -118,12 +118,12 @@ export function BuscadorOpciones({
               aria-label="Quitar selección"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => alCambiar("")}
-              className="grid size-7 place-items-center rounded-full text-tenue hover:bg-hueso hover:text-tinta"
+              className="grid size-7 place-items-center rounded-[var(--radius-chip)] text-tenue hover:bg-hueso hover:text-tinta"
             >
               <X aria-hidden className="size-3.5" />
             </button>
           )}
-          <ChevronDown aria-hidden className={`mr-1.5 size-4 text-tenue transition-transform ${abierto ? "rotate-180" : ""}`} />
+          <ChevronDown aria-hidden className={`mr-1.5 size-4 text-tenue transition-transform duration-200 ease-salida ${abierto ? "rotate-180" : ""}`} />
         </span>
       </div>
 
@@ -135,7 +135,7 @@ export function BuscadorOpciones({
           aria-label={etiqueta}
           // Que el clic no quite el foco antes de elegir.
           onMouseDown={(e) => e.preventDefault()}
-          className="absolute inset-x-0 top-full z-40 mt-1 max-h-64 overflow-y-auto rounded-2xl border border-linea bg-superficie p-1 shadow-flotante"
+          className="absolute inset-x-0 top-full z-40 mt-1 max-h-64 overflow-y-auto rounded-[var(--radius-tarjeta)] border border-linea bg-superficie p-1 shadow-flotante"
         >
           {filtradas.length ? (
             filtradas.map((o, i) => (
@@ -146,7 +146,7 @@ export function BuscadorOpciones({
                 aria-selected={o.valor === valor}
                 onMouseEnter={() => setActivo(i)}
                 onClick={() => elegir(o)}
-                className={`flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-sm ${i === activo ? "bg-hueso text-tinta" : "text-grafito"}`}
+                className={`flex cursor-pointer items-center gap-2 rounded-[var(--radius-chip)] px-3 py-2 text-sm ${i === activo ? "bg-hueso text-tinta" : "text-grafito"}`}
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate">{o.texto}</span>

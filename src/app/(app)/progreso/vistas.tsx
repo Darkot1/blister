@@ -1,15 +1,16 @@
 import Link from "next/link";
-import { ArrowRight, ClipboardList, LineChart, Ruler, Scale, Users } from "lucide-react";
+import { ChevronRight, ClipboardList, Dumbbell, LineChart, Ruler, Scale, Users } from "lucide-react";
 import { Encabezado } from "@/components/app/encabezado";
-import { GraficaLinea } from "@/components/datos/grafica-linea";
 import { Avatar } from "@/components/ui/avatar";
 import { EnlaceBoton } from "@/components/ui/boton";
-import { Aparece } from "@/components/ui/movimiento";
 import { CabeceraTarjeta, Lista, Tarjeta, Vacio, claseSegmentado, claseSegmento } from "@/components/ui/tarjeta";
 import { conParametros } from "@/components/ui/paginacion";
 import type { FilaResumen, progresoAlumno } from "@/lib/entrenamiento/progreso";
 import { fechaCorta, fechaSinAnio, numero } from "@/lib/formato";
 import { BarrasSemanas } from "./barras-semanas";
+import { PanelCuerpo, type SerieCuerpo } from "./panel-cuerpo";
+import { PanelRendimiento } from "./panel-rendimiento";
+import { VolumenGrupos } from "./volumen-grupos";
 import { SelectorAlumno } from "./selector-alumno";
 
 export type DatosProgreso = NonNullable<Awaited<ReturnType<typeof progresoAlumno>>>;
@@ -43,7 +44,7 @@ export function Resumen({ filas, filtro }: { filas: FilaResumen[]; filtro: strin
         />
       ) : (
         <>
-          <nav aria-label="Filtrar alumnos" className={`${claseSegmentado} mb-4 max-w-full overflow-x-auto`}>
+          <nav aria-label="Filtrar alumnos" className={`${claseSegmentado} mb-4 max-w-full overflow-x-auto [scrollbar-width:none]`}>
             {FILTROS.map((f) => (
               <Link
                 key={f.valor}
@@ -52,15 +53,14 @@ export function Resumen({ filas, filtro }: { filas: FilaResumen[]; filtro: strin
                 className={`${claseSegmento(f === elegido)} inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap`}
               >
                 {f.texto}
-                <span className="tabular-nums text-xs text-tenue">{filas.filter(f.cumple).length}</span>
+                <span className={`cifra text-xs ${f === elegido ? "text-sobre-tinta/70" : "text-tenue"}`}>{filas.filter(f.cumple).length}</span>
               </Link>
             ))}
           </nav>
-          <Aparece>
           <Tarjeta className="overflow-hidden">
             <div
               aria-hidden
-              className="hidden grid-cols-[minmax(0,2fr)_8rem_8rem_7rem_7rem_1rem] gap-4 border-b border-linea bg-hueso/50 px-5 py-2 md:grid"
+              className="hidden grid-cols-[minmax(0,2fr)_8rem_8rem_7rem_7rem_1rem] gap-4 border-b border-linea bg-hueso/50 px-4 py-2.5 md:grid"
             >
               <span className="etiqueta">Alumno</span>
               <span className="etiqueta text-right">Peso</span>
@@ -70,55 +70,81 @@ export function Resumen({ filas, filtro }: { filas: FilaResumen[]; filtro: strin
               <span />
             </div>
             {visibles.length === 0 ? (
-              <p className="px-5 py-8 text-center text-sm text-tenue">Ningún alumno en este filtro. Buena señal.</p>
+              <div className="p-4">
+                <Vacio titulo="Nadie pendiente" texto="Ningún alumno cae en este filtro. Buena señal." />
+              </div>
             ) : (
               <Lista>
                 {visibles.map((f) => (
                   <li key={f.id}>
                     <Link
                       href={`/progreso?alumno=${f.id}`}
-                      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-5 py-3 transition-colors hover:bg-hueso/40 md:grid-cols-[minmax(0,2fr)_8rem_8rem_7rem_7rem_1rem]"
+                      className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-2.5 transition-colors duration-150 hover:bg-hueso/40 md:grid-cols-[minmax(0,2fr)_8rem_8rem_7rem_7rem_1rem]"
                     >
                       <span className="flex min-w-0 items-center gap-3">
                         <Avatar id={f.id} nombres={f.nombres} apellidos={f.apellidos} tamano="sm" />
-                        <span className="truncate font-medium">{f.nombre}</span>
+                        <span className="truncate text-sm font-medium">{f.nombre}</span>
                       </span>
-                      <span className="text-right tabular-nums">
-                        {f.pesoActual !== null ? `${numero(f.pesoActual)} kg` : "—"}
-                        {f.cambioPeso !== null && <span className="block text-xs text-tenue">{conSigno(f.cambioPeso)} kg</span>}
+                      <span className="text-right text-sm">
+                        <span className="cifra">{f.pesoActual !== null ? numero(f.pesoActual) : "—"}</span>
+                        {f.pesoActual !== null && <span className="ml-1 font-mono text-[0.7rem] text-tenue">kg</span>}
+                        {f.cambioPeso !== null && <span className="cifra block text-xs text-tenue">{conSigno(f.cambioPeso)} kg</span>}
                       </span>
-                      <span className={`col-span-2 text-sm md:col-span-1 ${f.diasSinMedir === null || f.diasSinMedir >= 30 ? "text-aviso" : "text-tenue"}`}>
-                        <span className="md:hidden">Medición: </span>
-                        {f.ultimaMedicion ? fechaSinAnio(f.ultimaMedicion) : "Nunca"}
-                        {f.diasSinMedir !== null && f.diasSinMedir >= 30 && <span className="block text-xs">hace {f.diasSinMedir} días</span>}
-                      </span>
-                      <span className="hidden text-right tabular-nums md:block">{f.sesiones30}</span>
-                      <span className="hidden text-right tabular-nums md:block">{f.asistencia30 === null ? "—" : `${f.asistencia30} %`}</span>
-                      <ArrowRight aria-hidden className="hidden size-4 text-tenue md:block" />
+                      <MarcaMedicion fecha={f.ultimaMedicion} dias={f.diasSinMedir} />
+                      <span className="cifra hidden text-right text-sm md:block">{f.sesiones30}</span>
+                      <span className="cifra hidden text-right text-sm md:block">{f.asistencia30 === null ? "—" : `${f.asistencia30} %`}</span>
+                      <ChevronRight aria-hidden className="hidden size-4 text-tenue transition-transform duration-150 ease-salida group-hover:translate-x-0.5 md:block" />
                     </Link>
                   </li>
                 ))}
               </Lista>
             )}
-            <p className="border-t border-linea bg-hueso/50 px-5 py-2.5 tabular-nums text-xs text-tenue">
-              {visibles.length} de {filas.length} alumnos activos · asistencia = citas hechas sobre hechas + faltas
+            <p className="border-t border-linea bg-hueso/50 px-4 py-2.5 text-xs text-tenue">
+              <span className="cifra">{visibles.length} de {filas.length}</span> alumnos activos · asistencia = citas hechas sobre hechas + faltas
             </p>
           </Tarjeta>
-          </Aparece>
         </>
       )}
     </>
   );
 }
 
+/** Última medición: con 30 días o más (o nunca), marca cuadrada de aviso + texto; si no, la fecha tenue. */
+function MarcaMedicion({ fecha, dias }: { fecha: string | null; dias: number | null }) {
+  const vencida = dias === null || dias >= 30;
+  return (
+    <span className={`col-span-2 flex items-start gap-2 text-sm md:col-span-1 ${vencida ? "text-aviso" : "text-tenue"}`}>
+      {vencida && <span aria-hidden className="mt-[0.45rem] size-1.5 shrink-0 bg-aviso" />}
+      <span>
+        <span className="md:hidden">Medición: </span>
+        <span className="cifra">{fecha ? fechaSinAnio(fecha) : "Nunca"}</span>
+        {dias !== null && dias >= 30 && <span className="cifra block text-xs">hace {dias} días</span>}
+      </span>
+    </span>
+  );
+}
+
 export function VistaAlumno({ datos, ejercicioId, filas }: { datos: DatosProgreso; ejercicioId: string | null; filas: FilaResumen[] }) {
-  const { alumno, objetivo, peso, grasa, medidas, asistencia90, sesiones, semanas, ejercicios, ultimaMedicion } = datos;
+  const { alumno, objetivo, peso, grasa, medidas, asistencia90, sesiones, semanas, ejercicios, ultimaMedicion, gruposSemana } = datos;
   const nombre = `${alumno.nombres} ${alumno.apellidos}`;
   const pesoActual = peso.at(-1);
   const grasaActual = grasa.at(-1);
   const ultimas4 = semanas.slice(-4).reduce((t, s) => t + s.valor, 0);
   const elegido = ejercicios.find((e) => e.ejercicioId === ejercicioId) ?? ejercicios.find((e) => e.serie.length >= 2) ?? ejercicios[0];
   const metaPeso = objetivo?.valor_meta !== null && objetivo?.valor_meta !== undefined && /kg/i.test(objetivo.unidad ?? "") ? objetivo.valor_meta : null;
+  // Series del cuerpo con dos o más mediciones: la primera (peso, si la hay) abre la gráfica.
+  const seriesCuerpo: SerieCuerpo[] = [
+    {
+      clave: "peso",
+      texto: "Peso",
+      titulo: `Peso de ${nombre}`,
+      unidad: "kg",
+      puntos: peso,
+      referencia: metaPeso !== null ? { valor: metaPeso, etiqueta: `Meta ${numero(metaPeso)} kg` } : undefined,
+    },
+    { clave: "grasa", texto: "Grasa", titulo: `Grasa corporal de ${nombre}`, unidad: "%", puntos: grasa },
+    ...medidas.map((m) => ({ clave: m.clave, texto: m.etiqueta, titulo: `${m.etiqueta} de ${nombre}`, unidad: "cm", puntos: m.puntos })),
+  ].filter((s) => s.puntos.length >= 2);
 
   return (
     <>
@@ -140,7 +166,6 @@ export function VistaAlumno({ datos, ejercicioId, filas }: { datos: DatosProgres
       {/* Cifras clave */}
       <div className="mb-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Cifra
-          orden={0}
           etiqueta="Peso actual"
           valor={pesoActual ? numero(pesoActual.valor) : "—"}
           unidad={pesoActual ? "kg" : ""}
@@ -155,21 +180,18 @@ export function VistaAlumno({ datos, ejercicioId, filas }: { datos: DatosProgres
           ancha
         />
         <Cifra
-          orden={1}
           etiqueta="Grasa corporal"
           valor={grasaActual ? numero(grasaActual.valor) : "—"}
           unidad={grasaActual ? "%" : ""}
           contexto={grasa.length > 1 ? `${conSigno(grasaActual!.valor - grasa[0].valor)} puntos desde el inicio` : "Sin datos suficientes"}
         />
         <Cifra
-          orden={2}
           etiqueta="Sesiones"
           valor={String(ultimas4)}
           unidad="en 4 semanas"
           contexto={`${sesiones.length} registradas en total`}
         />
         <Cifra
-          orden={3}
           etiqueta="Asistencia · 90 días"
           valor={asistencia90.porcentaje === null ? "—" : String(asistencia90.porcentaje)}
           unidad={asistencia90.porcentaje === null ? "" : "%"}
@@ -182,22 +204,22 @@ export function VistaAlumno({ datos, ejercicioId, filas }: { datos: DatosProgres
         />
       </div>
 
-      <Aparece retraso={0.2} className="mb-4 grid gap-4 lg:grid-cols-3">
+      <div className="mb-4 grid gap-3 sm:gap-4 lg:grid-cols-3">
         <Tarjeta className="overflow-hidden lg:col-span-2">
           <section aria-labelledby="titulo-peso">
             <CabeceraTarjeta
               id="titulo-peso"
-              titulo="Peso"
-              accion={ultimaMedicion && <span className="text-xs text-tenue">Última medición: {fechaSinAnio(ultimaMedicion)}</span>}
+              titulo="Cuerpo"
+              accion={ultimaMedicion && <span className="text-xs text-tenue">Última medición: <span className="cifra text-grafito">{fechaSinAnio(ultimaMedicion)}</span></span>}
             />
             <div className="p-4 sm:p-5">
-              {peso.length >= 2 ? (
-                <GraficaLinea puntos={peso} unidad="kg" titulo={`Peso de ${nombre}`} />
+              {seriesCuerpo.length ? (
+                <PanelCuerpo series={seriesCuerpo} />
               ) : (
                 <Vacio
                   icono={<Scale aria-hidden className="size-5" />}
                   titulo="Hacen falta dos mediciones"
-                  texto="Con dos o más mediciones de peso verás aquí cómo cambia."
+                  texto="Con dos o más mediciones de peso, grasa o perímetros verás aquí cómo cambian."
                   accion={<EnlaceBoton href={`/alumnos/${alumno.id}`} variante="secundario">Registrar medición</EnlaceBoton>}
                 />
               )}
@@ -212,13 +234,12 @@ export function VistaAlumno({ datos, ejercicioId, filas }: { datos: DatosProgres
             </div>
           </section>
         </Tarjeta>
-      </Aparece>
+      </div>
 
       {/* Rendimiento por ejercicio */}
-      <Aparece retraso={0.3}>
       <Tarjeta className="mb-4 overflow-hidden">
         <section aria-labelledby="titulo-rendimiento">
-          <CabeceraTarjeta id="titulo-rendimiento" titulo="Rendimiento por ejercicio" accion={<span className="text-xs text-tenue">1RM estimado (Epley)</span>} />
+          <CabeceraTarjeta id="titulo-rendimiento" titulo="Rendimiento por ejercicio" accion={<span className="text-xs text-tenue">Toca un ejercicio para compararlo</span>} />
           {ejercicios.length === 0 ? (
             <div className="p-4 sm:p-5">
               <Vacio
@@ -229,61 +250,32 @@ export function VistaAlumno({ datos, ejercicioId, filas }: { datos: DatosProgres
               />
             </div>
           ) : (
-            <div className="grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-              <div className="border-b border-linea p-4 sm:p-5 lg:border-r lg:border-b-0">
-                <h3 className="titulo-display text-xl">{elegido.nombre}</h3>
-                <p className="mt-0.5 mb-3 text-sm text-tenue">
-                  {elegido.unoRMActual !== null
-                    ? `1RM estimado ${numero(elegido.unoRMActual)} kg${
-                        elegido.unoRMInicial !== null && elegido.serie.length > 1
-                          ? ` · ${conSigno(((elegido.unoRMActual - elegido.unoRMInicial) / elegido.unoRMInicial) * 100, 0)} % desde el ${fechaSinAnio(elegido.primeraFecha)}`
-                          : ""
-                      }`
-                    : "Sin series con peso y repeticiones para estimar el 1RM."}
-                </p>
-                {elegido.serie.length >= 2 ? (
-                  <GraficaLinea key={elegido.ejercicioId} puntos={elegido.serie} unidad="kg" titulo={`1RM estimado en ${elegido.nombre}`} alto={200} />
-                ) : (
-                  <p className="rounded-lg bg-hueso/60 px-3 py-4 text-sm text-tenue">Con dos sesiones de este ejercicio verás su evolución.</p>
-                )}
-              </div>
-              <div>
-                <p className="etiqueta px-4 pt-3 pb-1 sm:px-5">Ejercicios · {ejercicios.length}</p>
-                <ul className="max-h-96 divide-y divide-linea overflow-y-auto">
-                  {ejercicios.map((e) => {
-                    const actual = e.ejercicioId === elegido.ejercicioId;
-                    const cambio = e.unoRMActual !== null && e.unoRMInicial !== null && e.serie.length > 1 ? ((e.unoRMActual - e.unoRMInicial) / e.unoRMInicial) * 100 : null;
-                    return (
-                      <li key={e.ejercicioId}>
-                        <Link
-                          href={`/progreso?alumno=${alumno.id}&ejercicio=${e.ejercicioId}`}
-                          scroll={false}
-                          aria-current={actual ? "true" : undefined}
-                          className={`grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 px-4 py-2.5 transition-colors sm:px-5 ${actual ? "bg-hueso" : "hover:bg-hueso/40"}`}
-                        >
-                          <span className="min-w-0">
-                            <span className="block truncate text-sm font-medium">{e.nombre}</span>
-                            <span className="block text-xs text-tenue">
-                              {e.sesiones} {e.sesiones === 1 ? "sesión" : "sesiones"} · última {fechaSinAnio(e.ultimaFecha)}
-                            </span>
-                          </span>
-                          <span className="text-right tabular-nums text-sm">
-                            {e.ultimaMejor.pesoKg !== null ? `${numero(e.ultimaMejor.pesoKg)} × ${e.ultimaMejor.reps ?? "—"}` : "—"}
-                            {cambio !== null && <span className="block text-xs text-tenue">{conSigno(cambio, 0)} %</span>}
-                          </span>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            </div>
+            <PanelRendimiento ejercicios={ejercicios} inicial={elegido.ejercicioId} />
           )}
         </section>
       </Tarjeta>
-      </Aparece>
 
-      <Aparece retraso={0.4} className="grid gap-4 lg:grid-cols-2">
+      {/* Volumen semanal por grupo muscular */}
+      {gruposSemana !== null && (
+        <Tarjeta className="mb-4 overflow-hidden">
+          <section aria-labelledby="titulo-grupos">
+            <CabeceraTarjeta id="titulo-grupos" titulo="Series por grupo muscular" accion={<span className="text-xs text-tenue">Por semana · principal 1, secundario ½</span>} />
+            <div className="p-4 sm:p-5">
+              {gruposSemana.length ? (
+                <VolumenGrupos grupos={gruposSemana} />
+              ) : (
+                <Vacio
+                  icono={<Dumbbell aria-hidden className="size-5" />}
+                  titulo="Sin series en las últimas 8 semanas"
+                  texto="Cuando registre sesiones, aquí verás cuántas series semanales recibe cada grupo muscular."
+                />
+              )}
+            </div>
+          </section>
+        </Tarjeta>
+      )}
+
+      <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
         <Tarjeta className="overflow-hidden">
           <section aria-labelledby="titulo-medidas">
             <CabeceraTarjeta id="titulo-medidas" titulo="Medidas" />
@@ -305,9 +297,9 @@ export function VistaAlumno({ datos, ejercicioId, filas }: { datos: DatosProgres
                   {medidas.map((m) => (
                     <tr key={m.clave}>
                       <th scope="row" className="px-4 py-2.5 text-left font-normal sm:px-5">{m.etiqueta}</th>
-                      <td className="px-2 py-2.5 text-right tabular-nums text-tenue">{numero(m.inicial)}</td>
-                      <td className="px-2 py-2.5 text-right tabular-nums">{numero(m.actual)}</td>
-                      <td className="px-4 py-2.5 text-right tabular-nums font-medium sm:px-5">{m.mediciones > 1 ? `${conSigno(m.actual - m.inicial)} cm` : "—"}</td>
+                      <td className="cifra px-2 py-2.5 text-right text-tenue">{numero(m.inicial)}</td>
+                      <td className="cifra px-2 py-2.5 text-right">{numero(m.actual)}</td>
+                      <td className="cifra px-4 py-2.5 text-right font-semibold sm:px-5">{m.mediciones > 1 ? `${conSigno(m.actual - m.inicial)} cm` : "—"}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -318,7 +310,7 @@ export function VistaAlumno({ datos, ejercicioId, filas }: { datos: DatosProgres
 
         <Tarjeta className="overflow-hidden">
           <section aria-labelledby="titulo-historial">
-            <CabeceraTarjeta id="titulo-historial" titulo="Historial de sesiones" accion={sesiones.length > 0 && <span className="tabular-nums text-xs text-tenue">{sesiones.length}</span>} />
+            <CabeceraTarjeta id="titulo-historial" titulo="Historial de sesiones" accion={sesiones.length > 0 && <span className="cifra text-xs text-tenue">{sesiones.length}</span>} />
             {sesiones.length === 0 ? (
               <div className="p-4 sm:p-5">
                 <Vacio icono={<ClipboardList aria-hidden className="size-5" />} titulo="Sin sesiones registradas" texto="Abre una cita de entrenamiento en el calendario y usa «Registrar sesión»." />
@@ -327,16 +319,21 @@ export function VistaAlumno({ datos, ejercicioId, filas }: { datos: DatosProgres
               <Lista className="max-h-96 overflow-y-auto">
                 {sesiones.slice(0, 50).map((s) => (
                   <li key={s.id}>
-                    <Link href={`/sesiones/${s.id}`} className="grid grid-cols-[5rem_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 transition-colors hover:bg-hueso/40 sm:px-5">
-                      <span className="tabular-nums text-sm text-tenue">{fechaSinAnio(s.fecha)}</span>
+                    <Link href={`/sesiones/${s.id}`} className="grid grid-cols-[5rem_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 transition-colors duration-150 hover:bg-hueso/40 sm:px-5">
+                      <span className="cifra text-sm text-tenue">{fechaSinAnio(s.fecha)}</span>
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-medium">{s.dia ?? "Sesión libre"}</span>
                         <span className="block text-xs text-tenue">
-                          {s.ejercicios.length} {s.ejercicios.length === 1 ? "ejercicio" : "ejercicios"}
-                          {s.ejercicios.length > 0 && ` · ${numero(s.ejercicios.reduce((t, e) => t + e.volumenKg, 0) / 1000, 1)} t de volumen`}
+                          <span className="cifra">{s.ejercicios.length}</span> {s.ejercicios.length === 1 ? "ejercicio" : "ejercicios"}
+                          {s.ejercicios.length > 0 && (
+                            <>
+                              {" · "}
+                              <span className="cifra">{numero(s.ejercicios.reduce((t, e) => t + e.volumenKg, 0) / 1000, 1)} t</span> de volumen
+                            </>
+                          )}
                         </span>
                       </span>
-                      <span className="tabular-nums text-xs text-tenue">{s.rpe !== null ? `RPE ${numero(s.rpe)}` : ""}</span>
+                      <span className="cifra text-xs text-tenue">{s.rpe !== null ? `RPE ${numero(s.rpe)}` : ""}</span>
                     </Link>
                   </li>
                 ))}
@@ -344,14 +341,13 @@ export function VistaAlumno({ datos, ejercicioId, filas }: { datos: DatosProgres
             )}
           </section>
         </Tarjeta>
-      </Aparece>
+      </div>
     </>
   );
 }
 
-/** Cifra clave del bento: etiqueta, número grande en serif y una línea de contexto. */
+/** Cifra clave: rótulo de planilla, número protagonista en el cartel, unidad en mono y una línea de contexto. */
 function Cifra({
-  orden,
   etiqueta,
   valor,
   unidad,
@@ -359,29 +355,27 @@ function Cifra({
   oscura = false,
   ancha = false,
 }: {
-  /** Posición en el bento: escalona la entrada. */
-  orden: number;
   etiqueta: string;
   valor: string;
   unidad: string;
   contexto: string;
+  /** La celda protagonista (una por pantalla). */
   oscura?: boolean;
   /** En móvil ocupa las dos columnas (la primera y la última del bento). */
   ancha?: boolean;
 }) {
   return (
-    <Aparece
-      retraso={orden * 0.05}
-      className={`${ancha ? "col-span-2 sm:col-span-1" : ""} flex flex-col rounded-[var(--radius-tarjeta)] p-5 ${
-        oscura ? "bg-panel text-white" : "border border-linea bg-superficie"
+    <div
+      className={`${ancha ? "col-span-2 sm:col-span-1" : ""} flex flex-col rounded-[var(--radius-tarjeta)] p-4 sm:p-5 ${
+        oscura ? "bg-panel text-white" : "bg-superficie ring-1 ring-linea"
       }`}
     >
       <p className={`etiqueta ${oscura ? "text-white/55" : ""}`}>{etiqueta}</p>
       <p className="mt-auto pt-5 leading-none">
-        <span className="cifra-display text-4xl sm:text-5xl">{valor}</span>
-        {unidad && <span className={`ml-1.5 text-sm ${oscura ? "text-white/55" : "text-tenue"}`}>{unidad}</span>}
+        <span className="cifra-display text-[2.75rem] sm:text-5xl">{valor}</span>
+        {unidad && <span className={`ml-1.5 font-mono text-xs ${oscura ? "text-white/55" : "text-tenue"}`}>{unidad}</span>}
       </p>
       <p className={`mt-2 text-xs ${oscura ? "text-white/60" : "text-tenue"}`}>{contexto}</p>
-    </Aparece>
+    </div>
   );
 }

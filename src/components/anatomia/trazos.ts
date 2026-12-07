@@ -73,3 +73,29 @@ export const DETALLES: Record<Vista, string> = {
 };
 
 export const SLUGS_DIBUJADOS = new Set(Object.values(TRAZOS).flatMap((t) => Object.keys(t)));
+
+/**
+ * Articulaciones del mapa (modo condiciones): un punto por `slug` de public.articulaciones.
+ * Como los trazos, se dan en la mitad izquierda; las de la línea media (`central`) se pintan una sola vez.
+ */
+export const PUNTOS_ARTICULARES: Record<Vista, Record<string, { cx: number; cy: number; central?: boolean }>> = {
+  frontal: {
+    columna_cervical: { cx: 100, cy: 54, central: true },
+    hombro: { cx: 65, cy: 70 },
+    codo: { cx: 57, cy: 136 },
+    muneca: { cx: 52, cy: 182 },
+    cadera: { cx: 82, cy: 180 },
+    rodilla: { cx: 84, cy: 294 },
+    tobillo: { cx: 85, cy: 390 },
+  },
+  posterior: {
+    columna_cervical: { cx: 100, cy: 54, central: true },
+    columna_toracica: { cx: 100, cy: 100, central: true },
+    columna_lumbar: { cx: 100, cy: 150, central: true },
+    hombro: { cx: 65, cy: 70 },
+    codo: { cx: 58, cy: 136 },
+    muneca: { cx: 52, cy: 182 },
+    rodilla: { cx: 84, cy: 292 },
+    tobillo: { cx: 85, cy: 390 },
+  },
+};

@@ -13,8 +13,8 @@ function SemanaSvg({ dias }: { dias: readonly number[] }) {
         const entrena = dias.includes(i);
         return (
           <g key={letra} transform={`translate(${i * 21} 0)`}>
-            <rect width="18" height="18" rx="4" className={entrena ? "fill-tinta" : "fill-tinta/[0.08]"} />
-            <text x="9" y="28" textAnchor="middle" className="fill-tenue tabular-nums text-[7px]">
+            <rect width="18" height="18" rx="1.5" className={entrena ? "fill-tinta" : "fill-tinta/[0.08]"} />
+            <text x="9" y="28" textAnchor="middle" className="fill-tenue font-mono text-[7px]">
               {letra}
             </text>
           </g>
@@ -27,25 +27,25 @@ function SemanaSvg({ dias }: { dias: readonly number[] }) {
 /** Para una rutina nueva: elegir cómo se reparte la semana en lugar de empezar en blanco. */
 export function ElegirEstructura({ alElegir }: { alElegir: (dias: readonly string[]) => void }) {
   return (
-    <section aria-labelledby="titulo-estructura" className="rounded-[var(--radius-tarjeta)] border border-linea bg-superficie p-4 sm:p-5">
-      <h2 id="titulo-estructura" className="font-semibold">
+    <section aria-labelledby="titulo-estructura" className="rounded-[var(--radius-tarjeta)] bg-superficie p-4 ring-1 ring-linea sm:p-5">
+      <h2 id="titulo-estructura" className="titulo-display text-[1.75rem] leading-none">
         ¿Cómo repartes la semana?
       </h2>
-      <p className="mt-0.5 text-sm text-tenue">Elige una base y luego cambia lo que quieras: nombres, días y ejercicios.</p>
+      <p className="mt-1.5 text-sm text-tenue">Elige una base y luego cambia lo que quieras: nombres, días y ejercicios.</p>
       <ul className="mt-4 grid grid-cols-2 gap-2 xl:grid-cols-4">
         {ESTRUCTURAS.map((e) => (
           <li key={e.clave}>
             <button
               type="button"
               onClick={() => alElegir(e.dias)}
-              className="flex h-full w-full flex-col items-start gap-2 rounded-lg border border-linea p-3 text-left transition-colors hover:border-tinta/40 hover:bg-hueso/50"
+              className="flex h-full w-full flex-col items-start gap-2.5 rounded-[var(--radius-control)] border border-linea p-3 text-left transition-[border-color,background-color,transform] duration-150 ease-salida hover:border-linea-fuerte hover:bg-hueso/40 active:scale-[0.98]"
             >
               <SemanaSvg dias={e.semana} />
               <span>
                 <span className="block text-sm font-semibold">{e.titulo}</span>
                 <span className="block text-xs text-tenue">{e.detalle}</span>
               </span>
-              <span className="mt-auto text-xs text-tenue">{e.dias.join(" · ")}</span>
+              <span className="mt-auto border-t border-dashed border-linea pt-2 text-xs text-tenue">{e.dias.join(" · ")}</span>
             </button>
           </li>
         ))}
@@ -90,7 +90,7 @@ export function LineaDia({ bloques }: { bloques: BloqueEstado[] }) {
       <svg aria-hidden viewBox={`0 0 ${total} 8`} preserveAspectRatio="none" className="h-2.5 w-full">
         {minutos.map((m, i) =>
           m ? (
-            <rect key={bloques[i].clave} x={inicios[i]} width={Math.max(m - separacion, 0.1)} height="8" rx="0.4" className={TONOS[i % TONOS.length]} />
+            <rect key={bloques[i].clave} x={inicios[i]} width={Math.max(m - separacion, 0.1)} height="8" className={TONOS[i % TONOS.length]} />
           ) : null,
         )}
       </svg>
@@ -99,11 +99,11 @@ export function LineaDia({ bloques }: { bloques: BloqueEstado[] }) {
           minutos[i] ? (
             <li key={b.clave} className="flex items-center gap-1.5">
               <svg aria-hidden viewBox="0 0 8 8" className="size-2">
-                <rect width="8" height="8" rx="2" className={TONOS[i % TONOS.length]} />
+                <rect width="8" height="8" rx="1" className={TONOS[i % TONOS.length]} />
               </svg>
-              <span className="tabular-nums">{letraBloque(i)}</span>
+              <span className="font-mono">{letraBloque(i)}</span>
               <span className="min-w-0 flex-1 truncate">{b.nombre || ETIQUETA_BLOQUE[b.tipo]}</span>
-              <span className="tabular-nums">{minutos[i]} min</span>
+              <span className="cifra">{minutos[i]} min</span>
             </li>
           ) : null,
         )}

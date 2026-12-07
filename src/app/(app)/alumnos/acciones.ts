@@ -13,6 +13,7 @@ import {
   type EstadoFormulario,
 } from "@/lib/validaciones/alumno";
 import { ETIQUETA_TIPO_OBJETIVO } from "@/lib/formato";
+import { esquemaCondicion } from "@/lib/validaciones/condicion";
 
 const ERROR_GENERICO = "No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.";
 
@@ -173,4 +174,109 @@ export async function verContacto(alumnoId: string, campo: "telefono" | "correo"
   const { supabase } = await obtenerContexto();
   const { data } = await supabase.from("alumnos").select("telefono, correo").eq("id", alumnoId).maybeSingle();
   return data?.[campo] ?? null;
+}
+
+// ---------- Lesiones y condiciones ----------
+
+/** Traduce los errores conocidos de la tabla a lenguaje del entrenador. */
+function errorCondicion(codigo: string | undefined, formData: FormData): EstadoFormulario {
+  if (codigo === "23514") {
+    return { errores: { fecha_inicio: ["No puede ser posterior a la fecha en que se resolvió"] }, valores: valoresDe(formData) };
+  }
+  if (codigo === "23503") return { errores: { zona: ["Esa zona ya no existe: elige otra"] }, valores: valoresDe(formData) };
+  return { error: ERROR_GENERICO, valores: valoresDe(formData) };
+}
+
+function leerCondicion(formData: FormData) {
+  const datos = esquemaCondicion.safeParse(Object.fromEntries(formData));
+  if (!datos.success) return { ok: false as const, estado: { errores: z.flattenError(datos.error).fieldErrors, valores: valoresDe(formData) } };
+  if (datos.data.fecha_inicio && datos.data.fecha_inicio > hoyBogota()) {
+    return { ok: false as const, estado: { errores: { fecha_inicio: ["No puede ser una fecha futura"] }, valores: valoresDe(formData) } };
+  }
+  return { ok: true as const, datos: datos.data };
+}
+
+export async function crearCondicion(alumnoId: string, _: EstadoFormulario, formData: FormData): Promise<EstadoFormulario> {
+  if (!esId(alumnoId)) return { error: ERROR_GENERICO };
+  const lectura = leerCondicion(formData);
+  if (!lectura.ok) return lectura.estado;
+
+  const { supabase } = await obtenerContexto();
+  // La RLS (acceso_alumno) rechaza el alta si el alumno no es de tu espacio.
+  const { error } = await supabase.from("condiciones_alumno").insert({ ...lectura.datos, alumno_id: alumnoId });
+  if (error) return errorCondicion(error.code, formData);
+
+  refresh();
+  return { ok: true };
+}
+
+export async function actualizarCondicion(
+  alumnoId: string,
+  condicionId: string,
+  _: EstadoFormulario,
+  formData: FormData,
+): Promise<EstadoFormulario> {
+  if (!esId(alumnoId) || !esId(condicionId)) return { error: ERROR_GENERICO };
+  const lectura = leerCondicion(formData);
+  if (!lectura.ok) return lectura.estado;
+
+  const { supabase } = await obtenerContexto();
+  const { data, error } = await supabase
+    .from("condiciones_alumno")
+    .update(lectura.datos)
+    .eq("id", condicionId)
+    .eq("alumno_id", alumnoId)
+    .select("id");
+  if (error) return errorCondicion(error.code, formData);
+  if (!data?.length) return { error: "No encontramos esa condición. Recarga la página.", valores: valoresDe(formData) };
+
+  refresh();
+  return { ok: true };
+}
+
+/** Dar de alta (resuelta) o reabrir. Se prefiere a borrar: el historial de lesiones importa. */
+export async function cambiarEstadoCondicion(
+  alumnoId: string,
+  condicionId: string,
+  estado: "activo" | "resuelto",
+): Promise<{ error?: string }> {
+  if (!esId(alumnoId) || !esId(condicionId) || (estado !== "activo" && estado !== "resuelto")) {
+    return { error: "Cambio no válido." };
+  }
+  const { supabase } = await obtenerContexto();
+  const { data, error } = await supabase
+    .from("condiciones_alumno")
+    .update({ estado, fecha_resolucion: estado === "resuelto" ? hoyBogota() : null })
+    .eq("id", condicionId)
+    .eq("alumno_id", alumnoId)
+    .select("id");
+  if (error?.code === "23514") return { error: "Empezó después de hoy: corrige su fecha de inicio antes de darla de alta." };
+  if (error || !data?.length) return { error: "No se pudo cambiar la condición. Inténtalo de nuevo." };
+  refresh();
+  return {};
+}
+
+/** Solo para registros hechos por error; lo normal es marcarla como resuelta. */
+export async function borrarCondicion(alumnoId: string, condicionId: string): Promise<{ error?: string }> {
+  if (!esId(alumnoId) || !esId(condicionId)) return { error: "No se pudo borrar." };
+  const { supabase, usuarioId, organizacionId } = await obtenerContexto();
+  // Solo propietario/admin borran historial de salud (la política `condiciones_eliminar` lo exige en la base).
+  const { data: membresia } = await supabase
+    .from("miembros_organizacion")
+    .select("rol")
+    .eq("organizacion_id", organizacionId)
+    .eq("usuario_id", usuarioId)
+    .maybeSingle();
+  if (membresia?.rol !== "propietario" && membresia?.rol !== "admin") {
+    return { error: "Solo el propietario o un administrador puede borrar una condición. Puedes darla de alta." };
+  }
+  const { data, error } = await supabase
+    .from("condiciones_alumno")
+    .delete()
+    .eq("id", condicionId)
+    .eq("alumno_id", alumnoId)
+    .select("id");
+  if (error || !data?.length) return { error: "No se pudo borrar la condición. Inténtalo de nuevo." };
+  refresh();
+  return {};
 }

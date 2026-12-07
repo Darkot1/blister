@@ -5,6 +5,14 @@ export const alt = "Blister Fitness: agenda, alumnos, rutinas y progreso para en
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
+const HIERRO = "#121110";
+const TIZA = "#f1ede4";
+const SENAL = "#ff5a1f";
+
+/**
+ * El cartel de la portada: hierro, tiza y la cinta naranja detrás de "página". Con la letra por defecto de
+ * Satori (sin pedir Big Shoulders a Google) para que siga generándose en el build, sin red.
+ */
 export default function Imagen() {
   return new ImageResponse(
     (
@@ -15,31 +23,32 @@ export default function Imagen() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          padding: 80,
-          background: "radial-gradient(ellipse 70% 60% at 50% 0%, rgba(82,102,235,0.35), #12121b 70%)",
-          backgroundColor: "#12121b",
-          color: "#f5f5f8",
+          padding: 72,
+          backgroundColor: HIERRO,
+          color: TIZA,
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-          <div style={{ display: "flex", width: 64, height: 64, borderRadius: 32, background: "#f5f5f8", alignItems: "center", justifyContent: "center" }}>
-            <svg width="36" height="36" viewBox="0 0 20 20" fill="#171721">
-              <rect x="2" y="7.5" width="16" height="5" rx="1" opacity="0.35" />
-              <rect x="4" y="3" width="3" height="14" rx="1" />
-              <rect x="8.5" y="5" width="3" height="10" rx="1" />
-              <rect x="13" y="3" width="3" height="14" rx="1" />
+        <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
+          <div style={{ display: "flex", width: 60, height: 60, borderRadius: 10, background: TIZA, alignItems: "center", justifyContent: "center" }}>
+            <svg width="38" height="38" viewBox="0 0 20 20" fill={HIERRO}>
+              <rect x="1.5" y="8.75" width="17" height="2.5" rx="0.5" fill={SENAL} />
+              <rect x="3.5" y="3" width="3" height="14" rx="0.75" />
+              <rect x="8.5" y="5" width="3" height="10" rx="0.75" />
+              <rect x="13.5" y="3" width="3" height="14" rx="0.75" />
             </svg>
           </div>
-          <div style={{ fontSize: 40, fontWeight: 600, display: "flex", gap: 14, alignItems: "baseline" }}>
-            Blister
-            <span style={{ fontSize: 20, letterSpacing: 3, color: "rgba(245,245,248,0.55)" }}>FITNESS</span>
+          <div style={{ fontSize: 46, fontWeight: 800, letterSpacing: 1.5, display: "flex" }}>BLISTER</div>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", fontSize: 92, fontWeight: 800, lineHeight: 1, letterSpacing: -2, textTransform: "uppercase" }}>
+          <div style={{ display: "flex" }}>Tu día de entrenador,</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
+            en una sola
+            <span style={{ display: "flex", background: SENAL, color: HIERRO, padding: "0 12px" }}>página.</span>
           </div>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-          <div style={{ fontSize: 76, fontWeight: 600, lineHeight: 1.08, maxWidth: 900 }}>Tu día de entrenador, en una sola página.</div>
-          <div style={{ fontSize: 32, color: "rgba(245,245,248,0.7)" }}>Agenda, alumnos, rutinas y progreso para entrenadores personales.</div>
+        <div style={{ display: "flex", fontSize: 30, color: "rgba(241,237,228,0.7)" }}>
+          Agenda, alumnos, rutinas y progreso para entrenadores personales.
         </div>
-        <div style={{ display: "flex", height: 8, width: 160, borderRadius: 4, background: "#5266eb" }} />
       </div>
     ),
     size,

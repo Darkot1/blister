@@ -51,7 +51,7 @@ async function BotonSolicitudes() {
     <EnlaceBoton href="/alumnos/solicitudes" variante="secundario" aria-label={`Solicitudes${nuevas ? `: ${nuevas} nuevas` : ""}`}>
       <Inbox aria-hidden className="size-4" /> Solicitudes
       {nuevas > 0 && (
-        <span aria-hidden className="grid h-5 min-w-5 place-items-center rounded-full bg-acento px-1.5 text-xs font-semibold tabular-nums text-sobre-acento">
+        <span aria-hidden className="cifra grid h-5 min-w-5 place-items-center rounded-[var(--radius-chip)] bg-acento px-1.5 text-xs font-semibold text-sobre-acento">
           {nuevas}
         </span>
       )}
@@ -59,7 +59,7 @@ async function BotonSolicitudes() {
   );
 }
 
-const POR_PAGINA = 25;
+const POR_PAGINA = 20;
 
 const FILTROS = [
   { valor: "activo", texto: "Activos" },
@@ -122,7 +122,7 @@ async function ListaAlumnos({ searchParams }: { searchParams: Busqueda }) {
           </label>
         </Form>
         {/* Enlaces y no botones de envío: next/form no incluye el botón pulsado en la URL. */}
-        <nav aria-label="Filtrar por estado" className={`${claseSegmentado} max-w-full overflow-x-auto`}>
+        <nav aria-label="Filtrar por estado" className={`${claseSegmentado} max-w-full overflow-x-auto [scrollbar-width:none]`}>
           {FILTROS.map((f) => (
             <Link
               key={f.valor}
@@ -169,7 +169,7 @@ async function ListaAlumnos({ searchParams }: { searchParams: Busqueda }) {
                   <li key={a.id}>
                     <Link
                       href={`/alumnos/${a.id}`}
-                      className="grid grid-cols-[minmax(0,1fr)_auto_1rem] items-center gap-x-4 px-4 py-2.5 transition-colors hover:bg-hueso/40 md:grid-cols-[minmax(0,2fr)_minmax(0,1.6fr)_5rem_minmax(0,1fr)_7rem_1rem]"
+                      className="group grid grid-cols-[minmax(0,1fr)_auto_1rem] items-center gap-x-4 px-4 py-2.5 transition-colors duration-150 hover:bg-hueso/40 md:grid-cols-[minmax(0,2fr)_minmax(0,1.6fr)_5rem_minmax(0,1fr)_7rem_1rem]"
                     >
                       <span className="flex min-w-0 items-center gap-3">
                         <Avatar id={a.id} nombres={a.nombres} apellidos={a.apellidos} />
@@ -178,7 +178,7 @@ async function ListaAlumnos({ searchParams }: { searchParams: Busqueda }) {
                           {/* En móvil, el plan va bajo el nombre. */}
                           <span className="block truncate text-xs text-tenue md:hidden">
                             {plan ? plan.nombre : "Sin plan"}
-                            {anios !== null ? ` · ${anios} años` : ""}
+                            {anios !== null && <> · <span className="cifra">{anios}</span> años</>}
                           </span>
                         </span>
                       </span>
@@ -186,16 +186,18 @@ async function ListaAlumnos({ searchParams }: { searchParams: Busqueda }) {
                         {plan ? (
                           <>
                             <ListChecks aria-hidden className="size-3.5 shrink-0 text-tenue" />
-                            <span className="truncate">{plan.nombre}</span>
+                            <span className="truncate text-grafito">{plan.nombre}</span>
                           </>
                         ) : (
-                          <span className="text-tenue">Sin plan</span>
+                          <span className="font-mono text-xs text-tenue">— sin plan</span>
                         )}
                       </span>
-                      <span className="hidden tabular-nums text-[0.8rem] text-tenue md:block">{anios !== null ? `${anios} años` : "—"}</span>
-                      <span className="hidden tabular-nums text-[0.8rem] text-tenue md:block">{fechaCorta(a.fecha_inicio)}</span>
+                      <span className="hidden text-sm text-grafito md:block">
+                        {anios !== null ? <><span className="cifra">{anios}</span> <span className="font-mono text-[0.7rem] text-tenue">años</span></> : <span className="text-tenue">—</span>}
+                      </span>
+                      <span className="cifra hidden text-sm text-tenue md:block">{fechaCorta(a.fecha_inicio)}</span>
                       <span><InsigniaEstado estado={a.estado} /></span>
-                      <ChevronRight aria-hidden className="size-4 text-tinta/25" />
+                      <ChevronRight aria-hidden className="size-4 text-tenue/70 transition-[translate,color] duration-150 ease-salida group-hover:translate-x-0.5 group-hover:text-tinta" />
                     </Link>
                   </li>
                 );
@@ -209,8 +211,8 @@ async function ListaAlumnos({ searchParams }: { searchParams: Busqueda }) {
                 href={(n) => conParametros("/alumnos", { q, estado: estado === "activo" ? undefined : estado, pagina: n > 1 ? String(n) : undefined })}
               />
             ) : (
-              <p className="border-t border-linea bg-hueso/50 px-4 py-2.5 tabular-nums text-xs text-tenue">
-                {total === 1 ? "1 alumno" : `${total} alumnos`}
+              <p className="border-t border-linea bg-hueso/50 px-4 py-2.5 text-xs text-tenue">
+                <span className="cifra">{total}</span> {total === 1 ? "alumno" : "alumnos"}
               </p>
             )}
           </Tarjeta>

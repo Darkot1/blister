@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Eye, PauseCircle, PlayCircle, ScrollText } from "lucide-react";
 import { Encabezado } from "@/components/app/encabezado";
 import { EsqueletoLista } from "@/components/ui/esqueleto";
+import { POR_PAGINA, Paginacion, conParametros, consultarPagina, paginaPedida } from "@/components/ui/paginacion";
 import { CabeceraTarjeta, Tarjeta, Vacio } from "@/components/ui/tarjeta";
 import { fechaHora } from "@/lib/formato";
 import { exigirSuperadmin } from "@/lib/sesion";
@@ -17,7 +18,7 @@ const ACCION = {
   reactivar: { texto: "Reactivó", icono: PlayCircle, color: "text-exito" },
 } as const;
 
-export default function PaginaAccesos() {
+export default function PaginaAccesos({ searchParams }: PageProps<"/admin/accesos">) {
   return (
     <>
       <Encabezado
@@ -27,17 +28,21 @@ export default function PaginaAccesos() {
         acciones={<PestanasAdmin activa="accesos" />}
       />
       <Suspense fallback={<EsqueletoLista filas={6} />}>
-        <Accesos />
+        <Accesos searchParams={searchParams} />
       </Suspense>
     </>
   );
 }
 
-async function Accesos() {
+async function Accesos({ searchParams }: { searchParams: PageProps<"/admin/accesos">["searchParams"] }) {
+  const { pagina: paginaParametro } = await searchParams;
   const { supabase } = await exigirSuperadmin();
-  const { data, error } = await supabase.rpc("admin_accesos", { p_limite: 200 });
+  // La RPC devuelve como mucho los 500 registros más recientes; se paginan con limit/offset de PostgREST.
+  const { filas: accesos, error, total, pagina } = await consultarPagina(
+    (desde, hasta) => supabase.rpc("admin_accesos", { p_limite: 500 }, { count: "exact" }).range(desde, hasta),
+    paginaPedida(paginaParametro),
+  );
   if (error) throw new Error("No se pudo cargar la bitácora.");
-  const accesos = data ?? [];
 
   if (accesos.length === 0) {
     return <Vacio icono={<ScrollText className="size-5" />} titulo="Sin registros" texto="Aquí aparecerá cada consulta o cambio de estado de un espacio." />;
@@ -45,14 +50,16 @@ async function Accesos() {
 
   return (
     <Tarjeta className="overflow-hidden">
-      <CabeceraTarjeta titulo={`Últimos ${accesos.length} registros`} />
+      <CabeceraTarjeta titulo={`Registros · ${total}${total >= 500 ? " más recientes" : ""}`} />
       <ul className="divide-y divide-linea">
         {accesos.map((a) => {
           const { texto, icono: Icono, color } = ACCION[a.accion];
           return (
             <li key={a.id} className="flex items-start gap-3 px-4 py-3">
-              <Icono aria-hidden className={`mt-0.5 size-4 shrink-0 ${color}`} />
-              <div className="min-w-0 flex-1 text-sm">
+              <span aria-hidden className={`grid size-7 shrink-0 place-items-center rounded-[var(--radius-control)] bg-hueso ${color}`}>
+                <Icono className="size-4" />
+              </span>
+              <div className="min-w-0 flex-1 pt-1 text-sm">
                 <p>
                   <span className="font-medium">{a.superadmin ?? "Superadministrador"}</span> {texto.toLowerCase()}{" "}
                   {a.espacio_id ? (
@@ -63,13 +70,19 @@ async function Accesos() {
                     "un espacio eliminado"
                   )}
                 </p>
-                {a.motivo && <p className="mt-0.5 text-tenue">Motivo: {a.motivo}</p>}
+                {a.motivo && (
+                  <p className="mt-1.5 border-l-2 border-linea-fuerte pl-2.5 text-grafito">
+                    <span className="etiqueta mr-1.5">Motivo</span>
+                    {a.motivo}
+                  </p>
+                )}
               </div>
-              <time dateTime={a.creado_en} className="shrink-0 text-xs text-tenue">{fechaHora(a.creado_en)}</time>
+              <time dateTime={a.creado_en} className="cifra shrink-0 pt-0.5 text-xs text-tenue">{fechaHora(a.creado_en)}</time>
             </li>
           );
         })}
       </ul>
+      <Paginacion pagina={pagina} total={total} porPagina={POR_PAGINA} href={(n) => conParametros("/admin/accesos", { pagina: n })} />
     </Tarjeta>
   );
 }

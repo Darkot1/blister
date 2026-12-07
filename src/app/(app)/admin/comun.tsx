@@ -10,12 +10,12 @@ const ESTADO: Record<string, { texto: string; color: string }> = {
   archivado: { texto: "Archivado", color: "bg-tenue/60" },
 };
 
-/** Estado de un espacio de trabajo: punto de color + texto. */
+/** Estado de un espacio de trabajo: marca cuadrada de color + texto, en chip de 4 px (como el del alumno). */
 export function InsigniaEspacio({ estado }: { estado: string }) {
   const e = ESTADO[estado] ?? ESTADO.archivado;
   return (
-    <span className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full border border-linea bg-superficie px-2 text-xs font-medium">
-      <span aria-hidden className={`size-1.5 rounded-full ${e.color}`} />
+    <span className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-[var(--radius-chip)] bg-hueso px-2 text-xs font-medium">
+      <span aria-hidden className={`size-1.5 rounded-[1px] ${e.color}`} />
       {e.texto}
     </span>
   );
@@ -52,12 +52,12 @@ export const ROL: Record<string, string> = {
   asistente: "Asistente",
 };
 
-/** Cifra pequeña con su etiqueta, para rejillas de datos. */
+/** Cifra pequeña con su etiqueta, para rejillas de datos (celdas separadas por la regla de 1 px del contenedor). */
 export function Cifra({ titulo, valor, nota }: { titulo: string; valor: number | string; nota?: string }) {
   return (
-    <div className="bg-superficie p-4">
-      <p className="etiqueta">{titulo}</p>
-      <p className="cifra-display mt-2 text-2xl leading-none">{valor}</p>
+    <div className="min-w-0 bg-superficie p-4">
+      <p className="etiqueta truncate">{titulo}</p>
+      <p className="cifra-display mt-2.5 text-[2rem]">{valor}</p>
       {nota && <p className="mt-1.5 text-xs text-tenue">{nota}</p>}
     </div>
   );
@@ -86,7 +86,7 @@ export function ListaActividad({ actividad, conEspacio = false }: { actividad: A
         <li key={i} className="flex items-baseline gap-3 px-4 py-2.5 text-sm">
           <span
             aria-hidden
-            className={`size-1.5 shrink-0 translate-y-[-1px] rounded-full ${a.accion === "DELETE" ? "bg-peligro" : a.accion === "INSERT" ? "bg-exito" : "bg-tenue/60"}`}
+            className={`size-1.5 shrink-0 translate-y-[-1px] rounded-[1px] ${a.accion === "DELETE" ? "bg-peligro" : a.accion === "INSERT" ? "bg-exito" : "bg-tenue/60"}`}
           />
           <p className="min-w-0 flex-1">
             <span className="font-medium">{a.usuario ?? "Sistema"}</span> {ACCION[a.accion]} {ENTIDAD[a.tipo_entidad] ?? a.tipo_entidad}
@@ -99,7 +99,7 @@ export function ListaActividad({ actividad, conEspacio = false }: { actividad: A
               </>
             )}
           </p>
-          <time dateTime={a.creado_en} className="shrink-0 text-xs text-tenue">{fechaHora(a.creado_en)}</time>
+          <time dateTime={a.creado_en} className="cifra shrink-0 text-xs text-tenue">{fechaHora(a.creado_en)}</time>
         </li>
       ))}
     </ul>
@@ -126,12 +126,17 @@ export function CitasPorEstado({ conteo }: { conteo: Record<string, number> }) {
   return (
     <div className="p-4">
       <div className="flex items-baseline justify-between gap-3">
-        <p className="cifra-display text-3xl leading-none">{total}</p>
-        <p className="text-sm text-tenue">
-          Asistencia <span className="cifra font-semibold text-tinta">{asistencia === null ? "—" : `${asistencia} %`}</span>
+        <p className="flex items-baseline gap-1.5">
+          <span className="cifra-display text-[2.75rem]">{total}</span>
+          <span className="font-mono text-xs text-tenue">{total === 1 ? "cita" : "citas"}</span>
+        </p>
+        <p className="text-right">
+          <span className="etiqueta block">Asistencia</span>
+          <span className="cifra-display mt-1 block text-[1.75rem]">{asistencia === null ? "—" : `${asistencia} %`}</span>
         </p>
       </div>
-      <div aria-hidden className="mt-4 flex h-2.5 overflow-hidden rounded-full bg-tinta/[0.06]">
+      {/* Barra apilada con cortes de 1 px entre estados, como una regla de planilla. */}
+      <div aria-hidden className="mt-4 flex h-2 gap-px overflow-hidden rounded-[1px] bg-hueso">
         {estados.map((e) => (
           <span key={e} className={COLOR_CITA[e]} style={{ width: `${(conteo[e] / total) * 100}%` }} />
         ))}
@@ -140,8 +145,8 @@ export function CitasPorEstado({ conteo }: { conteo: Record<string, number> }) {
         {estados.length === 0 && <li className="col-span-2 text-tenue">Sin citas en este periodo.</li>}
         {estados.map((e) => (
           <li key={e} className="flex items-center gap-2">
-            <span aria-hidden className={`size-2 rounded-sm ${COLOR_CITA[e]}`} />
-            <span className="flex-1 text-tenue">{ETIQUETA_ESTADO_CITA[e] ?? e}</span>
+            <span aria-hidden className={`size-2 shrink-0 rounded-[1px] ${COLOR_CITA[e]}`} />
+            <span className="min-w-0 flex-1 truncate text-tenue">{ETIQUETA_ESTADO_CITA[e] ?? e}</span>
             <span className="cifra font-medium">{conteo[e]}</span>
           </li>
         ))}
@@ -168,19 +173,20 @@ export function GraficaSemanas({
         <figcaption className="mb-3 flex gap-4 text-xs text-tenue">
           {series.map((x) => (
             <span key={x.clave} className="inline-flex items-center gap-1.5">
-              <span aria-hidden className={`size-2 rounded-sm ${x.color}`} />
+              <span aria-hidden className={`size-2 rounded-[1px] ${x.color}`} />
               {x.texto}
             </span>
           ))}
         </figcaption>
       )}
-      <div aria-hidden className="grid h-32 grid-cols-12 items-end gap-1.5 border-b border-linea sm:gap-2.5">
-        {semanas.map((s) => (
+      <div aria-hidden className="grid h-32 grid-cols-12 items-end gap-1.5 border-b border-linea-fuerte sm:gap-2.5">
+        {semanas.map((s, i) => (
           <div key={s.semana} className="flex h-full items-end justify-center gap-0.5" title={`Semana del ${etiqueta(s.semana)}: ${series.map((x) => `${s[x.clave]} ${x.texto.toLowerCase()}`).join(", ")}`}>
             {series.map((x) => (
               <span
                 key={x.clave}
-                className={`w-full max-w-3 rounded-t-[3px] ${x.color}`}
+                // Con una sola serie, la semana en curso va en naranja: es lo que está pasando ahora.
+                className={`w-full max-w-3 rounded-t-[1px] ${series.length === 1 && i === semanas.length - 1 ? "bg-acento" : x.color}`}
                 style={{ height: Number(s[x.clave]) ? `${(Number(s[x.clave]) / maximo) * 100}%` : 2 }}
               />
             ))}
@@ -189,7 +195,7 @@ export function GraficaSemanas({
       </div>
       <div aria-hidden className="mt-1.5 grid grid-cols-12 gap-1.5 sm:gap-2.5">
         {semanas.map((s, i) => (
-          <span key={s.semana} className="text-center tabular-nums text-[0.6rem] whitespace-nowrap text-tenue">
+          <span key={s.semana} className="cifra text-center text-[0.6rem] whitespace-nowrap text-tenue">
             {i % 3 === 2 ? etiqueta(s.semana) : ""}
           </span>
         ))}

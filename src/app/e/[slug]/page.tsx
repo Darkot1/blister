@@ -66,7 +66,7 @@ export default function PaginaPublica({ params }: PageProps<"/e/[slug]">) {
             <div className="border-b border-linea">
               <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 md:px-10">
                 <Esqueleto className="h-6 w-40" />
-                <Esqueleto className="hidden h-10 w-44 rounded-full sm:block" />
+                <Esqueleto className="hidden h-10 w-44 rounded-[var(--radius-control)] sm:block" />
               </div>
             </div>
             <div className="bg-superficie">
@@ -74,7 +74,7 @@ export default function PaginaPublica({ params }: PageProps<"/e/[slug]">) {
                 <Esqueleto className="h-4 w-48" />
                 <Esqueleto className="h-24 w-full max-w-xl md:h-36" />
                 <Esqueleto className="h-6 w-full max-w-md" />
-                <Esqueleto className="h-12 w-56 rounded-full" />
+                <Esqueleto className="h-12 w-56 rounded-[var(--radius-control)]" />
               </div>
             </div>
           </div>

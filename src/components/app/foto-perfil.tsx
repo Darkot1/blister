@@ -1,7 +1,8 @@
 import Image from "next/image";
 import { iniciales } from "@/lib/formato";
 
-const TAMANOS = { sm: { caja: "size-8 rounded-full text-xs", px: 32 }, xl: { caja: "size-20 rounded-full text-2xl", px: 80 } };
+/** Placa casi cuadrada, como el avatar de los alumnos. */
+const TAMANOS = { sm: { caja: "size-8 rounded-[var(--radius-control)] text-sm", px: 32 }, xl: { caja: "size-20 rounded-[var(--radius-tarjeta)] text-[2rem]", px: 80 } };
 
 /** Foto del entrenador (la de Google si ingresó con Google); si no hay, sus iniciales sobre la superficie hueso. */
 export function FotoPerfil({
@@ -30,7 +31,7 @@ export function FotoPerfil({
     );
   }
   return (
-    <span aria-hidden className={`grid shrink-0 place-items-center bg-hueso font-medium text-grafito ${t.caja}`}>
+    <span aria-hidden className={`grid shrink-0 place-items-center bg-hueso font-display font-extrabold tracking-[0.02em] text-grafito uppercase ${t.caja}`}>
       {iniciales(nombres || "?", apellidos || "")}
     </span>
   );

@@ -1,9 +1,14 @@
 import { iniciales } from "@/lib/formato";
 
-// Fondos apagados con texto oscuro fijo: se leen igual en modo claro y oscuro.
-const FONDOS = ["#d9ddf5", "#e3e3ea", "#d8e7e1", "#ece2da", "#e4dcf0", "#dbe5ef"];
+// Tintes cálidos de tiza con texto oscuro fijo: se leen igual en modo claro y oscuro.
+const FONDOS = ["#efd8c8", "#e4dfd3", "#d5e1d0", "#ead3cf", "#d6dde3", "#eee1bf"];
 
-const TAMANOS = { sm: "size-8 text-xs rounded-full", md: "size-9 text-[0.8rem] rounded-full", xl: "size-16 text-xl rounded-full" };
+/** Placa casi cuadrada con las iniciales en la display condensada: una etiqueta de casillero. */
+const TAMANOS = {
+  sm: "size-8 text-sm rounded-[var(--radius-control)]",
+  md: "size-9 text-base rounded-[var(--radius-control)]",
+  xl: "size-16 text-[1.75rem] rounded-[var(--radius-tarjeta)]",
+};
 
 /** Avatar con iniciales; el fondo sale del id, así cada alumno conserva siempre el suyo. */
 export function Avatar({
@@ -22,9 +27,9 @@ export function Avatar({
   return (
     <span
       aria-hidden
-      className={`grid shrink-0 place-items-center font-medium ${TAMANOS[tamano]}`}
+      className={`grid shrink-0 place-items-center font-display font-extrabold tracking-[0.02em] uppercase ${TAMANOS[tamano]}`}
       // Tinte claro con texto oscuro fijo: se lee igual en los dos temas.
-      style={{ background: FONDOS[suma % FONDOS.length], color: "#1e1e2a" }}
+      style={{ background: FONDOS[suma % FONDOS.length], color: "#1a1815" }}
     >
       {iniciales(nombres, apellidos)}
     </span>

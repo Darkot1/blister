@@ -276,7 +276,7 @@ export function Plano({
       })}
     </svg>
 
-    <div className="absolute right-2 bottom-2 flex items-center gap-0.5 rounded-full bg-superficie/90 p-1 ring-1 ring-linea">
+    <div className="absolute right-2 bottom-2 flex items-center gap-0.5 rounded-[var(--radius-control)] bg-superficie/90 p-0.5 ring-1 ring-linea">
       <BotonZoom etiqueta="Alejar" disabled={vista.z <= 1} onClick={() => setVista((v) => escalar(v, 1 / 1.4))}>
         <ZoomOut aria-hidden className="size-4" />
       </BotonZoom>
@@ -300,7 +300,7 @@ function BotonZoom({ etiqueta, children, ...props }: React.ComponentProps<"butto
       type="button"
       aria-label={etiqueta}
       title={etiqueta}
-      className="grid size-8 place-items-center rounded-full text-grafito transition-colors hover:bg-hueso hover:text-tinta disabled:opacity-40 disabled:hover:bg-transparent"
+      className="grid size-8 place-items-center rounded-[calc(var(--radius-control)-2px)] text-grafito transition-[color,background-color,transform] duration-150 ease-salida hover:bg-hueso hover:text-tinta active:scale-[0.94] disabled:opacity-40 disabled:hover:bg-transparent disabled:active:scale-100"
       {...props}
     >
       {children}
@@ -374,8 +374,16 @@ function Placa({
   return (
     // El foco lo llevan los escritorios; la placa solo amplía la zona clicable.
     <g aria-hidden onClick={alTocar} className={alTocar ? "cursor-pointer" : undefined}>
-      <rect x={en.x - ancho / 2} y={base} width={ancho} height={20} rx={10} className={seleccionado ? "fill-tinta" : "fill-hueso"} />
-      <text x={en.x} y={base + 14} textAnchor="middle" fontSize={11} className={seleccionado ? "fill-sobre-tinta" : tenue ? "fill-tenue" : "fill-tinta"}>
+      {/* Rótulo de planilla: placa de 3 px (no píldora) y el nombre en mono, en mayúsculas. */}
+      <rect x={en.x - ancho / 2} y={base} width={ancho} height={20} rx={3} className={seleccionado ? "fill-tinta" : "fill-hueso"} />
+      <text
+        x={en.x}
+        y={base + 13.5}
+        textAnchor="middle"
+        fontSize={10}
+        letterSpacing="0.04em"
+        className={`font-mono uppercase ${seleccionado ? "fill-sobre-tinta" : tenue ? "fill-tenue" : "fill-tinta"}`}
+      >
         {texto}
       </text>
     </g>
@@ -409,15 +417,15 @@ function Personaje({ v, t, seleccionado, alTocar }: { v: VistaActor; t: number; 
       {seleccionado && !v.sentado && <ellipse cx={x} cy={y} rx={17} ry={7.5} fill="none" strokeWidth={2} className="stroke-acento" />}
       {!v.sentado && (
         <>
-          <rect x={x - 8} y={yb - 22} width={6} height={22 - (zancada ? 4 : 0)} rx={2} fill="#3a3f4b" />
-          <rect x={x + 2} y={yb - 22} width={6} height={22 - (zancada ? 0 : v.caminando ? 4 : 0)} rx={2} fill="#3a3f4b" />
+          <rect x={x - 8} y={yb - 22} width={6} height={22 - (zancada ? 4 : 0)} rx={2} fill="#3a3631" />
+          <rect x={x + 2} y={yb - 22} width={6} height={22 - (zancada ? 0 : v.caminando ? 4 : 0)} rx={2} fill="#3a3631" />
         </>
       )}
       <path d={`M ${x - hombro} ${yb - 18} V ${yb - 42} a ${hombro} ${hombro * 0.8} 0 0 1 ${hombro * 2} 0 V ${yb - 18} z`} fill={tinte} />
-      {cara && <Icono x={x - 7} y={yb - 38} width={14} height={14} color="#1e1e2a" strokeWidth={2} aria-hidden />}
+      {cara && <Icono x={x - 7} y={yb - 38} width={14} height={14} color="#171512" strokeWidth={2} aria-hidden />}
       {cara && ap.accesorio === "silbato" && (
         <>
-          <path d={`M ${x - 4} ${yb - 45} L ${x - 9} ${yb - 33}`} stroke="#1e1e2a" strokeWidth={0.8} />
+          <path d={`M ${x - 4} ${yb - 45} L ${x - 9} ${yb - 33}`} stroke="#171512" strokeWidth={0.8} />
           <rect x={x - 13} y={yb - 34} width={7} height={4} rx={1.5} fill="#c0c6ce" />
         </>
       )}
@@ -425,11 +433,11 @@ function Personaje({ v, t, seleccionado, alTocar }: { v: VistaActor; t: number; 
       <circle cx={x} cy={hy} r={11} fill={ap.piel} />
       {cara && (
         <>
-          <circle cx={x - 4 + ojo} cy={hy - 1} r={1.4} fill="#1e1e2a" />
-          <circle cx={x + 4 + ojo} cy={hy - 1} r={1.4} fill="#1e1e2a" />
-          <path d={`M ${x - 3.5 + ojo} ${hy + 4} q 3.5 2.5 7 0`} stroke="#1e1e2a" strokeWidth={1.2} fill="none" strokeLinecap="round" />
+          <circle cx={x - 4 + ojo} cy={hy - 1} r={1.4} fill="#171512" />
+          <circle cx={x + 4 + ojo} cy={hy - 1} r={1.4} fill="#171512" />
+          <path d={`M ${x - 3.5 + ojo} ${hy + 4} q 3.5 2.5 7 0`} stroke="#171512" strokeWidth={1.2} fill="none" strokeLinecap="round" />
           {ap.accesorio === "gafas" && (
-            <g fill="none" stroke="#1e1e2a" strokeWidth={1.1}>
+            <g fill="none" stroke="#171512" strokeWidth={1.1}>
               <circle cx={x - 4 + ojo} cy={hy - 1} r={3.3} />
               <circle cx={x + 4 + ojo} cy={hy - 1} r={3.3} />
               <path d={`M ${x - 0.7 + ojo} ${hy - 1} h 1.4`} />
@@ -440,11 +448,11 @@ function Personaje({ v, t, seleccionado, alTocar }: { v: VistaActor; t: number; 
       <Peinado ap={ap} x={x} hy={hy} cara={cara} capa="delante" />
       {ap.accesorio === "cinta" && <rect x={x - 11.5} y={hy - 7} width={23} height={3.5} rx={1} fill="#d9534f" />}
       {ap.accesorio === "audifonos" && (
-        <g fill="#2a2a33">
-          <path d={`M ${x - 12} ${hy} a 12 12 0 0 1 24 0`} fill="none" stroke="#2a2a33" strokeWidth={2.5} />
+        <g fill="#2a2723">
+          <path d={`M ${x - 12} ${hy} a 12 12 0 0 1 24 0`} fill="none" stroke="#2a2723" strokeWidth={2.5} />
           <rect x={x - 14.5} y={hy - 3} width={4.5} height={8} rx={1.5} />
           <rect x={x + 10} y={hy - 3} width={4.5} height={8} rx={1.5} />
-          {cara && <path d={`M ${x + 11} ${hy + 4} Q ${x + 9} ${hy + 8} ${x + 4 + ojo} ${hy + 7}`} fill="none" stroke="#2a2a33" strokeWidth={1.2} />}
+          {cara && <path d={`M ${x + 11} ${hy + 4} Q ${x + 9} ${hy + 8} ${x + 4 + ojo} ${hy + 7}`} fill="none" stroke="#2a2723" strokeWidth={1.2} />}
         </g>
       )}
       {ap.accesorio === "corona" && (
@@ -536,7 +544,7 @@ function Globo({ v, texto }: { v: VistaActor; texto: string }) {
   const ancho = puntos3 ? 30 : Math.min(180, texto.length * 6.1 + 18);
   return (
     <m.g {...APARECE} aria-hidden>
-      <rect x={x - ancho / 2} y={base - 20} width={ancho} height={20} rx={10} className="fill-superficie stroke-linea-fuerte" strokeWidth={1} />
+      <rect x={x - ancho / 2} y={base - 20} width={ancho} height={20} rx={5} className="fill-superficie stroke-linea-fuerte" strokeWidth={1} />
       <path d={`M ${x - 4} ${base - 1} l 4 6 l 4 -6`} className="fill-superficie" />
       {puntos3 ? (
         [-6, 0, 6].map((dx, i) => <Luz key={dx} cx={x + dx} cy={base - 10} className="fill-tinta" suave retraso={i * 0.16} />)

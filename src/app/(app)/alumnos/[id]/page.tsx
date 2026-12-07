@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { CalendarPlus, ClipboardList, Pencil } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, CalendarPlus, ClipboardList, Pencil } from "lucide-react";
 import { Encabezado } from "@/components/app/encabezado";
 import { LineaTendencia } from "@/components/datos/linea-tendencia";
 import { EnlaceBoton } from "@/components/ui/boton";
 import { Avatar } from "@/components/ui/avatar";
+import { POR_PAGINA, Paginacion, conParametros, consultarPagina, paginaPedida } from "@/components/ui/paginacion";
 import { InsigniaEstado } from "@/components/ui/insignia-estado";
-import { CabeceraTarjeta, Lista, Tarjeta } from "@/components/ui/tarjeta";
+import { CabeceraTarjeta, Lista, Tarjeta, Vacio } from "@/components/ui/tarjeta";
 import { Esqueleto, EsqueletoLista } from "@/components/ui/esqueleto";
 import { obtenerContexto } from "@/lib/sesion";
 import { ETIQUETA_TIPO_OBJETIVO, edad, fechaCorta, fechaHora, numero } from "@/lib/formato";
@@ -17,13 +19,14 @@ import { BotonCambioEstado, FormularioMedicion, FormularioNota } from "./compone
 import { ContactoOculto } from "./contacto";
 import { FotosProgreso } from "./fotos";
 import { PlanAlumno } from "./plan";
+import { CondicionesAlumno } from "./condiciones";
 
 export const metadata: Metadata = { title: "Alumno" };
 
-export default function PaginaAlumno({ params }: PageProps<"/alumnos/[id]">) {
+export default function PaginaAlumno({ params, searchParams }: PageProps<"/alumnos/[id]">) {
   return (
     <Suspense fallback={<CargandoPerfil />}>
-      <PerfilAlumno params={params} />
+      <PerfilAlumno params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
@@ -51,21 +54,57 @@ const COLUMNAS: { clave: keyof MedicionFila; titulo: string }[] = [
   { clave: "estatura_cm", titulo: "Estatura" },
 ];
 
-async function PerfilAlumno({ params }: { params: PageProps<"/alumnos/[id]">["params"] }) {
-  const { id } = await params;
+/** Mediciones que muestra la ficha; el historial completo está en Progreso. */
+const MEDICIONES_RECIENTES = 20;
+
+async function PerfilAlumno({
+  params,
+  searchParams,
+}: {
+  params: PageProps<"/alumnos/[id]">["params"];
+  searchParams: PageProps<"/alumnos/[id]">["searchParams"];
+}) {
+  const [{ id }, parametros] = await Promise.all([params, searchParams]);
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const { supabase } = await obtenerContexto();
-  const [{ data: alumno }, { data: mediciones }, { data: notas }, { data: objetivo }, { count: sesiones }] = await Promise.all([
+  const [
+    { data: alumno },
+    { data: mediciones, count: totalMediciones },
+    { data: primerPeso },
+    { filas: notas, total: totalNotas, pagina: paginaNotas },
+    { data: objetivo },
+    { count: sesiones },
+  ] = await Promise.all([
     supabase.from("alumnos").select("*").eq("id", id).maybeSingle(),
-    supabase.from("mediciones").select("*").eq("alumno_id", id).order("medido_en", { ascending: false }).limit(100),
     supabase
-      .from("notas_alumno")
-      .select("id, contenido, creado_en, autor_id")
+      .from("mediciones")
+      .select("*", { count: "exact" })
       .eq("alumno_id", id)
-      .is("archivado_en", null)
-      .order("creado_en", { ascending: false })
-      .limit(50),
+      .order("medido_en", { ascending: false })
+      .limit(MEDICIONES_RECIENTES),
+    // El peso de partida, aunque quede fuera de las recientes.
+    supabase
+      .from("mediciones")
+      .select("peso_kg")
+      .eq("alumno_id", id)
+      .not("peso_kg", "is", null)
+      .order("medido_en", { ascending: true })
+      .limit(1)
+      .maybeSingle(),
+    // Paginadas aparte (`?notas=`) para no mover las fotos.
+    consultarPagina(
+      (desde, hasta) =>
+        supabase
+          .from("notas_alumno")
+          .select("id, contenido, creado_en, autor_id", { count: "exact" })
+          .eq("alumno_id", id)
+          .is("archivado_en", null)
+          .order("creado_en", { ascending: false })
+          .order("id")
+          .range(desde, hasta),
+      paginaPedida(parametros.notas),
+    ),
     supabase
       .from("objetivos_alumno")
       .select("tipo, nombre, fecha_meta")
@@ -80,7 +119,7 @@ async function PerfilAlumno({ params }: { params: PageProps<"/alumnos/[id]">["pa
   if (!alumno) notFound();
 
   const autores = new Map<string, string>();
-  const idsAutores = [...new Set((notas ?? []).map((n) => n.autor_id))];
+  const idsAutores = [...new Set(notas.map((n) => n.autor_id))];
   if (idsAutores.length) {
     const { data: perfiles } = await supabase.from("perfiles").select("id, nombres").in("id", idsAutores);
     for (const p of perfiles ?? []) autores.set(p.id, p.nombres);
@@ -89,8 +128,14 @@ async function PerfilAlumno({ params }: { params: PageProps<"/alumnos/[id]">["pa
   const historial = mediciones ?? [];
   const conPeso = historial.filter((m) => m.peso_kg !== null);
   const pesoActual = conPeso[0]?.peso_kg ?? null;
-  const pesoInicial = conPeso.at(-1)?.peso_kg ?? null;
-  const cambioPeso = pesoActual !== null && pesoInicial !== null && conPeso.length > 1 ? pesoActual - pesoInicial : null;
+  const pesoInicial = primerPeso?.peso_kg ?? conPeso.at(-1)?.peso_kg ?? null;
+  const cambioPeso = pesoActual !== null && pesoInicial !== null && (totalMediciones ?? 0) > 1 ? pesoActual - pesoInicial : null;
+  // Enlaces de las listas paginadas: cada una conserva la página de la otra.
+  const urlFicha = (cambios: { notas?: number; fotos?: number }) =>
+    `${conParametros(`/alumnos/${id}`, {
+      notas: (cambios.notas ?? paginaNotas) > 1 ? (cambios.notas ?? paginaNotas) : undefined,
+      fotos: (cambios.fotos ?? paginaPedida(parametros.fotos)) > 1 ? (cambios.fotos ?? paginaPedida(parametros.fotos)) : undefined,
+    })}${cambios.fotos ? "#fotos" : cambios.notas ? "#notas" : ""}`;
   const anios = edad(alumno.fecha_nacimiento);
   const columnas = COLUMNAS.filter((c) => historial.some((m) => m[c.clave] !== null));
   const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date());
@@ -114,7 +159,7 @@ async function PerfilAlumno({ params }: { params: PageProps<"/alumnos/[id]">["pa
             {(sesiones ?? 0) > 0 && (
               <EnlaceBoton href={`/sesiones?alumno=${alumno.id}`} variante="secundario">
                 <ClipboardList aria-hidden className="size-4" /> Sesiones
-                <span className="tabular-nums text-xs text-tenue">{sesiones}</span>
+                <span className="cifra text-xs text-tenue">{sesiones}</span>
               </EnlaceBoton>
             )}
             {!archivado && (
@@ -130,14 +175,14 @@ async function PerfilAlumno({ params }: { params: PageProps<"/alumnos/[id]">["pa
         }
       />
 
-      {/* Bento de cifras clave: lo primero que el entrenador busca. */}
+      {/* Cifras clave: lo primero que el entrenador busca. El peso es la celda protagonista. */}
       <section aria-label="Resumen" className="mb-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <div className="col-span-2 flex flex-col rounded-[var(--radius-tarjeta)] bg-panel p-4 text-white lg:col-span-1">
           <p className="etiqueta text-white/50">Peso actual</p>
           <div className="mt-auto flex items-end justify-between gap-3 pt-5">
-            <p className="cifra-display text-5xl leading-none">
-              {numero(pesoActual)}
-              {pesoActual !== null && <span className="ml-1 text-base font-normal tracking-normal text-white/50">kg</span>}
+            <p className="leading-none">
+              <span className="cifra-display text-5xl">{numero(pesoActual)}</span>
+              {pesoActual !== null && <span className="ml-1.5 font-mono text-xs text-white/55">kg</span>}
             </p>
             <LineaTendencia
               valores={[...conPeso].reverse().map((m) => m.peso_kg as number)}
@@ -145,7 +190,7 @@ async function PerfilAlumno({ params }: { params: PageProps<"/alumnos/[id]">["pa
               className="text-white"
             />
           </div>
-          <p className="mt-2 text-xs text-white/55">
+          <p className="mt-2 text-xs text-white/60">
             {cambioPeso !== null
               ? `${cambioPeso > 0 ? "+" : ""}${numero(cambioPeso)} kg desde la primera medición`
               : conPeso.length ? `Medido el ${fechaCorta(conPeso[0].medido_en)}` : "Sin mediciones"}
@@ -165,6 +210,11 @@ async function PerfilAlumno({ params }: { params: PageProps<"/alumnos/[id]">["pa
           } />
       </section>
 
+      {/* Lesiones antes que el plan: es lo primero que hay que tener presente al entrenarlo. */}
+      <Suspense fallback={<Esqueleto className="mb-4 h-32 w-full" />}>
+        <CondicionesAlumno supabase={supabase} alumnoId={alumno.id} nombre={alumno.nombres} />
+      </Suspense>
+
       <Suspense fallback={<Esqueleto className="mb-4 h-48 w-full" />}>
         <PlanAlumno supabase={supabase} alumnoId={alumno.id} nombre={alumno.nombres} archivado={archivado} />
       </Suspense>
@@ -174,70 +224,100 @@ async function PerfilAlumno({ params }: { params: PageProps<"/alumnos/[id]">["pa
           <section aria-labelledby="titulo-mediciones">
             <CabeceraTarjeta
               id="titulo-mediciones"
-              titulo={`Mediciones${historial.length ? ` · ${historial.length}` : ""}`}
+              titulo={`Mediciones${totalMediciones ? ` · ${totalMediciones}` : ""}`}
             />
-            {!archivado && <div className="border-b border-linea p-4"><FormularioMedicion accion={registrarMedicion.bind(null, alumno.id)} hoy={hoy} /></div>}
+            {!archivado && <div className="border-b border-linea px-4 py-3"><FormularioMedicion accion={registrarMedicion.bind(null, alumno.id)} hoy={hoy} /></div>}
             {historial.length === 0 ? (
-              <p className="px-4 py-6 text-sm text-tenue">
-                Todavía no hay mediciones. La primera servirá como punto de partida para ver el progreso.
-              </p>
+              <div className="p-4">
+                <Vacio
+                  titulo="Sin mediciones"
+                  texto="La primera servirá como punto de partida para ver su progreso."
+                  className="py-8"
+                />
+              </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="etiqueta bg-hueso/50 text-left">
                     <tr>
-                      <th scope="col" className="px-4 py-2.5 font-medium">Fecha</th>
+                      <th scope="col" className="px-4 py-2.5 font-medium whitespace-nowrap">Fecha</th>
                       {columnas.map((c) => (
                         <th key={c.clave} scope="col" className="px-3 py-2.5 text-right font-medium whitespace-nowrap">{c.titulo}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-linea">
-                    {historial.map((m) => (
-                      <tr key={m.id} className="hover:bg-hueso/40">
-                        <th scope="row" className="px-4 py-2.5 text-left font-medium whitespace-nowrap">{fechaCorta(m.medido_en)}</th>
+                    {historial.map((m, i) => (
+                      // La medición más reciente es la vigente: muesca de acento, como la fila "ahora".
+                      // La muesca va en la primera celda: un ::before en el <tr> se volvería una celda más.
+                      <tr key={m.id} className={i === 0 ? "bg-hueso/60" : "transition-colors duration-150 hover:bg-hueso/40"}>
+                        <th scope="row" className={`cifra px-4 py-2.5 text-left font-medium whitespace-nowrap ${i === 0 ? "muesca" : ""}`}>
+                          {fechaCorta(m.medido_en)}
+                          {i === 0 && <span className="sr-only"> (la más reciente)</span>}
+                        </th>
                         {columnas.map((c) => (
-                          <td key={c.clave} className="cifra px-3 py-2.5 text-right tabular-nums text-[0.8rem] tracking-normal">{numero(m[c.clave] as number | null)}</td>
+                          <td key={c.clave} className={`cifra px-3 py-2.5 text-right ${i === 0 ? "text-tinta" : "text-grafito"}`}>{numero(m[c.clave] as number | null)}</td>
                         ))}
                       </tr>
                     ))}
                   </tbody>
                 </table>
+                {(totalMediciones ?? 0) > historial.length && (
+                  <Link
+                    href={`/progreso?alumno=${alumno.id}`}
+                    className="flex items-center justify-between border-t border-linea bg-hueso/50 px-4 py-2.5 text-sm font-medium text-grafito transition-colors hover:text-tinta"
+                  >
+                    <span>
+                      Las <span className="cifra">{historial.length}</span> más recientes · ver las <span className="cifra">{totalMediciones}</span> en Progreso
+                    </span>
+                    <ArrowRight aria-hidden className="size-4" />
+                  </Link>
+                )}
               </div>
             )}
           </section>
         </Tarjeta>
 
         <Tarjeta className="min-w-0 overflow-hidden">
-          <section aria-labelledby="titulo-notas">
-            <CabeceraTarjeta id="titulo-notas" titulo={`Notas${notas?.length ? ` · ${notas.length}` : ""}`} />
+          <section id="notas" aria-labelledby="titulo-notas" className="scroll-mt-20">
+            <CabeceraTarjeta id="titulo-notas" titulo={`Notas${totalNotas ? ` · ${totalNotas}` : ""}`} />
             <div className="border-b border-linea p-4"><FormularioNota accion={agregarNota.bind(null, alumno.id)} /></div>
-            {notas?.length ? (
+            {notas.length ? (
               <Lista ordenada>
                 {notas.map((n) => (
                   <li key={n.id} className="px-4 py-3">
                     <p className="text-sm whitespace-pre-line">{n.contenido}</p>
-                    <p className="mt-1.5 tabular-nums text-[0.7rem] text-tenue">
-                      {fechaHora(n.creado_en)}{autores.get(n.autor_id) ? ` · ${autores.get(n.autor_id)}` : ""}
+                    <p className="mt-1.5 text-xs text-tenue">
+                      <span className="cifra">{fechaHora(n.creado_en)}</span>
+                      {autores.get(n.autor_id) ? ` · ${autores.get(n.autor_id)}` : ""}
                     </p>
                   </li>
                 ))}
               </Lista>
             ) : (
-              <p className="px-4 py-6 text-sm text-tenue">Sin notas todavía.</p>
+              <p className="px-4 py-6 text-sm text-tenue">Sin notas todavía. Anota molestias, acuerdos o lo que notes en las sesiones.</p>
+            )}
+            {totalNotas > POR_PAGINA && (
+              <Paginacion pagina={paginaNotas} total={totalNotas} porPagina={POR_PAGINA} href={(n) => urlFicha({ notas: n })} />
             )}
           </section>
         </Tarjeta>
       </div>
 
       <Suspense fallback={<Esqueleto className="mt-4 h-40 w-full" />}>
-        <FotosProgreso supabase={supabase} alumnoId={alumno.id} nombre={alumno.nombres} />
+        <FotosProgreso
+          supabase={supabase}
+          alumnoId={alumno.id}
+          nombre={alumno.nombres}
+          pagina={paginaPedida(parametros.fotos)}
+          href={(n) => urlFicha({ fotos: n })}
+        />
       </Suspense>
 
       {/* Zona de riesgo aparte, al final. */}
-      <Tarjeta className="mt-8 flex flex-wrap items-center justify-between gap-4 border-dashed p-4">
+      <Tarjeta discontinua className="mt-8 flex flex-wrap items-center justify-between gap-4 p-4">
         <div>
-          <p className="text-sm font-medium">{archivado ? "Alumno archivado" : "Archivar alumno"}</p>
+          <p className="text-sm font-semibold">{archivado ? "Alumno archivado" : "Archivar alumno"}</p>
           <p className="text-sm text-tenue">
             {archivado ? "Reactívalo para volver a agendar y registrar mediciones." : "Deja de aparecer en tus listas; su historial se conserva."}
           </p>
@@ -275,9 +355,9 @@ function Cifra({
   return (
     <Tarjeta className={`flex flex-col p-4 ${className}`}>
       <p className="etiqueta">{etiqueta}</p>
-      <p className={`mt-auto pt-5 leading-tight ${pequena ? "titulo-display text-xl" : "cifra-display text-5xl leading-none"}`}>
-        {valor}
-        {unidad && <span className="ml-1 text-base font-normal tracking-normal text-tenue">{unidad}</span>}
+      <p className="mt-auto pt-5 leading-none">
+        <span className={pequena ? "titulo-display text-[1.75rem] leading-[0.95]" : "cifra-display text-5xl"}>{valor}</span>
+        {unidad && <span className="ml-1.5 font-mono text-xs text-tenue">{unidad}</span>}
       </p>
       {detalle && <p className="mt-2 text-xs text-tenue">{detalle}</p>}
     </Tarjeta>

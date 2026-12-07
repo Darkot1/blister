@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { animate, useReducedMotion, type AnimationPlaybackControls } from "motion/react";
+import { CURVA_CAJON, CURVA_SALIDA } from "./movimiento";
 
 /**
  * Diálogo modal sobre <dialog> nativo: atrapa el foco, cierra con Escape y
@@ -41,8 +42,9 @@ export function Dialogo({
   useEffect(() => {
     const dialogo = ref.current;
     if (!dialogo) return;
-    const fuera = lateral ? { x: "-100%" } : { opacity: 0, y: 24 };
-    const dentro = lateral ? { x: "0%" } : { opacity: 1, y: 0 };
+    // Diálogo: sube un poco y aparece (nunca desde la nada); cajón: entra entero por su lado.
+    const fuera = lateral ? { x: "-100%" } : { opacity: 0, y: 16, scale: 0.98 };
+    const dentro = lateral ? { x: "0%" } : { opacity: 1, y: 0, scale: 1 };
     if (abierto) {
       // Si se reabre a media salida, la salida se abandona y vuelve a entrar desde donde está.
       salida.current?.stop();
@@ -51,9 +53,9 @@ export function Dialogo({
         dialogo.showModal();
         animate(dialogo, fuera, { duration: 0 });
       }
-      animate(dialogo, dentro, quieto ? { duration: 0 } : { duration: 0.22, ease: [0.22, 1, 0.36, 1] });
+      animate(dialogo, dentro, quieto ? { duration: 0 } : lateral ? { duration: 0.32, ease: CURVA_CAJON } : { duration: 0.26, ease: CURVA_SALIDA });
     } else if (dialogo.open) {
-      const animacion = animate(dialogo, fuera, quieto ? { duration: 0 } : { duration: 0.16, ease: "easeIn" });
+      const animacion = animate(dialogo, fuera, quieto ? { duration: 0 } : { duration: 0.18, ease: CURVA_SALIDA });
       salida.current = animacion;
       animacion.then(() => {
         if (salida.current !== animacion) return;
@@ -96,19 +98,19 @@ export function Dialogo({
       }}
       className={
         lateral
-          ? "my-0 mr-auto ml-0 h-dvh max-h-dvh w-[min(18rem,85vw)] border-r border-linea bg-fondo p-0 text-tinta backdrop:bg-black/60"
-          : `mx-auto mt-auto mb-0 max-h-[92dvh] w-full max-w-full rounded-t-[var(--radius-elevada)] border border-linea bg-superficie p-0 text-tinta shadow-flotante backdrop:bg-black/60 backdrop:backdrop-blur-sm sm:m-auto sm:rounded-[var(--radius-elevada)] ${amplio ? "sm:w-[min(48rem,calc(100vw-2rem))]" : "sm:w-[min(32rem,calc(100vw-2rem))]"}`
+          ? "my-0 mr-auto ml-0 h-dvh max-h-dvh w-[min(18rem,85vw)] border-r border-linea bg-fondo p-0 text-tinta backdrop:bg-black/65"
+          : `mx-auto mt-auto mb-0 max-h-[92dvh] w-full max-w-full rounded-t-[var(--radius-elevada)] border border-linea bg-superficie p-0 text-tinta shadow-flotante backdrop:bg-black/65 sm:m-auto sm:rounded-[var(--radius-elevada)] ${amplio ? "sm:w-[min(48rem,calc(100vw-2rem))]" : "sm:w-[min(32rem,calc(100vw-2rem))]"}`
       }
     >
       {visible && (
         <div className={lateral ? "flex h-full flex-col" : ""}>
           <div className="flex items-center justify-between gap-4 border-b border-linea px-6 py-4">
-            <h2 id={idTitulo} className="titulo-display text-xl leading-tight">{titulo}</h2>
+            <h2 id={idTitulo} className="titulo-display text-[1.625rem] leading-none">{titulo}</h2>
             <button
               type="button"
               onClick={alCerrar}
               aria-label="Cerrar"
-              className="-mr-1.5 grid size-9 shrink-0 place-items-center rounded-full text-tenue hover:bg-hueso hover:text-tinta"
+              className="-mr-1.5 grid size-9 shrink-0 place-items-center rounded-[var(--radius-control)] text-tenue transition-[color,background-color,transform] duration-150 ease-salida hover:bg-hueso hover:text-tinta active:scale-[0.94]"
             >
               <X aria-hidden className="size-[18px]" />
             </button>

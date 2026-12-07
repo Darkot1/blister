@@ -14,6 +14,7 @@ import { DialogoConfirmar } from "@/components/ui/dialogo-confirmar";
 import { claseControl } from "@/components/ui/campo";
 import { APARECE, PULSO, RITMO_PULSO, useBucle } from "@/components/ui/movimiento";
 import { CabeceraTarjeta, Lista, Tarjeta } from "@/components/ui/tarjeta";
+import { Paginacion, conParametros } from "@/components/ui/paginacion";
 import { PUESTOS, useOficinaViva } from "./movimiento";
 import { Plano } from "./plano";
 import { borrarJunta, consultarJunta, crearBorradorRutina, guardarNotaJunta, leerJunta, preguntarAgente } from "./acciones";
@@ -95,7 +96,10 @@ function useMinuto() {
 /** Un alumno para el buscador de la junta. */
 export type AlumnoJunta = { id: string; nombre: string; detalle?: string };
 
-export function Oficina({ alumnos, historial }: { alumnos: AlumnoJunta[]; historial: ResumenJunta[] }) {
+/** Página del historial de juntas (paginado en el servidor, `?pagina=`). */
+type PaginaHistorial = { pagina: number; total: number; porPagina: number };
+
+export function Oficina({ alumnos, historial, paginaHistorial }: { alumnos: AlumnoJunta[]; historial: ResumenJunta[]; paginaHistorial: PaginaHistorial }) {
   const puestos = usePuestos();
   const [seleccionado, setSeleccionado] = useState<string | null>(null);
   const [eligiendoPara, setEligiendoPara] = useState<string | null>(null);
@@ -277,21 +281,24 @@ export function Oficina({ alumnos, historial }: { alumnos: AlumnoJunta[]; histor
           })}
         </ul>
       </Dialogo>
-      <HistorialJuntas juntas={historial} alumnos={alumnos} />
+      <HistorialJuntas juntas={historial} alumnos={alumnos} paginacion={paginaHistorial} />
     </div>
   );
 }
 
 /* ---------- Panel lateral ---------- */
 
+/** Trazo fijo sobre el tinte del agente: la tinta cálida del tema claro. */
+const TRAZO_AGENTE = "#171512";
+
 function IconoAgente({ agente, grande = false }: { agente: Agente; grande?: boolean }) {
   const Icono = agente.icono;
   return (
     <span
       aria-hidden
-      className={`grid shrink-0 place-items-center rounded-full ${grande ? "size-12" : "size-9"}`}
+      className={`grid shrink-0 place-items-center ${grande ? "size-12 rounded-[var(--radius-tarjeta)]" : "size-9 rounded-[var(--radius-control)]"}`}
       // Tinte claro con trazo oscuro fijo, como el avatar: se lee igual en los dos temas.
-      style={{ background: agente.tinte, color: "#1e1e2a" }}
+      style={{ background: agente.tinte, color: TRAZO_AGENTE }}
     >
       <Icono className={grande ? "size-5" : "size-4"} />
     </span>
@@ -338,14 +345,14 @@ function Convocar({
       <section aria-labelledby="titulo-convocar">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-linea px-5 py-4">
           <div className="min-w-0">
-            <h2 id="titulo-convocar" className="titulo-display text-lg leading-tight">Convocar una junta</h2>
-            <p className="mt-1 text-sm text-tenue">Elige un alumno o cuenta un caso: el líder lo reparte y cada agente lo revisa con IA.</p>
+            <h2 id="titulo-convocar" className="titulo-display text-[1.75rem] leading-none sm:text-[2rem]">Convocar una junta</h2>
+            <p className="mt-2 text-sm text-tenue">Elige un alumno o cuenta un caso: el líder lo reparte y cada agente lo revisa con IA.</p>
           </div>
           {haySentados && (
             <div className="flex items-center gap-2.5">
-              <ul aria-label="Agentes que asisten" className="flex -space-x-2">
+              <ul aria-label="Agentes que asisten" className="flex -space-x-1.5">
                 {[LIDER, ...asistentes].map((a) => (
-                  <li key={a.id} title={a.nombre} className="rounded-full ring-2 ring-superficie">
+                  <li key={a.id} title={a.nombre} className="rounded-[var(--radius-control)] ring-2 ring-superficie">
                     <IconoAgente agente={a} />
                   </li>
                 ))}
@@ -393,7 +400,7 @@ function Convocar({
                     aria-pressed={situacion === a.caso}
                     disabled={!esAtajo}
                     onClick={() => setSituacion(situacion === a.caso ? "" : a.caso)}
-                    className={`tactil rounded-full px-3 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                    className={`tactil h-7 rounded-[var(--radius-chip)] px-2.5 text-xs font-medium transition-[color,background-color,transform] duration-150 ease-salida active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 ${
                       situacion === a.caso ? "bg-tinta text-sobre-tinta" : "bg-hueso text-grafito hover:text-tinta"
                     }`}
                   >
@@ -464,11 +471,15 @@ function Detalle({
   return (
     <Tarjeta>
       <div className="flex items-center justify-between gap-3 border-b border-linea px-3 py-2">
-        <button type="button" onClick={alVolver} className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm text-tenue hover:bg-hueso hover:text-tinta">
-          <ArrowLeft aria-hidden className="size-4" /> Equipo
+        <button
+          type="button"
+          onClick={alVolver}
+          className="group etiqueta inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 transition-[color,background-color,transform] duration-150 ease-salida hover:bg-hueso hover:text-tinta active:scale-[0.97]"
+        >
+          <ArrowLeft aria-hidden className="size-3.5 transition-transform duration-150 ease-salida group-hover:-translate-x-0.5" /> Equipo
         </button>
-        <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-exito/10 px-2.5 text-xs font-medium text-exito">
-          <PlugZap aria-hidden className="size-3" /> Conectado
+        <span className="inline-flex h-6 items-center gap-1.5 rounded-[var(--radius-chip)] bg-hueso px-2 text-xs font-medium">
+          <PlugZap aria-hidden className="size-3 text-exito" /> Conectado
         </span>
       </div>
 
@@ -476,8 +487,8 @@ function Detalle({
         <div className="flex items-center gap-3">
           <IconoAgente agente={agente} grande />
           <div className="min-w-0">
-            <h2 className="titulo-display text-xl leading-tight">{agente.nombre}</h2>
-            <p className="text-sm text-tenue">{esLider ? "En su oficina" : puesto ? `Puesto ${puesto}` : "Sin puesto"} · {agente.cualidad}</p>
+            <h2 className="titulo-display text-[1.75rem] leading-none">{agente.nombre}</h2>
+            <p className="mt-1 text-sm text-tenue">{esLider ? "En su oficina" : puesto ? `Puesto ${puesto}` : "Sin puesto"} · {agente.cualidad}</p>
           </div>
         </div>
         <p className="mt-4 text-grafito">{agente.descripcion}</p>
@@ -485,7 +496,7 @@ function Detalle({
         <h3 className="etiqueta mt-5">Habilidades</h3>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {agente.habilidades.map((h) => (
-            <span key={h} className="rounded-full bg-hueso px-3 py-1 text-sm text-grafito">
+            <span key={h} className="rounded-[var(--radius-chip)] bg-hueso px-2 py-1 text-sm text-grafito">
               {h}
             </span>
           ))}
@@ -495,22 +506,22 @@ function Detalle({
         <ul className="mt-2 space-y-1.5 text-sm">
           {agente.tareas.map((t) => (
             <li key={t} className="flex gap-2">
-              <span aria-hidden className="mt-2 size-1 shrink-0 rounded-full bg-tenue" />
+              <span aria-hidden className="mt-2 size-1 shrink-0 bg-tenue" />
               {t}
             </li>
           ))}
         </ul>
 
         {/* Plegado: es largo y sirve para confiar en sus respuestas, no para usarlo a diario. */}
-        <details className="group mt-5 rounded-[var(--radius-tarjeta)] bg-hueso/50">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-sm font-medium text-grafito [&::-webkit-details-marker]:hidden">
+        <details className="plegable group mt-5 rounded-[var(--radius-tarjeta)] ring-1 ring-linea">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-[var(--radius-tarjeta)] px-4 py-2.5 text-sm font-semibold text-grafito transition-colors duration-150 hover:bg-hueso/40 hover:text-tinta [&::-webkit-details-marker]:hidden">
             Cómo decide
-            <span aria-hidden className="text-tenue transition-transform group-open:rotate-45">+</span>
+            <span aria-hidden className="cifra text-tenue transition-transform duration-200 ease-salida group-open:rotate-45">+</span>
           </summary>
-          <ul className="space-y-2 px-4 pb-3 text-sm text-grafito">
+          <ul className="space-y-2 border-t border-linea px-4 pt-3 pb-3 text-sm text-grafito">
             {agente.criterio.map((c) => (
               <li key={c} className="flex gap-2">
-                <span aria-hidden className="mt-2 size-1 shrink-0 rounded-full bg-tenue" />
+                <span aria-hidden className="mt-2 size-1 shrink-0 bg-tenue" />
                 {c}
               </li>
             ))}
@@ -553,7 +564,11 @@ function PanelJunta({ junta, paso, alSaltar, alTerminar }: { junta: Junta; paso:
         titulo={`Junta · ${junta.caso.titulo}`}
         accion={
           !terminada && (
-            <button type="button" onClick={alSaltar} className="rounded-full px-2 text-sm text-tenue hover:text-tinta">
+            <button
+              type="button"
+              onClick={alSaltar}
+              className="h-8 rounded-[var(--radius-control)] px-2.5 text-sm text-tenue transition-[color,background-color,transform] duration-150 ease-salida hover:bg-hueso hover:text-tinta active:scale-[0.97]"
+            >
               Saltar al final
             </button>
           )
@@ -563,7 +578,7 @@ function PanelJunta({ junta, paso, alSaltar, alTerminar }: { junta: Junta; paso:
         <p className="etiqueta">{junta.caso.alumno}</p>
         <p className="mt-0.5 text-grafito">{junta.caso.contexto}</p>
         {junta.consulta === "fallo" && (
-          <p role="status" className="mt-3 flex gap-2 rounded-lg bg-aviso/10 px-3 py-2 text-sm text-aviso">
+          <p role="status" className="mt-3 flex gap-2 rounded-[var(--radius-control)] border border-l-[3px] border-aviso/30 border-l-aviso bg-aviso/[0.06] px-3 py-2.5 text-sm text-aviso">
             <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
             <span>
               {junta.aviso} Vuelve a convocar la junta cuando quieras.
@@ -573,8 +588,8 @@ function PanelJunta({ junta, paso, alSaltar, alTerminar }: { junta: Junta; paso:
 
         {hayResultado && (
           <div className="mt-4 rounded-[var(--radius-tarjeta)] bg-panel p-4 text-white">
-            <p className="text-xs text-white/60">Propuesta del líder</p>
-            <p className="titulo-display mt-1 leading-snug">{junta.caso.decision.titulo}</p>
+            <p className="font-mono text-[11px] tracking-[0.06em] text-white/60 uppercase">Propuesta del líder</p>
+            <p className="titulo-display mt-1.5 text-[1.5rem] leading-[0.95]">{junta.caso.decision.titulo}</p>
             <Boton className="mt-3 w-full" onClick={() => setCerrado(false)}>
               <NotebookPen aria-hidden className="size-4" /> Ver resultado
             </Boton>
@@ -693,7 +708,7 @@ function Evento({ paso, alumno }: { paso: Paso; alumno: string }) {
 function Linea({ agente, children }: { agente: Agente; children: React.ReactNode }) {
   return (
     <div className="flex gap-2.5 text-sm">
-      <span aria-hidden className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full" style={{ background: agente.tinte, color: "#1e1e2a" }}>
+      <span aria-hidden className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-[var(--radius-chip)]" style={{ background: agente.tinte, color: TRAZO_AGENTE }}>
         <agente.icono className="size-3" />
       </span>
       {/* div y no p: la respuesta completa (details) va dentro, y un párrafo no puede contenerla. */}
@@ -751,9 +766,9 @@ function Pregunta({ agente, alumnos }: { agente: Agente; alumnos: AlumnoJunta[] 
           e.preventDefault();
           void enviar();
         }}
-        className="flex items-center gap-2 rounded-full border border-linea px-1.5 py-1.5 pl-4 focus-within:border-acento"
+        className="flex items-center gap-2 rounded-[var(--radius-control)] border border-linea-fuerte/80 bg-fondo/40 py-1 pr-1 pl-3.5 transition-[border-color,box-shadow] duration-150 ease-salida hover:border-linea-fuerte focus-within:border-acento focus-within:ring-[3px] focus-within:ring-acento/20"
       >
-        <input
+        <input name="pregunta"
           value={pregunta}
           onChange={(e) => setPregunta(e.target.value)}
           maxLength={600}
@@ -765,7 +780,7 @@ function Pregunta({ agente, alumnos }: { agente: Agente; alumnos: AlumnoJunta[] 
           type="submit"
           disabled={!pregunta.trim() || pensando}
           aria-label="Enviar pregunta"
-          className="grid size-8 shrink-0 place-items-center rounded-full bg-acento text-sobre-acento transition-opacity disabled:opacity-40"
+          className="grid size-8 shrink-0 place-items-center rounded-[calc(var(--radius-control)-2px)] bg-acento text-sobre-acento transition-[opacity,transform] duration-150 ease-salida active:scale-[0.94] disabled:opacity-40 disabled:active:scale-100"
         >
           <Send aria-hidden className="size-3.5" />
         </button>
@@ -780,7 +795,10 @@ function Pregunta({ agente, alumnos }: { agente: Agente; alumnos: AlumnoJunta[] 
           </p>
         )}
         {respuesta && (
-          <m.div {...APARECE} className={`mt-3 rounded-2xl px-4 py-3 text-sm ${respuesta.error ? "bg-aviso/10 text-aviso" : "bg-hueso text-grafito"}`}>
+          <m.div
+            {...APARECE}
+            className={`mt-3 rounded-[var(--radius-control)] border border-l-[3px] px-4 py-3 text-sm ${respuesta.error ? "border-aviso/30 border-l-aviso bg-aviso/[0.06] text-aviso" : "border-linea border-l-linea-fuerte bg-hueso/50 text-grafito"}`}
+          >
             <p className="whitespace-pre-line">{respuesta.texto}</p>
             {respuesta.modelo && (
               <p className="mt-2 text-xs text-tenue">
@@ -816,11 +834,11 @@ function PlanPorTiempo({ pasos }: { pasos: { cuando: "hoy" | "semana" | "despues
         if (!suyos.length) return null;
         return (
           <div key={clave}>
-            <p className="text-xs font-medium tracking-wide text-white/55 uppercase">{texto}</p>
+            <p className="font-mono text-[11px] tracking-[0.06em] text-white/55 uppercase">{texto}</p>
             <ul className="mt-1 space-y-1.5 text-sm">
               {suyos.map((p) => (
                 <li key={p.texto} className="flex gap-2">
-                  <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-white/50" />
+                  <span aria-hidden className="mt-2 size-1.5 shrink-0 bg-white/50" />
                   {p.texto}
                 </li>
               ))}
@@ -843,7 +861,7 @@ function PropuestaRutina({ rutina, alumno }: { rutina: RutinaPropuesta; alumno: 
     <m.section {...APARECE} aria-labelledby="rutina-propuesta" className="mt-4 rounded-[var(--radius-tarjeta)] border border-linea">
       <div className="border-b border-linea px-4 py-3">
         <p className="etiqueta text-acento">Rutina propuesta</p>
-        <h3 id="rutina-propuesta" className="titulo-display mt-0.5 text-lg leading-snug">
+        <h3 id="rutina-propuesta" className="titulo-display mt-1 text-[1.5rem] leading-[0.95]">
           {rutina.nombre}
         </h3>
         {rutina.descripcion && <p className="mt-0.5 text-sm text-tenue">{rutina.descripcion}</p>}
@@ -851,12 +869,12 @@ function PropuestaRutina({ rutina, alumno }: { rutina: RutinaPropuesta; alumno: 
       <div className="max-h-80 space-y-3 overflow-y-auto px-4 py-3">
         {rutina.dias.map((d) => (
           <div key={d.nombre}>
-            <p className="text-sm font-semibold">{d.nombre}</p>
+            <p className="etiqueta text-grafito">{d.nombre}</p>
             <ul className="mt-1 divide-y divide-linea text-sm">
               {d.ejercicios.map((e, i) => (
                 <li key={`${e.ejercicioId}-${i}`} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 py-1.5">
                   <span className="truncate">{e.nombre}</span>
-                  <span className="tabular-nums text-tenue">
+                  <span className="cifra text-xs text-tenue">
                     {[e.series && e.repeticiones ? `${e.series}×${e.repeticiones}` : e.series ? `${e.series} series` : null, e.rir !== null ? `RIR ${e.rir}` : null]
                       .filter(Boolean)
                       .join(" · ")}
@@ -897,7 +915,7 @@ function PropuestaRutina({ rutina, alumno }: { rutina: RutinaPropuesta; alumno: 
 function Faltantes({ rutina }: { rutina: RutinaPropuesta }) {
   const lista = rutina.faltantes ?? rutina.descartados.map((nombre) => ({ nombre, dia: "", prescripcion: "" }));
   return (
-    <div className="rounded-lg bg-hueso/60 px-3 py-2.5">
+    <div className="rounded-[var(--radius-control)] border border-dashed border-linea-fuerte/60 px-3 py-2.5">
       <p className="text-xs font-medium text-grafito">No están en tu biblioteca, así que no entran en el borrador:</p>
       <ul className="mt-1.5 space-y-1.5 text-sm">
         {lista.map((f, i) => (
@@ -926,8 +944,8 @@ function Faltantes({ rutina }: { rutina: RutinaPropuesta }) {
 function DecisionLider({ caso, modelos, acciones = [], sinCubrir = 0 }: { caso: CasoJunta; modelos?: string[]; acciones?: string[]; sinCubrir?: number }) {
   return (
     <m.section {...APARECE} aria-labelledby="decision-junta" className="mt-5 rounded-[var(--radius-tarjeta)] bg-panel p-4 text-white">
-      <p className="text-xs text-white/60">Propuesta del líder</p>
-      <h3 id="decision-junta" className="titulo-display mt-1 text-lg leading-snug">
+      <p className="font-mono text-[11px] tracking-[0.06em] text-white/60 uppercase">Propuesta del líder</p>
+      <h3 id="decision-junta" className="titulo-display mt-1.5 text-[1.75rem] leading-[0.95]">
         {caso.decision.titulo}
       </h3>
       <p className="mt-1 text-sm text-white/75">{caso.decision.resumen}</p>
@@ -946,8 +964,8 @@ function DecisionLider({ caso, modelos, acciones = [], sinCubrir = 0 }: { caso: 
         )
       )}
       {caso.decision.preguntas?.length ? (
-        <div className="mt-4 rounded-lg bg-white/[0.06] px-3 py-2.5">
-          <p className="text-xs font-medium text-white/70">Antes de aplicarlo, necesito saber</p>
+        <div className="mt-4 rounded-[var(--radius-control)] border-l-[3px] border-acento bg-white/[0.06] px-3 py-2.5">
+          <p className="font-mono text-[11px] tracking-[0.06em] text-white/70 uppercase">Antes de aplicarlo, necesito saber</p>
           <ul className="mt-1.5 space-y-1 text-sm text-white/85">
             {caso.decision.preguntas.map((q) => (
               <li key={q} className="flex gap-2">
@@ -1018,7 +1036,7 @@ function AccionesJunta({ caso, alumnoId, juntaId, fecha }: { caso: CasoJunta; al
 }
 
 /** Las juntas anteriores: para releer el resultado completo y aplicar sus propuestas cuando quieras. */
-function HistorialJuntas({ juntas, alumnos }: { juntas: ResumenJunta[]; alumnos: AlumnoJunta[] }) {
+function HistorialJuntas({ juntas, alumnos, paginacion }: { juntas: ResumenJunta[]; alumnos: AlumnoJunta[]; paginacion: PaginaHistorial }) {
   const [filtro, setFiltro] = useState("");
   // La lista solo trae el resumen; el caso completo se pide al abrirla.
   const [elegida, setElegida] = useState<ResumenJunta | null>(null);
@@ -1059,14 +1077,14 @@ function HistorialJuntas({ juntas, alumnos }: { juntas: ResumenJunta[]; alumnos:
               <History aria-hidden className="size-4 text-tenue" /> Juntas anteriores
             </span>
           }
-          accion={<span className="tabular-nums text-xs text-tenue">{juntas.length}</span>}
+          accion={<span className="cifra text-xs text-tenue">{paginacion.total}</span>}
         />
         {juntas.length ? (
           <>
             <div className="border-b border-linea p-3">
               <label>
-                <span className="sr-only">Filtrar por alumno o tema</span>
-                <input value={filtro} onChange={(e) => setFiltro(e.target.value)} type="search" placeholder="Filtrar por alumno o tema" className={claseControl} />
+                <span className="sr-only">Filtrar esta página por alumno o tema</span>
+                <input name="filtro_juntas" value={filtro} onChange={(e) => setFiltro(e.target.value)} type="search" placeholder="Filtrar por alumno o tema" className={claseControl} />
               </label>
             </div>
             <ul className="max-h-96 divide-y divide-linea overflow-y-auto">
@@ -1079,12 +1097,15 @@ function HistorialJuntas({ juntas, alumnos }: { juntas: ResumenJunta[]; alumnos:
                         {nombreDe(j, j.alumno)} · {j.contexto}
                       </span>
                     </span>
-                    <span className="shrink-0 text-xs tabular-nums text-tenue">{fechaCorta(j.creadoEn)}</span>
+                    <span className="cifra shrink-0 text-xs text-tenue">{fechaCorta(j.creadoEn)}</span>
                   </button>
                 </li>
               ))}
               {!visibles.length && <li className="px-4 py-4 text-sm text-tenue">Ninguna junta coincide.</li>}
             </ul>
+            {paginacion.total > paginacion.porPagina && (
+              <Paginacion {...paginacion} href={(n) => conParametros("/oficina", { pagina: n })} />
+            )}
           </>
         ) : (
           <p className="p-4 text-sm text-tenue">Cuando convoques una junta, su resultado quedará aquí para volver a leerlo y aplicarlo después.</p>
@@ -1100,7 +1121,7 @@ function HistorialJuntas({ juntas, alumnos }: { juntas: ResumenJunta[]; alumnos:
         )}
         {abierta && !abriendo && (
           <div>
-            <p className="text-xs text-tenue">{fechaCorta(abierta.creadoEn)}</p>
+            <p className="cifra text-xs text-tenue">{fechaCorta(abierta.creadoEn)}</p>
             <p className="mt-0.5 text-grafito">{abierta.caso.contexto}</p>
             <DecisionLider caso={abierta.caso} modelos={abierta.modelos} />
             {abierta.caso.rutina && <PropuestaRutina rutina={abierta.caso.rutina} alumno={nombreDe(abierta, abierta.caso.alumno)} />}

@@ -1,5 +1,6 @@
 import { LogOut } from "lucide-react";
 import { FotoPerfil } from "@/components/app/foto-perfil";
+import { clasesBoton } from "@/components/ui/boton";
 import { CabeceraTarjeta, Tarjeta } from "@/components/ui/tarjeta";
 import { salir } from "@/app/(auth)/acciones";
 
@@ -19,30 +20,26 @@ export function TarjetaPerfil({
     <Tarjeta className="overflow-hidden">
       <section aria-labelledby="titulo-perfil">
         <CabeceraTarjeta id="titulo-perfil" titulo="Mi perfil" />
-        <div className="flex items-center gap-4 p-4">
+        <div className="flex items-center gap-4 p-5">
           <FotoPerfil url={perfil?.avatar_url} nombres={perfil?.nombres ?? ""} apellidos={perfil?.apellidos ?? ""} tamano="xl" />
           <div className="min-w-0">
-            <p className="truncate titulo-display text-2xl leading-[1.25]">{nombre || "Sin nombre"}</p>
-            <p className="truncate text-sm text-tenue">{correo}</p>
-            {!perfil?.avatar_url && (
-              <p className="mt-1 text-xs text-tenue">Si ingresas con Google, tu foto aparecerá aquí.</p>
-            )}
+            <p className="titulo-display truncate text-[1.75rem] leading-none sm:text-[2rem]">{nombre || "Sin nombre"}</p>
+            <p className="mt-1.5 truncate text-sm text-tenue">{correo}</p>
+            {!perfil?.avatar_url && <p className="mt-1.5 text-xs text-tenue">Si ingresas con Google, tu foto aparecerá aquí.</p>}
           </div>
         </div>
+        {/* Ficha de planilla: rótulo mono a la izquierda, dato a la derecha, una regla por renglón. */}
         <dl className="divide-y divide-linea border-t border-linea text-sm">
           {filas.map(([etiqueta, valor]) => (
-            <div key={etiqueta} className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-3 px-4 py-2.5 sm:grid-cols-[9rem_minmax(0,1fr)]">
-              <dt className="text-tenue">{etiqueta}</dt>
-              <dd className="truncate">{valor}</dd>
+            <div key={etiqueta} className="grid grid-cols-1 gap-1 px-5 py-2.5 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-baseline sm:gap-3">
+              <dt className="etiqueta">{etiqueta}</dt>
+              <dd className={`truncate ${etiqueta === "Miembro desde" ? "cifra" : ""}`}>{valor}</dd>
             </div>
           ))}
         </dl>
-        <div className="border-t border-linea p-4">
+        <div className="flex justify-end border-t border-linea px-5 py-4">
           <form action={salir}>
-            <button
-              type="submit"
-              className="inline-flex h-9 items-center gap-2 rounded-full border border-peligro/30 px-3.5 text-sm font-semibold text-peligro hover:bg-peligro/[0.06]"
-            >
+            <button type="submit" className={clasesBoton("fantasma")}>
               <LogOut aria-hidden className="size-4" /> Cerrar sesión
             </button>
           </form>

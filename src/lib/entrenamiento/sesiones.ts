@@ -220,25 +220,26 @@ export type FilaSesion = {
   fecha: string | null;
   rpe: number | null;
   dia: string | null;
-  alumno: { id: string; nombres: string; apellidos: string } | null;
 };
 
-/** Las sesiones más recientes del espacio (de cualquier alumno y estado), para el índice de Sesiones. */
-export async function listarSesiones(supabase: Supabase, limite = 500): Promise<FilaSesion[]> {
-  const { data } = await supabase
-    .from("sesiones")
-    .select("id, alumno_id, plan_dia_id, programada_para, iniciada_en, completada_en, estado, rpe_sesion")
-    .order("programada_para", { ascending: false, nullsFirst: false })
-    .limit(limite);
-  const sesiones = data ?? [];
-  const [alumnos, dias] = await Promise.all([
-    porLotes(sesiones.map((s) => s.alumno_id), (l) => supabase.from("alumnos").select("id, nombres, apellidos").in("id", l)),
-    porLotes(
-      sesiones.flatMap((s) => (s.plan_dia_id ? [s.plan_dia_id] : [])),
-      (l) => supabase.from("plan_dias").select("id, nombre").in("id", l),
-    ),
-  ]);
-  const alumnoDe = new Map(alumnos.map((a) => [a.id, a]));
+const COLUMNAS_FILA = "id, alumno_id, plan_dia_id, programada_para, iniciada_en, completada_en, estado, rpe_sesion";
+type FilaBd = {
+  id: string;
+  alumno_id: string;
+  plan_dia_id: string | null;
+  programada_para: string | null;
+  iniciada_en: string | null;
+  completada_en: string | null;
+  estado: string;
+  rpe_sesion: number | null;
+};
+
+/** Filas de la base a filas de la lista, con el nombre del día del plan. */
+async function aFilas(supabase: Supabase, sesiones: FilaBd[]): Promise<FilaSesion[]> {
+  const dias = await porLotes(
+    sesiones.flatMap((s) => (s.plan_dia_id ? [s.plan_dia_id] : [])),
+    (l) => supabase.from("plan_dias").select("id, nombre").in("id", l),
+  );
   const diaDe = new Map(dias.map((d) => [d.id, d.nombre]));
   return sesiones.map((s) => ({
     id: s.id,
@@ -247,6 +248,123 @@ export async function listarSesiones(supabase: Supabase, limite = 500): Promise<
     fecha: s.programada_para ?? s.iniciada_en ?? s.completada_en,
     rpe: s.rpe_sesion,
     dia: s.plan_dia_id ? (diaDe.get(s.plan_dia_id) ?? null) : null,
-    alumno: alumnoDe.get(s.alumno_id) ?? null,
   }));
+}
+
+export type AlumnoConSesiones = {
+  id: string;
+  nombres: string;
+  apellidos: string;
+  estado: string;
+  /** Fecha de su sesión más reciente (null si no tiene). */
+  ultima: string | null;
+};
+
+/**
+ * Índice de Sesiones: cada alumno con la fecha de su última sesión, sin traer el historial.
+ * Una sola petición: PostgREST embebe solo la sesión más reciente de cada alumno.
+ */
+export async function alumnosConUltimaSesion(supabase: Supabase) {
+  const { data, error } = await supabase
+    .from("alumnos")
+    .select("id, nombres, apellidos, estado, sesiones(programada_para)")
+    .order("programada_para", { referencedTable: "sesiones", ascending: false, nullsFirst: false })
+    .limit(1, { referencedTable: "sesiones" })
+    // Tope de seguridad, como el selector de alumnos del calendario.
+    .limit(1000);
+  // tipos-bd.ts no declara relaciones: el embebido se tipa a mano.
+  const filas = (data ?? []) as unknown as (Omit<AlumnoConSesiones, "ultima"> & { sesiones: { programada_para: string | null }[] })[];
+  return {
+    error,
+    alumnos: filas.map(({ sesiones, ...a }): AlumnoConSesiones & { conSesiones: boolean } => ({
+      ...a,
+      ultima: sesiones[0]?.programada_para ?? null,
+      conSesiones: sesiones.length > 0,
+    })),
+  };
+}
+
+/** Sesiones en curso del espacio (pocas: se cierran al terminar). Van primero en el índice. */
+export async function sesionesEnCurso(supabase: Supabase) {
+  const { data } = await supabase.from("sesiones").select(COLUMNAS_FILA).eq("estado", "en_curso").limit(100);
+  return aFilas(supabase, data ?? []);
+}
+
+/** Desde cuándo una sesión agendada sin empezar sigue "por hacer": el alumno puede llegar tarde. */
+const desdePorHacer = () => new Date(Date.now() - 6 * 3600_000).toISOString();
+
+/** Cuántas sesiones hay por hacer y hechas (conteos en la base, sin traer filas). */
+export async function contarSesiones(supabase: Supabase, alumnoIds: string[] | null) {
+  const contar = async (tipo: "por_hacer" | "hechas") => {
+    let consulta = supabase.from("sesiones").select("id", { count: "exact", head: true });
+    consulta = tipo === "por_hacer" ? consulta.eq("estado", "programada").gte("programada_para", desdePorHacer()) : consulta.eq("estado", "completada");
+    if (alumnoIds) consulta = consulta.in("alumno_id", alumnoIds);
+    return (await consulta).count ?? 0;
+  };
+  const [porHacer, hechas] = await Promise.all([contar("por_hacer"), contar("hechas")]);
+  return { porHacer, hechas };
+}
+
+/**
+ * Una página de las sesiones del espacio, con el total para paginar:
+ * - `por_hacer`: agendadas sin empezar, de la más cercana a la más lejana. Incluye las de las
+ *   últimas horas que aún no empiezan (el alumno puede llegar tarde).
+ * - `hechas`: terminadas, de la más reciente a la más vieja, fechadas por cuándo terminaron.
+ * Con `alumnoIds`, solo las de esos alumnos (búsqueda por nombre).
+ */
+export async function paginaSesiones(
+  supabase: Supabase,
+  tipo: "por_hacer" | "hechas",
+  alumnoIds: string[] | null,
+  desde: number,
+  hasta: number,
+) {
+  let consulta = supabase.from("sesiones").select(COLUMNAS_FILA, { count: "exact" });
+  consulta =
+    tipo === "por_hacer"
+      ? consulta
+          .eq("estado", "programada")
+          .gte("programada_para", desdePorHacer())
+          .order("programada_para", { ascending: true })
+      : consulta.eq("estado", "completada").order("completada_en", { ascending: false, nullsFirst: false });
+  if (alumnoIds) consulta = consulta.in("alumno_id", alumnoIds);
+  const { data, error, count } = await consulta.order("id").range(desde, hasta);
+  const filas = await aFilas(supabase, data ?? []);
+  return {
+    data: tipo === "hechas" ? filas.map((f, i) => ({ ...f, fecha: data?.[i]?.completada_en ?? f.fecha })) : filas,
+    error,
+    count,
+  };
+}
+
+
+/** Una página del historial de un alumno, de la más reciente a la más vieja, con el total para paginar. */
+export async function paginaSesionesAlumno(
+  supabase: Supabase,
+  alumnoId: string,
+  estados: readonly string[] | null,
+  desde: number,
+  hasta: number,
+) {
+  let consulta = supabase
+    .from("sesiones")
+    .select(COLUMNAS_FILA, { count: "exact" })
+    .eq("alumno_id", alumnoId)
+    .order("programada_para", { ascending: false, nullsFirst: false })
+    .order("id")
+    .range(desde, hasta);
+  if (estados) consulta = consulta.in("estado", estados);
+  const { data, error, count } = await consulta;
+  return { data: await aFilas(supabase, data ?? []), error, count };
+}
+
+/** Cuántas sesiones tiene el alumno en cada estado (conteos en la base, sin traer filas). */
+export async function contarSesionesAlumno(supabase: Supabase, alumnoId: string, grupos: readonly (readonly string[] | null)[]) {
+  return Promise.all(
+    grupos.map(async (estados) => {
+      let consulta = supabase.from("sesiones").select("id", { count: "exact", head: true }).eq("alumno_id", alumnoId);
+      if (estados) consulta = consulta.in("estado", estados);
+      return (await consulta).count ?? 0;
+    }),
+  );
 }

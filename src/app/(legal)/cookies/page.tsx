@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CLAVE_AVISO_COOKIES, CLAVE_MENU, CLAVE_TEMA } from "@/components/app/scripts-iniciales";
+import { CLAVE_ACENTO, CLAVE_AVISO_COOKIES, CLAVE_MENU, CLAVE_TEMA } from "@/components/app/scripts-iniciales";
 
 export const metadata: Metadata = {
   title: "Política de cookies",
@@ -15,6 +15,7 @@ const NECESARIAS = [
 
 const PREFERENCIAS = [
   { nombre: CLAVE_TEMA, tipo: "Almacenamiento local", para: "Recordar el tema claro u oscuro.", dura: "Hasta que lo borres" },
+  { nombre: CLAVE_ACENTO, tipo: "Almacenamiento local", para: "Pintar al instante el color de señal de tu cuenta, sin esperar a cargarla.", dura: "Hasta que lo borres" },
   { nombre: CLAVE_MENU, tipo: "Almacenamiento local", para: "Recordar si plegaste el menú lateral.", dura: "Hasta que lo borres" },
   { nombre: "oficina-agentes", tipo: "Almacenamiento local", para: "Recordar dónde ubicaste a los agentes en la Oficina.", dura: "Hasta que lo borres" },
   { nombre: CLAVE_AVISO_COOKIES, tipo: "Almacenamiento local", para: "No volver a mostrarte el aviso de cookies.", dura: "Hasta que lo borres" },

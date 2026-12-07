@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Building2, ChevronRight } from "lucide-react";
 import { Encabezado } from "@/components/app/encabezado";
 import { Esqueleto, EsqueletoLista } from "@/components/ui/esqueleto";
+import { POR_PAGINA, Paginacion, conParametros, leerPagina } from "@/components/ui/paginacion";
 import { CabeceraTarjeta, EnlaceTarjeta, Tarjeta, Vacio } from "@/components/ui/tarjeta";
 import { fechaCorta, fechaHora } from "@/lib/formato";
 import { exigirSuperadmin } from "@/lib/sesion";
@@ -12,7 +13,7 @@ import type { Panel } from "./tipos";
 
 export const metadata: Metadata = { title: "Administración" };
 
-export default function PaginaAdmin() {
+export default function PaginaAdmin({ searchParams }: PageProps<"/admin">) {
   return (
     <>
       <Encabezado
@@ -22,7 +23,7 @@ export default function PaginaAdmin() {
         acciones={<PestanasAdmin activa="resumen" />}
       />
       <Suspense fallback={<Cargando />}>
-        <Resumen />
+        <Resumen searchParams={searchParams} />
       </Suspense>
     </>
   );
@@ -40,11 +41,16 @@ function Cargando() {
   );
 }
 
-async function Resumen() {
+async function Resumen({ searchParams }: { searchParams: PageProps<"/admin">["searchParams"] }) {
+  const { pagina: paginaParametro } = await searchParams;
   const { supabase } = await exigirSuperadmin();
   const { data, error } = await supabase.rpc("admin_panel");
   if (error || !data) throw new Error("No se pudo cargar el resumen de la plataforma.");
   const { totales: t, citas_30d, semanas, espacios, actividad } = data as unknown as Panel;
+  // admin_panel() devuelve todos los espacios en un jsonb: la tabla se pagina en memoria.
+  // Para paginar en la base habría que sacar la lista de espacios a su propia RPC con offset.
+  const pagina = leerPagina(paginaParametro, espacios.length, POR_PAGINA);
+  const visibles = espacios.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
 
   const principales = [
     { titulo: "Espacios", valor: t.espacios, nota: `${t.espacios_activos} activos · ${t.espacios_suspendidos} ${t.espacios_suspendidos === 1 ? "suspendido" : "suspendidos"}` },
@@ -59,16 +65,16 @@ async function Resumen() {
         {principales.map((c, i) => (
           <div
             key={c.titulo}
-            className={`rounded-[var(--radius-tarjeta)] border p-4 ${i === 0 ? "border-panel bg-panel text-white" : "border-linea bg-superficie"}`}
+            className={`min-w-0 rounded-[var(--radius-tarjeta)] p-4 sm:p-5 ${i === 0 ? "bg-panel text-white" : "bg-superficie ring-1 ring-linea"}`}
           >
             <p className={`etiqueta ${i === 0 ? "text-white/60" : ""}`}>{c.titulo}</p>
-            <p className="cifra-display mt-3 text-[2.2rem] leading-none">{c.valor}</p>
-            <p className={`mt-2 text-sm ${i === 0 ? "text-white/60" : "text-tenue"}`}>{c.nota}</p>
+            <p className="cifra-display mt-3 text-[2.5rem] sm:text-5xl">{c.valor}</p>
+            <p className={`mt-2 text-xs ${i === 0 ? "text-white/60" : "text-tenue"}`}>{c.nota}</p>
           </div>
         ))}
       </div>
 
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-tarjeta)] border border-linea bg-linea sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-tarjeta)] bg-linea ring-1 ring-linea sm:grid-cols-3 lg:grid-cols-6">
         <Cifra titulo="Planes activos" valor={t.planes_activos} />
         <Cifra titulo="Plantillas" valor={t.plantillas} />
         <Cifra titulo="Sesiones · 30 d" valor={t.sesiones_completadas_30d} nota="Completadas" />
@@ -85,8 +91,8 @@ async function Resumen() {
               titulo="Usuarios y alumnos nuevos por semana"
               semanas={semanas}
               series={[
-                { clave: "usuarios", texto: "Usuarios", color: "bg-acento" },
-                { clave: "alumnos", texto: "Alumnos", color: "bg-tinta" },
+                { clave: "usuarios", texto: "Usuarios", color: "bg-tinta" },
+                { clave: "alumnos", texto: "Alumnos", color: "bg-linea-fuerte" },
               ]}
             />
           </section>
@@ -105,7 +111,7 @@ async function Resumen() {
           <GraficaSemanas
             titulo="Citas por semana"
             semanas={semanas}
-            series={[{ clave: "citas", texto: "Citas", color: "bg-tinta/70" }]}
+            series={[{ clave: "citas", texto: "Citas", color: "bg-tinta" }]}
           />
         </section>
       </Tarjeta>
@@ -119,7 +125,7 @@ async function Resumen() {
             <div className="relative overflow-x-auto">
               <table className="w-full min-w-[56rem] text-sm">
                 <thead>
-                  <tr className="border-b border-linea text-left whitespace-nowrap">
+                  <tr className="border-b border-linea bg-hueso/50 text-left whitespace-nowrap">
                     <th scope="col" className="etiqueta px-4 py-2.5 font-medium">Espacio</th>
                     <th scope="col" className="etiqueta px-3 py-2.5 text-right font-medium">Miembros</th>
                     <th scope="col" className="etiqueta px-3 py-2.5 text-right font-medium">Alumnos</th>
@@ -132,16 +138,16 @@ async function Resumen() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-linea">
-                  {espacios.map((e) => (
-                    <tr key={e.id} className="hover:bg-tinta/[0.03]">
+                  {visibles.map((e) => (
+                    <tr key={e.id} className="group/fila transition-colors duration-150 hover:bg-hueso/40">
                       <td className="px-4 py-3">
                         <p className="flex items-center gap-2 font-medium">
-                          <Link href={`/admin/espacios/${e.id}`} className="truncate hover:underline">
+                          <Link href={`/admin/espacios/${e.id}`} className="truncate underline-offset-4 hover:underline">
                             {e.nombre}
                           </Link>
                           <InsigniaEspacio estado={e.estado} />
                         </p>
-                        <p className="truncate text-tenue">
+                        <p className="mt-0.5 truncate text-tenue">
                           {e.propietario ?? "Sin propietario"}
                           {e.propietario_correo ? ` · ${e.propietario_correo}` : ""}
                         </p>
@@ -149,16 +155,16 @@ async function Resumen() {
                       <td className="cifra px-3 py-3 text-right">{e.miembros}</td>
                       <td className="cifra px-3 py-3 text-right">
                         {e.alumnos}
-                        <span className="block text-xs text-tenue">{e.alumnos_activos} activos</span>
+                        <span className="block text-xs whitespace-nowrap text-tenue">{e.alumnos_activos} activos</span>
                       </td>
                       <td className="cifra px-3 py-3 text-right">{e.planes_activos}</td>
                       <td className="cifra px-3 py-3 text-right">{e.citas_30d}</td>
-                      <td className="px-3 py-3 whitespace-nowrap text-tenue">{e.ultimo_ingreso ? fechaHora(e.ultimo_ingreso) : "—"}</td>
-                      <td className="px-3 py-3 whitespace-nowrap text-tenue">{e.ultima_actividad ? fechaHora(e.ultima_actividad) : "—"}</td>
-                      <td className="px-3 py-3 whitespace-nowrap text-tenue">{fechaCorta(e.creado_en)}</td>
+                      <td className="cifra px-3 py-3 text-xs whitespace-nowrap text-tenue">{e.ultimo_ingreso ? fechaHora(e.ultimo_ingreso) : "—"}</td>
+                      <td className="cifra px-3 py-3 text-xs whitespace-nowrap text-tenue">{e.ultima_actividad ? fechaHora(e.ultima_actividad) : "—"}</td>
+                      <td className="cifra px-3 py-3 text-xs whitespace-nowrap text-tenue">{fechaCorta(e.creado_en)}</td>
                       <td className="pr-4">
-                        <Link href={`/admin/espacios/${e.id}`} aria-label={`Abrir ${e.nombre}`} className="grid size-8 place-items-center rounded-full text-tenue hover:bg-tinta/[0.06] hover:text-tinta">
-                          <ChevronRight aria-hidden className="size-4" />
+                        <Link href={`/admin/espacios/${e.id}`} aria-label={`Abrir ${e.nombre}`} className="grid size-8 place-items-center rounded-[var(--radius-control)] text-tenue transition-[color,background-color,transform] duration-150 ease-salida hover:bg-hueso hover:text-tinta active:scale-[0.94]">
+                          <ChevronRight aria-hidden className="size-4 transition-transform duration-150 ease-salida group-hover/fila:translate-x-0.5" />
                         </Link>
                       </td>
                     </tr>
@@ -166,6 +172,7 @@ async function Resumen() {
                 </tbody>
               </table>
             </div>
+            <Paginacion pagina={pagina} total={espacios.length} porPagina={POR_PAGINA} href={(n) => conParametros("/admin", { pagina: n })} />
           </section>
         </Tarjeta>
       )}

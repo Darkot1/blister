@@ -9,7 +9,7 @@ import { claseSelector } from "@/components/ui/campo";
 
 /**
  * Biblioteca de ejercicios con el mapa a la izquierda y, sobre la lista, la barra de filtros:
- * músculos profundos, músculos elegidos y tipos. La selección vive en la URL (?m=slug,slug) para
+ * músculos profundos, músculos elegidos y tipos; debajo, el material disponible. La selección vive en la URL (?m=slug,slug) para
  * que la búsqueda sea compartible; mapa y barra comparten el mismo estado optimista.
  */
 export function ExploradorEjercicios({
@@ -17,6 +17,7 @@ export function ExploradorEjercicios({
   seleccionados,
   busqueda,
   tipos,
+  equipo,
   children,
 }: {
   musculos: MusculoMapa[];
@@ -25,6 +26,8 @@ export function ExploradorEjercicios({
   busqueda: React.ReactNode;
   /** Filtros por tipo (servidor). */
   tipos: React.ReactNode;
+  /** Filtro por material disponible (servidor). */
+  equipo?: React.ReactNode;
   /** La lista de resultados (servidor). */
   children: React.ReactNode;
 }) {
@@ -54,10 +57,17 @@ export function ExploradorEjercicios({
       {/* En escritorio el mapa se queda a la vista y, si no cabe, se desplaza dentro de su panel. */}
       <aside
         aria-label="Buscar por músculo"
-        className="rounded-[var(--radius-tarjeta)] border border-linea bg-superficie p-4 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto lg:overscroll-contain"
+        className="rounded-[var(--radius-tarjeta)] bg-superficie ring-1 ring-linea lg:sticky lg:top-8 lg:max-h-[calc(100dvh-4rem)] lg:overflow-y-auto lg:overscroll-contain"
       >
-        <p className="etiqueta mb-1">Mapa muscular</p>
+        <div className="flex min-h-11 items-center justify-between gap-3 border-b border-linea px-4">
+          <p className="font-mono text-xs font-semibold tracking-[0.06em] text-grafito uppercase">Mapa muscular</p>
+          <p className="cifra text-xs text-tenue">
+            {optimistas.length ? `${optimistas.length} ${optimistas.length === 1 ? "elegido" : "elegidos"}` : "Ninguno"}
+          </p>
+        </div>
+        <div className="p-4">
         <MapaCorporal musculos={musculos} seleccionados={optimistas} alAlternar={alternar} mostrarProfundos={false} />
+        </div>
       </aside>
 
       <div className="min-w-0">
@@ -72,7 +82,7 @@ export function ExploradorEjercicios({
                 id="musculo-profundo"
                 value=""
                 onChange={(e) => e.target.value && alternar(e.target.value)}
-                className={`${claseSelector.replace("w-full", "w-auto")} h-8 text-sm`}
+                className={`${claseSelector.replace("w-full", "w-auto").replace("h-10", "h-8")} text-sm`}
               >
                 <option value="">Músculos profundos</option>
                 {profundos.map((m) => (
@@ -86,31 +96,30 @@ export function ExploradorEjercicios({
 
           {optimistas.length > 0 && (
             <ul aria-label="Músculos elegidos" className="contents">
-                 <li>
+              <li>
                 <button
                   type="button"
                   onClick={() => aplicar([])}
                   aria-label="Quitar todos los músculos elegidos"
-                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-dashed border-linea bg-superficie px-2.5 text-sm text-tenue transition-colors hover:border-peligro/40 hover:bg-peligro/[0.06] hover:text-peligro"
+                  className="tactil inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-chip)] border border-dashed border-linea-fuerte/70 bg-superficie px-2.5 text-sm text-tenue transition-[color,background-color,border-color,transform] duration-150 ease-salida hover:border-peligro/40 hover:bg-peligro/[0.06] hover:text-peligro active:scale-[0.97]"
                 >
                   <RotateCcw aria-hidden className="size-3.5" />
                   Limpiar
                 </button>
               </li>
-                {optimistas.map((slug) => (
+              {optimistas.map((slug) => (
                 <li key={slug}>
                   <button
                     type="button"
                     onClick={() => alternar(slug)}
                     aria-label={`Quitar ${nombre.get(slug) ?? slug}`}
-                    className="inline-flex h-8 items-center gap-1 rounded-full bg-tinta pr-2 pl-3 text-sm font-medium text-sobre-tinta hover:bg-tinta/85"
+                    className="tactil inline-flex h-8 items-center gap-1 rounded-[var(--radius-chip)] bg-tinta pr-2 pl-2.5 text-sm font-medium text-sobre-tinta transition-[opacity,transform] duration-150 ease-salida hover:opacity-85 active:scale-[0.97]"
                   >
                     {nombre.get(slug) ?? slug}
                     <X aria-hidden className="size-3.5" />
                   </button>
                 </li>
               ))}
-             
             </ul>
           )}
 
@@ -118,8 +127,10 @@ export function ExploradorEjercicios({
           {tipos}
         </div>
 
+        {equipo}
+
         {optimistas.length === 0 && (
-          <p className="-mt-3 mb-4 text-sm text-tenue">
+          <p className="-mt-2 mb-4 text-sm text-tenue">
             Elige músculos en el mapa (o un músculo profundo) para ver los ejercicios sugeridos.
           </p>
         )}

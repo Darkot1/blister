@@ -20,8 +20,8 @@ const PUNTO_PLAN: Record<string, string> = {
 
 export function InsigniaPlan({ estado }: { estado: string }) {
   return (
-    <span className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full bg-hueso px-2.5 text-xs font-medium">
-      <span aria-hidden className={`size-1.5 rounded-full ${PUNTO_PLAN[estado] ?? PUNTO_PLAN.archivado}`} />
+    <span className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-[var(--radius-chip)] bg-hueso px-2 text-xs font-medium">
+      <span aria-hidden className={`size-1.5 rounded-[1px] ${PUNTO_PLAN[estado] ?? PUNTO_PLAN.archivado}`} />
       {ETIQUETA_ESTADO_PLAN[estado] ?? estado}
     </span>
   );
@@ -54,18 +54,17 @@ export function HojaDia({ dia, nombreDe }: { dia: DiaArbol; nombreDe: Map<string
         const porRondas = esPorRondas(bloque.tipo);
         return (
           <section key={bloque.id} aria-label={`Bloque ${letraBloque(b)}: ${bloque.nombre}`} className="border-t border-linea first:border-t-0">
-            <p className="flex flex-wrap items-baseline gap-x-2 px-4 pt-3.5 pb-1 sm:px-5">
-              <span className="text-sm font-semibold text-grafito">
-                {letraBloque(b)} · {bloque.nombre}
-              </span>
+            <p className="flex flex-wrap items-baseline gap-x-2.5 border-b border-linea bg-hueso/40 px-4 py-2 sm:px-5">
+              <span className="font-mono text-xs font-semibold text-tinta">{letraBloque(b)}</span>
+              <span className="text-sm font-semibold text-grafito">{bloque.nombre}</span>
               {porRondas && (
-                <span className="text-xs text-tenue">
+                <span className="cifra text-xs text-tenue">
                   {bloque.rondas ?? 1} {bloque.rondas === 1 ? "ronda" : "rondas"} seguidas
                   {bloque.descanso_segundos ? `, ${bloque.descanso_segundos} s al final` : ""}
                 </span>
               )}
             </p>
-            <ol className={porRondas ? "ml-4 border-l-2 border-tinta/15 sm:ml-5" : ""}>
+            <ol className={`py-1 ${porRondas ? "ml-4 border-l-2 border-tinta/20 sm:ml-5" : ""}`}>
               {bloque.ejercicios.map((e, i) => {
                 const detalles = detallesPrescripcion(e, porRondas);
                 return (
@@ -73,16 +72,16 @@ export function HojaDia({ dia, nombreDe }: { dia: DiaArbol; nombreDe: Map<string
                     key={e.id}
                     className={`grid grid-cols-[2rem_minmax(0,1fr)_auto] items-baseline gap-x-2 py-2 pr-4 sm:pr-5 ${porRondas ? "pl-3" : "pl-4 sm:pl-5"}`}
                   >
-                    <span className="tabular-nums text-xs text-tenue">
+                    <span className="cifra text-xs text-tenue">
                       {letraBloque(b)}
                       {i + 1}
                     </span>
                     <div className="min-w-0">
                       <p className="text-[0.9375rem] leading-snug">{nombreDe.get(e.ejercicio_id) ?? "Ejercicio no disponible"}</p>
-                      {detalles && <p className="mt-0.5 tabular-nums text-xs text-tenue">{detalles}</p>}
+                      {detalles && <p className="cifra mt-0.5 text-xs text-tenue">{detalles}</p>}
                       {e.notas && <p className="mt-0.5 text-xs text-grafito italic">{e.notas}</p>}
                     </div>
-                    <p className="tabular-nums text-[0.9375rem] font-semibold whitespace-nowrap">
+                    <p className="cifra text-[0.9375rem] font-semibold whitespace-nowrap">
                       {porRondas ? "" : `${seriesDe(bloque, e)} × `}
                       {e.repeticiones ?? "—"}
                     </p>
@@ -93,7 +92,6 @@ export function HojaDia({ dia, nombreDe }: { dia: DiaArbol; nombreDe: Map<string
           </section>
         );
       })}
-      <div className="h-2" />
     </Tarjeta>
   );
 }
@@ -125,7 +123,7 @@ export function PorDondeVa({
   completadas: number;
   ultimaCompletada: string | null;
 }) {
-  const claseCifra = "mt-3 text-[1.75rem] leading-[1.15]";
+  const claseCifra = "mt-3 text-[2rem] leading-[0.95]";
   return (
     <section aria-label="Por dónde va" className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
       <div className="col-span-2 flex flex-col rounded-[var(--radius-tarjeta)] bg-panel p-5 text-white sm:col-span-1">
@@ -139,12 +137,12 @@ export function PorDondeVa({
         )}
       </div>
 
-      <div className="flex flex-col rounded-[var(--radius-tarjeta)] border border-linea bg-superficie p-5">
+      <div className="flex flex-col rounded-[var(--radius-tarjeta)] bg-superficie p-5 ring-1 ring-linea">
         <p className="etiqueta">Próxima cita</p>
         {proxima ? (
           <>
             <p className={`cifra-display ${claseCifra}`}>{fechaSinAnio(proxima.inicia_en)}</p>
-            <p className="mt-auto pt-3 text-xs text-tenue">
+            <p className="cifra mt-auto pt-3 text-xs text-tenue">
               {hora(proxima.inicia_en)}
               {proxima.dia ? ` · ${proxima.dia}` : ""}
             </p>
@@ -159,7 +157,7 @@ export function PorDondeVa({
         )}
       </div>
 
-      <div className="flex flex-col rounded-[var(--radius-tarjeta)] border border-linea bg-superficie p-5">
+      <div className="flex flex-col rounded-[var(--radius-tarjeta)] bg-superficie p-5 ring-1 ring-linea">
         <p className="etiqueta">Sesiones hechas</p>
         <p className={`cifra-display ${claseCifra}`}>{completadas}</p>
         <p className="mt-auto pt-3 text-xs text-tenue">{ultimaCompletada ? `Última: ${fechaSinAnio(ultimaCompletada)}` : "Aún ninguna"}</p>

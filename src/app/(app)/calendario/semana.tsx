@@ -5,7 +5,7 @@ import { useActionState, useState, useSyncExternalStore, useTransition } from "r
 import { CalendarCheck2, CalendarClock, CalendarX2, ClipboardPen, Plus, RotateCcw } from "lucide-react";
 import { Boton, clasesBoton } from "@/components/ui/boton";
 import { BotonEnvio } from "@/components/ui/boton-envio";
-import { AreaTexto, Campo, Selector } from "@/components/ui/campo";
+import { AreaTexto, Campo, Selector, claseSelector } from "@/components/ui/campo";
 import { Aviso } from "@/components/ui/aviso";
 import { BuscadorOpciones } from "@/components/ui/buscador-opciones";
 import { Dialogo } from "@/components/ui/dialogo";
@@ -16,7 +16,7 @@ import type { EstadoFormulario } from "@/lib/validaciones/alumno";
 import { DURACIONES_CITA, type EstadoCita } from "@/lib/validaciones/cita-constantes";
 import type { DiaDeSesion, PlanActivo } from "@/lib/entrenamiento/planes";
 import { cambiarEstadoCita, crearCita, elegirDiaCita, reprogramarCita, resincronizarCita } from "./acciones";
-import { ESTADOS_VISIBLES, IconoEstadoCita, InsigniaCita, puntoEstadoCita, tonoEstadoCita } from "./estado-cita";
+import { ESTADOS_VISIBLES, IconoEstadoCita, InsigniaCita, barraEstadoCita, tonoEstadoCita } from "./estado-cita";
 
 export type CitaVista = {
   id: string;
@@ -86,6 +86,18 @@ function useAhora() {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
+/** "lun 6" → { semana: "lun", numero: "6" }: el rótulo y la cifra de la cabecera de cada día. */
+const partesDia = (fecha: string) => {
+  const [semana, numero] = etiquetaDia(fecha).split(" ");
+  return { semana, numero };
+};
+
+/** Minuto actual del día en Bogotá y su fecha; null hasta hidratar. */
+function useAhoraLocal() {
+  const minuto = useAhora();
+  return minuto === null ? null : partesLocales(new Date(minuto * 60_000).toISOString());
+}
+
 export function CalendarioSemana({
   dias,
   hoy,
@@ -133,11 +145,14 @@ export function CalendarioSemana({
       <RejillaSemana dias={dias} hoy={hoy} porDia={porDia} alElegirHueco={setBorrador} alElegirCita={setIdSeleccionada} />
       <AgendaMovil dias={dias} hoy={hoy} porDia={porDia} alElegirCita={setIdSeleccionada} />
 
-      <ul aria-label="Leyenda" className="mt-4 flex flex-wrap gap-2 text-sm">
-        {ESTADOS_VISIBLES.map((estado) => (
-          <li key={estado}><InsigniaCita estado={estado} /></li>
-        ))}
-      </ul>
+      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <p id="leyenda-agenda" className="etiqueta">Leyenda</p>
+        <ul aria-labelledby="leyenda-agenda" className="flex flex-wrap gap-1.5 text-sm">
+          {ESTADOS_VISIBLES.map((estado) => (
+            <li key={estado}><InsigniaCita estado={estado} /></li>
+          ))}
+        </ul>
+      </div>
 
       <Dialogo abierto={borrador !== null} alCerrar={() => setBorrador(null)} titulo="Nueva cita">
         {borrador && (
@@ -175,38 +190,40 @@ function RejillaSemana({
   alElegirHueco: (b: Borrador) => void;
   alElegirCita: (id: string) => void;
 }) {
-  const minuto = useAhora();
-  const ahora = minuto === null ? null : partesLocales(new Date(minuto * 60_000).toISOString());
+  const ahora = useAhoraLocal();
 
   return (
-    <div className="hidden overflow-x-auto rounded-[var(--radius-tarjeta)] border border-linea bg-superficie md:block">
+    <div className="hidden overflow-x-auto rounded-[var(--radius-tarjeta)] bg-superficie ring-1 ring-linea md:block">
       <div className="grid min-w-[46rem] grid-cols-[3.5rem_repeat(7,minmax(0,1fr))]">
-        {/* Encabezado de días */}
+        {/* Encabezado de días: rótulo mono y la cifra del día; hoy, en tinta con la cinta naranja debajo. */}
         <div className="border-b border-linea" />
-        {dias.map((d) => (
-          <div
-            key={d}
-            className="border-b border-l border-linea px-2 py-2.5 text-center text-sm capitalize"
-          >
-            <span className={`inline-flex h-7 items-center rounded-full px-2.5 ${
-              d === hoy ? "bg-acento font-semibold text-sobre-acento" : "text-tenue"
-            }`}>
-              {etiquetaDia(d)}
-            </span>
-          </div>
-        ))}
+        {dias.map((d) => {
+          const { semana, numero } = partesDia(d);
+          const esHoy = d === hoy;
+          return (
+            <div
+              key={d}
+              aria-current={esHoy ? "date" : undefined}
+              className={`relative flex items-baseline justify-center gap-1.5 border-b border-l border-linea px-2 pt-3 pb-2.5 ${esHoy ? "bg-hueso/40" : ""}`}
+            >
+              <span className={`etiqueta ${esHoy ? "text-tinta" : ""}`}>{semana}</span>
+              <span className={`cifra-display text-[1.625rem] ${esHoy ? "text-tinta" : "text-grafito"}`}>{numero}</span>
+              {esHoy && <span aria-hidden className="absolute inset-x-2 bottom-0 h-[3px] bg-acento" />}
+            </div>
+          );
+        })}
 
         {/* Horas */}
         <div className="relative" style={{ height: HORAS.length * PX_HORA }}>
           {HORAS.map((h, i) => (
-            <span key={h} className="absolute right-2 -translate-y-1/2 tabular-nums text-[0.7rem] text-tenue" style={{ top: i * PX_HORA }}>
-              {i === 0 ? "" : `${h}:00`}
+            <span key={h} className="cifra absolute right-2 -translate-y-1/2 text-[0.7rem] text-tenue" style={{ top: i * PX_HORA }}>
+              {i === 0 ? "" : `${pad(h)}:00`}
             </span>
           ))}
         </div>
 
         {dias.map((d) => (
-          <div key={d} className={`relative border-l border-linea ${d === hoy ? "bg-acento/[0.08]" : ""}`}>
+          <div key={d} className={`relative border-l border-linea ${d === hoy ? "bg-hueso/40" : ""}`}>
             {/* Clic en un hueco: crea una cita en esa media hora. El teclado usa el botón "Nueva cita". */}
             <button
               type="button"
@@ -228,9 +245,9 @@ function RejillaSemana({
               // Por encima de las citas (z-30 > z-20) y sin capturar clics: se ve aunque cruce una cita.
               <div aria-hidden className="pointer-events-none absolute inset-x-0 z-30 border-t-2 border-acento shadow-[0_0_0_1px_var(--superficie)]"
                 style={{ top: ((ahora.minutos - MIN_INICIO) / 60) * PX_HORA }}>
-                <span className="absolute -top-[6px] -left-[6px] size-2.5 rounded-full border-2 border-superficie bg-acento" />
-                <span className="absolute -top-2.5 right-1 rounded bg-acento px-1 tabular-nums text-[0.6rem] leading-4 font-semibold text-sobre-acento">
-                  {String(Math.floor(ahora.minutos / 60)).padStart(2, "0")}:{String(ahora.minutos % 60).padStart(2, "0")}
+                <span className="absolute -top-[5px] -left-px size-2 bg-acento" />
+                <span className="cifra absolute -top-2.5 right-1 rounded-[var(--radius-chip)] bg-acento px-1 text-[0.625rem] leading-4 font-semibold text-sobre-acento">
+                  {pad(Math.floor(ahora.minutos / 60))}:{pad(ahora.minutos % 60)}
                 </span>
               </div>
             )}
@@ -249,7 +266,7 @@ function RejillaSemana({
                   // El estado solo se ve por color e icono, y la hora no cabe en citas cortas: se dicen completos.
                   aria-label={`${c.alumno}, ${etiquetaDiaLarga(d)} ${hora(c.iniciaEn)}, ${queSeHace(c)}, ${ETIQUETA_ESTADO_CITA[c.estado] ?? c.estado}`}
                   title={`${hora(c.iniciaEn)} · ${c.alumno} · ${ETIQUETA_ESTADO_CITA[c.estado] ?? c.estado}`}
-                  className={`absolute inset-x-1 z-20 overflow-hidden rounded-md px-2 py-1 text-left text-xs leading-tight transition-[filter] hover:brightness-95 ${tonoEstadoCita(c.estado)}`}
+                  className={`absolute inset-x-1 z-20 overflow-hidden rounded-[var(--radius-chip)] px-2 py-1 text-left text-xs leading-tight transition-[box-shadow] duration-150 hover:ring-1 hover:ring-tinta/50 ${tonoEstadoCita(c.estado)}`}
                   style={{ top: ((inicio - MIN_INICIO) / 60) * PX_HORA + 1, height: alto }}
                 >
                   <span className="flex items-center gap-1 truncate font-semibold">
@@ -258,7 +275,7 @@ function RejillaSemana({
                   </span>
                   {alto > 36 && (
                     <span className="block truncate opacity-80">
-                      {hora(c.iniciaEn)} · {queSeHace(c)}
+                      <span className="cifra">{hora(c.iniciaEn)}</span> · {queSeHace(c)}
                     </span>
                   )}
                 </button>
@@ -282,36 +299,64 @@ function AgendaMovil({
   porDia: Map<string, CitaVista[]>;
   alElegirCita: (id: string) => void;
 }) {
+  const ahora = useAhoraLocal();
   return (
-    <ol className="space-y-6 md:hidden">
+    <ol className="space-y-5 md:hidden">
       {dias.map((d) => {
         const lista = porDia.get(d) ?? [];
+        const esHoy = d === hoy;
+        const { semana, numero } = partesDia(d);
         return (
-          <li key={d}>
-            <h3 className="mb-2 flex items-center gap-2 px-1 text-sm font-semibold">
-              <span>{etiquetaDiaLarga(d)}</span>
-              {d === hoy && <span className="rounded-full bg-acento px-1.5 py-0.5 text-xs font-semibold text-sobre-acento">Hoy</span>}
+          <li key={d} aria-current={esHoy ? "date" : undefined}>
+            {/* Cabecera del día como renglón de planilla: cifra del día, rótulo y regla. */}
+            <h3 className="mb-2 flex items-baseline gap-2 border-b border-linea pb-1.5">
+              <span className={`cifra-display text-[1.75rem] ${esHoy ? "text-tinta" : "text-grafito"}`}>{numero}</span>
+              <span className={`etiqueta ${esHoy ? "text-tinta" : ""}`}>{semana}</span>
+              <span className="sr-only">{etiquetaDiaLarga(d)}</span>
+              {esHoy && (
+                <span className="ml-auto inline-flex items-center gap-1.5 font-mono text-[0.6875rem] font-semibold tracking-[0.06em] text-acento uppercase">
+                  <span aria-hidden className="size-1.5 bg-acento" />
+                  Hoy
+                </span>
+              )}
+              {!lista.length && <span className={`text-sm text-tenue ${esHoy ? "" : "ml-auto"}`}>Sin citas</span>}
             </h3>
-            {lista.length === 0 ? (
-              <p className="px-1 text-sm text-tenue">Sin citas</p>
-            ) : (
-              <ul className="divide-y divide-linea overflow-hidden rounded-[var(--radius-tarjeta)] border border-linea bg-superficie">
-                {lista.map((c) => (
-                  <li key={c.id}>
-                    <button type="button" onClick={() => alElegirCita(c.id)}
-                      className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-hueso/40">
-                      <span aria-hidden className={`h-9 w-1 shrink-0 rounded-full ${puntoEstadoCita(c.estado)}`} />
-                      <span className="w-[5.5rem] shrink-0 tabular-nums text-[0.8rem] whitespace-nowrap">{hora(c.iniciaEn)}</span>
-                      <span className="min-w-0 flex-1">
-                        <span className={`block truncate ${c.estado === "no_asistio" ? "text-tenue line-through" : "font-semibold"}`}>{c.alumno}</span>
-                        <span className="block truncate text-sm text-tenue">
-                          {c.rutina ? `${c.rutina.dia} · ${c.rutina.plan}` : ETIQUETA_TIPO_CITA[c.tipo] ?? c.tipo}
+            {lista.length > 0 && (
+              <ul className="divide-y divide-linea overflow-hidden rounded-[var(--radius-tarjeta)] bg-superficie ring-1 ring-linea">
+                {lista.map((c) => {
+                  const inicio = partesLocales(c.iniciaEn).minutos;
+                  const fin = partesLocales(c.terminaEn).minutos;
+                  const enCurso = esHoy && ahora?.fecha === d && ahora.minutos >= inicio && ahora.minutos < fin && c.estado !== "no_asistio";
+                  return (
+                    <li key={c.id}>
+                      <button
+                        type="button"
+                        onClick={() => alElegirCita(c.id)}
+                        className={`flex min-h-14 w-full items-center gap-3 py-2.5 pr-4 pl-3 text-left transition-colors duration-150 hover:bg-hueso/40 ${enCurso ? "bg-hueso/60" : ""}`}
+                      >
+                        <span aria-hidden className={`h-9 w-[3px] shrink-0 rounded-[1px] ${enCurso ? "bg-acento" : barraEstadoCita(c.estado)}`} />
+                        <span className="w-[5.5rem] shrink-0">
+                          <span className="cifra block text-[0.8125rem] whitespace-nowrap text-tinta">{hora(c.iniciaEn)}</span>
+                          <span className="cifra block text-[0.6875rem] whitespace-nowrap text-tenue">{hora(c.terminaEn)}</span>
                         </span>
-                      </span>
-                      <IconoEstadoCita estado={c.estado} className="size-[18px] shrink-0 text-tenue" />
-                    </button>
-                  </li>
-                ))}
+                        <span className="min-w-0 flex-1">
+                          <span className={`block truncate ${c.estado === "no_asistio" ? "text-tenue line-through" : "font-semibold"}`}>{c.alumno}</span>
+                          <span className="block truncate text-sm text-tenue">
+                            {c.rutina ? `${c.rutina.dia} · ${c.rutina.plan}` : ETIQUETA_TIPO_CITA[c.tipo] ?? c.tipo}
+                          </span>
+                        </span>
+                        {enCurso ? (
+                          <span className="shrink-0 font-mono text-[0.625rem] font-semibold tracking-[0.06em] text-acento uppercase">Ahora</span>
+                        ) : (
+                          <span className="inline-flex shrink-0 items-center gap-1 text-tenue">
+                            <IconoEstadoCita estado={c.estado} className="size-4" />
+                            <span className="sr-only">{ETIQUETA_ESTADO_CITA[c.estado] ?? c.estado}</span>
+                          </span>
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </li>
@@ -394,7 +439,7 @@ function FormularioCita({
             ]}
           />
         ) : (
-          <p className="rounded-lg border border-dashed border-linea px-3 py-2.5 text-sm text-tenue">
+          <p className="trama rounded-[var(--radius-tarjeta)] border border-dashed border-linea-fuerte/60 px-3 py-2.5 text-sm text-tenue">
             Este alumno no tiene un plan activo.{" "}
             <Link href="/entrenamiento" className="font-medium text-tinta underline underline-offset-2 hover:no-underline">
               Asígnale una rutina
@@ -437,17 +482,17 @@ function DetalleCita({ cita, alTerminar }: { cita: CitaVista; alTerminar: () => 
   return (
     <div className="space-y-5">
       {error && <Aviso>{error}</Aviso>}
-      <dl className="grid grid-cols-[auto_1fr] items-center gap-x-6 gap-y-3 rounded-lg border border-linea bg-hueso/50 p-4 text-sm">
-        <dt className="text-tenue">Cuándo</dt>
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-6 gap-y-3 rounded-[var(--radius-tarjeta)] bg-hueso/40 p-4 text-sm ring-1 ring-linea">
+        <dt className="etiqueta">Cuándo</dt>
         <dd>
           {etiquetaDiaLarga(fecha)}
-          <span className="ml-2 tabular-nums text-[0.8rem]">{hora(cita.iniciaEn)} – {hora(cita.terminaEn)}</span>
+          <span className="cifra mt-0.5 block text-[0.8125rem] text-grafito">{hora(cita.iniciaEn)} – {hora(cita.terminaEn)}</span>
         </dd>
-        <dt className="text-tenue">Tipo</dt>
+        <dt className="etiqueta">Tipo</dt>
         <dd>{ETIQUETA_TIPO_CITA[cita.tipo] ?? cita.tipo}</dd>
         {cita.tipo === "entrenamiento" && (
           <>
-            <dt className="text-tenue">Rutina</dt>
+            <dt className="etiqueta">Rutina</dt>
             <dd>
               {cita.rutina ? (
                 <Link href={`/entrenamiento/planes/${cita.rutina.planId}`} className="font-medium underline underline-offset-2 hover:no-underline">
@@ -467,11 +512,11 @@ function DetalleCita({ cita, alTerminar }: { cita: CitaVista; alTerminar: () => 
             </dd>
           </>
         )}
-        <dt className="text-tenue">Estado</dt>
+        <dt className="etiqueta">Estado</dt>
         <dd><InsigniaCita estado={cita.estado} /></dd>
         {cita.google && (
           <>
-            <dt className="text-tenue">Google</dt>
+            <dt className="etiqueta">Google</dt>
             <dd>
               <EstadoGoogle cita={cita} alError={setError} />
             </dd>
@@ -479,7 +524,7 @@ function DetalleCita({ cita, alTerminar }: { cita: CitaVista; alTerminar: () => 
         )}
         {cita.notas && (
           <>
-            <dt className="text-tenue">Notas</dt>
+            <dt className="etiqueta">Notas</dt>
             <dd className="whitespace-pre-line">{cita.notas}</dd>
           </>
         )}
@@ -587,7 +632,7 @@ function EstadoGoogle({ cita, alError }: { cita: CitaVista; alError: (e: string 
       <Boton
         type="button"
         variante="secundario"
-        className="h-8"
+        className="h-9"
         disabled={pendiente}
         onClick={() =>
           iniciar(async () => {
@@ -618,7 +663,7 @@ function FormularioReprogramar({ cita, alCancelar, alGuardar }: { cita: CitaVist
   return (
     <form action={enviar} className="space-y-4" noValidate>
       <p className="text-sm text-tenue">
-        Ahora: {etiquetaDiaLarga(inicio.fecha)}, <span className="tabular-nums">{hora(cita.iniciaEn)}</span>. Elige el nuevo horario.
+        Ahora: {etiquetaDiaLarga(inicio.fecha)}, <span className="cifra text-grafito">{hora(cita.iniciaEn)}</span>. Elige el nuevo horario.
       </p>
       {estado.error && <Aviso>{estado.error}</Aviso>}
       <div className="grid grid-cols-2 gap-3">
@@ -663,7 +708,7 @@ function ElegirDia({ cita, plan, alError }: { cita: CitaVista; plan: PlanActivo;
         id={`dia-${cita.id}`}
         value={dia}
         onChange={(e) => setDia(e.target.value)}
-        className="h-8 min-w-0 flex-1 rounded-full border border-linea bg-superficie px-2 text-sm"
+        className={`${claseSelector} min-w-0 flex-1`}
       >
         {plan.dias.map((d) => (
           <option key={d.id} value={d.id}>
@@ -675,7 +720,6 @@ function ElegirDia({ cita, plan, alError }: { cita: CitaVista; plan: PlanActivo;
       <Boton
         type="button"
         variante="secundario"
-        className="h-8"
         disabled={pendiente || !dia}
         onClick={() =>
           iniciar(async () => {

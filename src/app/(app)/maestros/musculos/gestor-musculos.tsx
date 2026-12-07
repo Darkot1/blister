@@ -23,8 +23,8 @@ export function GestorMusculos({ grupos }: { grupos: Grupo[] }) {
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-tenue">
-          {propios ? `${propios} ${propios === 1 ? "músculo propio" : "músculos propios"}. ` : ""}
+        <p className="max-w-2xl text-sm text-tenue">
+          {propios ? <span className="font-medium text-grafito"><span className="cifra">{propios}</span> {propios === 1 ? "músculo propio" : "músculos propios"}. </span> : ""}
           Los que no tienen dibujo en el mapa aparecen en la lista de “músculos profundos”.
         </p>
         <Boton onClick={() => setEdicion({ modo: "nuevo" })}>
@@ -32,22 +32,26 @@ export function GestorMusculos({ grupos }: { grupos: Grupo[] }) {
         </Boton>
       </div>
 
-      <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+      {/* Columnas en lugar de rejilla: los grupos tienen alturas muy distintas y así no quedan huecos. */}
+      <div className="gap-4 md:columns-2 xl:columns-3">
         {grupos.map((g) => (
-          <Tarjeta key={g.id} className="overflow-hidden">
+          <Tarjeta key={g.id} className="mb-4 break-inside-avoid overflow-hidden">
             <section aria-labelledby={`grupo-${g.id}`}>
               <CabeceraTarjeta
                 id={`grupo-${g.id}`}
-                titulo={`${g.nombre} · ${g.musculos.length}`}
+                titulo={g.nombre}
                 accion={
+                  <span className="-mr-2 flex items-center gap-1">
+                  <span className="cifra text-xs text-tenue">{g.musculos.length}</span>
                   <button
                     type="button"
                     onClick={() => setEdicion({ modo: "nuevo", grupoId: g.id })}
                     aria-label={`Nuevo músculo en ${g.nombre}`}
-                    className="grid size-7 place-items-center rounded-full text-tenue hover:bg-tinta/[0.06] hover:text-tinta"
+                    className="tactil grid size-8 place-items-center rounded-[var(--radius-control)] text-tenue transition-[color,background-color,transform] duration-150 ease-salida hover:bg-hueso hover:text-tinta active:scale-[0.94]"
                   >
                     <Plus aria-hidden className="size-4" />
                   </button>
+                  </span>
                 }
               />
               {g.musculos.length ? (
@@ -56,30 +60,33 @@ export function GestorMusculos({ grupos }: { grupos: Grupo[] }) {
                     <li key={m.id} className="flex min-h-11 items-center gap-2 px-4 py-2">
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium">{m.nombre}</span>
-                        <span className="block tabular-nums text-[0.7rem] text-tenue">
+                        <span className="cifra block text-[0.6875rem] text-tenue">
                           {m.ejercicios ? `${m.ejercicios} ${m.ejercicios === 1 ? "ejercicio" : "ejercicios"}` : "Sin ejercicios"}
                         </span>
                       </span>
                       {m.propio ? (
                         <>
-                          <span className="rounded-full bg-hueso px-2 py-0.5 text-xs font-medium text-tinta">Propio</span>
+                          <span className="inline-flex h-6 items-center gap-1.5 rounded-[var(--radius-chip)] bg-hueso px-2 text-xs font-medium text-tinta">
+                            <span aria-hidden className="size-1.5 bg-tinta" />
+                            Propio
+                          </span>
                           <button
                             type="button"
                             onClick={() => setEdicion({ modo: "editar", musculo: m, grupoId: g.id })}
                             aria-label={`Editar ${m.nombre}`}
-                            className="grid size-8 place-items-center rounded-full text-tenue hover:bg-tinta/[0.06] hover:text-tinta"
+                            className="tactil grid size-8 place-items-center rounded-[var(--radius-control)] text-tenue transition-[color,background-color,transform] duration-150 ease-salida hover:bg-hueso hover:text-tinta active:scale-[0.94]"
                           >
                             <Pencil aria-hidden className="size-4" />
                           </button>
                         </>
                       ) : (
-                        <span className="rounded-full border border-linea px-2 py-0.5 text-xs text-tenue">Global</span>
+                        <span className="inline-flex h-6 items-center rounded-[var(--radius-chip)] border border-linea px-2 text-xs text-tenue">Global</span>
                       )}
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="px-4 py-4 text-sm text-tenue">Sin músculos.</p>
+                <p className="trama m-3 rounded-[var(--radius-control)] px-4 py-4 text-sm text-tenue">Sin músculos.</p>
               )}
             </section>
           </Tarjeta>

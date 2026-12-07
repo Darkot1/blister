@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Encabezado } from "@/components/app/encabezado";
+import { SelectorAcento } from "@/components/app/selector-acento";
 import { SelectorTema } from "@/components/app/selector-tema";
 import { Esqueleto } from "@/components/ui/esqueleto";
 import { CabeceraTarjeta, Tarjeta } from "@/components/ui/tarjeta";
@@ -27,7 +28,7 @@ const PROVEEDOR: Record<string, string> = { email: "Correo y contraseña", googl
 export default function PaginaAjustes({ searchParams }: PageProps<"/configuracion">) {
   return (
     <>
-      <Encabezado titulo="Ajustes" miga="Cuenta" />
+      <Encabezado titulo="Ajustes" miga="Cuenta" descripcion="Tu perfil, tu página pública, las conexiones con Google y Telegram, y cómo se ve la app." />
       {/* Columnas en minmax(0,…): sin eso, un correo largo ensancha la tarjeta y la página se desplaza de lado en el celular. */}
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="min-w-0 space-y-4">
@@ -37,6 +38,21 @@ export default function PaginaAjustes({ searchParams }: PageProps<"/configuracio
           <Suspense fallback={<Esqueleto className="h-80" />}>
             <MiPerfil />
           </Suspense>
+          <Tarjeta className="overflow-hidden">
+            <section aria-labelledby="titulo-apariencia">
+              <CabeceraTarjeta id="titulo-apariencia" titulo="Apariencia" />
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-linea p-5">
+                <p className="text-sm text-grafito">Hierro oscuro o papel claro: elige el que mejor leas en tu pantalla.</p>
+                <SelectorTema />
+              </div>
+              <div className="p-5">
+                <SelectorAcento />
+                <p className="mt-2.5 text-xs text-tenue">
+                  El del botón principal y lo que está pasando ahora. Se guarda en tu cuenta y te sigue en todos tus dispositivos.
+                </p>
+              </div>
+            </section>
+          </Tarjeta>
         </div>
         <div className="min-w-0 space-y-4">
           <Suspense fallback={<Esqueleto className="h-48" />}>
@@ -45,15 +61,6 @@ export default function PaginaAjustes({ searchParams }: PageProps<"/configuracio
           <Suspense fallback={<Esqueleto className="h-48" />}>
             <Telegram />
           </Suspense>
-          <Tarjeta className="overflow-hidden">
-            <section aria-labelledby="titulo-apariencia">
-              <CabeceraTarjeta id="titulo-apariencia" titulo="Apariencia" />
-              <div className="flex items-center justify-between gap-3 p-4">
-                <p className="text-sm text-tenue">Cambia entre el modo claro y el oscuro.</p>
-                <SelectorTema />
-              </div>
-            </section>
-          </Tarjeta>
         </div>
       </div>
     </>

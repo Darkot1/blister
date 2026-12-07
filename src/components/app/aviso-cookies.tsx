@@ -47,7 +47,7 @@ export function AvisoCookies() {
   return (
     <section
       aria-label="Aviso de cookies"
-      className="fixed inset-x-3 bottom-3 z-50 mx-auto flex max-w-xl flex-col gap-3 rounded-[var(--radius-elevada)] bg-superficie p-4 text-sm text-grafito shadow-flotante ring-1 ring-linea sm:flex-row sm:items-center sm:gap-4 sm:p-5"
+      className="fixed inset-x-3 bottom-3 z-50 mx-auto flex max-w-xl flex-col gap-3 rounded-[var(--radius-tarjeta)] bg-superficie p-4 text-sm text-grafito shadow-flotante ring-1 ring-linea transition-[opacity,transform] duration-300 ease-salida starting:translate-y-3 starting:opacity-0 sm:flex-row sm:items-center sm:gap-4 sm:p-5"
     >
       <Cookie aria-hidden className="hidden size-5 shrink-0 text-tenue sm:block" />
       <p className="flex-1">

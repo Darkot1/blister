@@ -15,7 +15,7 @@ export function SelectorAlumno({ alumnos, actual }: { alumnos: { id: string; nom
         id="progreso-alumno"
         value={actual}
         onChange={(e) => router.push(`/progreso?alumno=${e.target.value}`)}
-        className={claseSelector.replace("h-10", "h-9")}
+        className={claseSelector}
       >
         {alumnos.map((a) => (
           <option key={a.id} value={a.id}>

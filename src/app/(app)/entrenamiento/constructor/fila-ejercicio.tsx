@@ -12,7 +12,7 @@ import type { EjercicioEstado } from "./estado";
 
 export const claseCompacta = `${claseControl.replace("h-10", "h-9")} px-2.5 text-sm`;
 export const claseIcono =
-  "grid size-8 shrink-0 place-items-center rounded-full text-tenue transition-colors hover:bg-hueso hover:text-tinta disabled:pointer-events-none disabled:opacity-30";
+  "grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] text-tenue transition-[color,background-color,transform] duration-150 ease-salida hover:bg-hueso hover:text-tinta active:scale-[0.94] disabled:pointer-events-none disabled:opacity-30";
 
 type Campo = Exclude<keyof EjercicioEstado, "clave" | "ejercicio_id">;
 
@@ -21,8 +21,8 @@ export const ID_SUGERENCIAS_REPS = "sugerencias-repeticiones";
 export const SUGERENCIAS_REPS = ["5", "6-8", "8-10", "8-12", "10-12", "12-15", "15-20", "AMRAP", "30 s", "45 s", "1 min", "10 min"];
 
 /** Visible en la fila estrecha; en la ancha la cabecera del bloque nombra las columnas. */
-const etiquetaCampo = "mb-1 block text-xs text-tenue @2xl:sr-only";
-const etiquetaDetalle = "mb-1 block text-xs text-tenue";
+const etiquetaCampo = "etiqueta mb-1 block @2xl:sr-only";
+const etiquetaDetalle = "etiqueta mb-1 block";
 
 /** Número con botones − y + a los lados: se ajusta con un toque, sin teclado. */
 function Paso({
@@ -54,13 +54,13 @@ function Paso({
       <label htmlFor={id} className={etiquetaCampo}>
         {etiqueta}
       </label>
-      <div className="flex h-9 items-stretch rounded-full border border-linea-fuerte/80 bg-transparent transition-[border-color,box-shadow] focus-within:border-tinta focus-within:ring-[3px] focus-within:ring-tinta/10 hover:border-tinta/25">
+      <div className="flex h-9 items-stretch overflow-hidden rounded-[var(--radius-control)] border border-linea-fuerte/80 bg-fondo/40 transition-[border-color,box-shadow] duration-150 focus-within:border-acento focus-within:ring-[3px] focus-within:ring-acento/20 hover:border-linea-fuerte">
         <button
           type="button"
           onClick={() => ajustar(-paso)}
           disabled={!vacio && actual <= min}
           aria-label={`Menos ${nombre}`}
-          className="grid w-8 shrink-0 place-items-center rounded-l-full text-tenue hover:bg-hueso hover:text-tinta disabled:opacity-30"
+          className="grid w-8 shrink-0 place-items-center border-r border-linea text-tenue transition-colors duration-150 hover:bg-hueso hover:text-tinta active:bg-hueso disabled:opacity-30"
         >
           <Minus aria-hidden className="size-3.5" />
         </button>
@@ -71,15 +71,15 @@ function Paso({
           inputMode="numeric"
           autoComplete="off"
           placeholder="—"
-          className="w-full min-w-0 bg-transparent text-center tabular-nums text-sm placeholder:text-tenue/70 focus:outline-none"
+          className="cifra w-full min-w-0 bg-transparent text-center text-sm placeholder:text-tenue/70 focus:outline-none"
         />
-        {unidad && <span className="self-center pr-0.5 text-xs text-tenue">{unidad}</span>}
+        {unidad && <span className="self-center pr-1 font-mono text-xs text-tenue">{unidad}</span>}
         <button
           type="button"
           onClick={() => ajustar(paso)}
           disabled={!vacio && actual >= max}
           aria-label={`Más ${nombre}`}
-          className="grid w-8 shrink-0 place-items-center rounded-r-full text-tenue hover:bg-hueso hover:text-tinta disabled:opacity-30"
+          className="grid w-8 shrink-0 place-items-center border-l border-linea text-tenue transition-colors duration-150 hover:bg-hueso hover:text-tinta active:bg-hueso disabled:opacity-30"
         >
           <Plus aria-hidden className="size-3.5" />
         </button>
@@ -133,10 +133,10 @@ function Dato({
           placeholder={placeholder}
           maxLength={maxLength}
           autoComplete="off"
-          className={`${claseCompacta} tabular-nums ${unidad ? "pr-8" : ""}`}
+          className={`${claseCompacta} cifra ${unidad ? "pr-8" : ""}`}
         />
         {unidad && (
-          <span aria-hidden className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-xs text-tenue">
+          <span aria-hidden className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 font-mono text-xs text-tenue">
             {unidad}
           </span>
         )}
@@ -166,6 +166,7 @@ export function FilaEjercicio({
   nombre,
   musculos,
   resaltados,
+  aviso,
   porRondas,
   rondas,
   primero,
@@ -180,6 +181,8 @@ export function FilaEjercicio({
   nombre: string;
   musculos: string;
   resaltados: Record<string, RolMuscular>;
+  /** Aviso de una condición activa del alumno que este ejercicio carga (solo en planes). */
+  aviso?: React.ReactNode;
   porRondas: boolean;
   rondas: string;
   primero: boolean;
@@ -200,13 +203,13 @@ export function FilaEjercicio({
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={`relative bg-superficie px-3 py-3 sm:px-4 ${isDragging ? "z-10 rounded-lg shadow-flotante ring-1 ring-linea-fuerte" : ""}`}
+      className={`relative bg-superficie px-3 py-3 sm:px-4 ${isDragging ? "muesca z-10 rounded-[var(--radius-control)] shadow-flotante ring-1 ring-linea-fuerte" : ""}`}
     >
       {/* En superseries y circuitos, una línea une los ejercicios que se hacen seguidos. */}
       {porRondas && (
         <span
           aria-hidden
-          className={`absolute left-[59px] w-0.5 bg-tinta/25 sm:left-[63px] ${primero ? "top-7" : "top-0"} ${ultimo ? "h-7" : "bottom-0"} ${
+          className={`absolute left-[59px] w-0.5 bg-tinta/30 sm:left-[63px] ${primero ? "top-7" : "top-0"} ${ultimo ? "h-7" : "bottom-0"} ${
             primero && ultimo ? "hidden" : ""
           }`}
         />
@@ -225,7 +228,7 @@ export function FilaEjercicio({
             <GripVertical aria-hidden className="size-4" />
           </button>
           <span
-            className={`relative mt-1 grid h-6 min-w-7 shrink-0 place-items-center rounded-full px-1 tabular-nums text-xs font-semibold ${
+            className={`cifra relative mt-1 grid h-6 min-w-7 shrink-0 place-items-center rounded-[var(--radius-chip)] px-1 text-xs font-semibold ${
               porRondas ? "bg-tinta text-sobre-tinta" : "bg-hueso text-tinta"
             }`}
           >
@@ -235,13 +238,14 @@ export function FilaEjercicio({
           <div className="min-w-0 flex-1 pt-0.5">
             <p className="line-clamp-2 text-sm leading-snug font-medium">{nombre}</p>
             {musculos && <p className="truncate text-xs text-tenue">{musculos}</p>}
+            {aviso}
             {resumen && !detalles && (
               <button
                 type="button"
                 onClick={() => setDetalles(true)}
                 aria-expanded={false}
                 aria-controls={id("detalles")}
-                className="max-w-full truncate rounded text-left text-xs text-tenue underline decoration-linea-fuerte underline-offset-2 hover:text-tinta"
+                className="cifra max-w-full truncate rounded-[var(--radius-chip)] text-left text-xs text-tenue underline decoration-linea-fuerte underline-offset-2 transition-colors duration-150 hover:text-tinta"
               >
                 {resumen}
               </button>
@@ -251,7 +255,7 @@ export function FilaEjercicio({
 
         <div className={`col-span-2 row-start-2 grid grid-cols-2 gap-2 @md:grid-cols-4 @2xl:col-span-1 @2xl:col-start-2 @2xl:row-start-1 @2xl:mt-1 ${COLUMNAS_PRESCRIPCION}`}>
           {porRondas ? (
-            <p className="relative z-10 self-end justify-self-start bg-superficie pr-1 pb-2 tabular-nums text-xs text-tenue @2xl:self-center @2xl:pb-0">
+            <p className="cifra relative z-10 self-end justify-self-start bg-superficie pr-1 pb-2 text-xs text-tenue @2xl:self-center @2xl:pb-0">
               {rondas || "—"} {rondas === "1" ? "ronda" : "rondas"}
             </p>
           ) : (
@@ -297,7 +301,7 @@ export function FilaEjercicio({
       </div>
 
       {detalles && (
-        <div id={id("detalles")} className="mt-2.5 rounded-lg bg-hueso/50 p-3">
+        <div id={id("detalles")} className="mt-2.5 rounded-[var(--radius-control)] border border-dashed border-linea bg-hueso/40 p-3">
           <div className="grid grid-cols-2 gap-2 @md:grid-cols-4 @2xl:grid-cols-[5rem_5rem_7rem_5.5rem_minmax(0,1fr)]">
             <Dato
               conEtiqueta
@@ -351,7 +355,7 @@ export function FilaEjercicio({
           <button
             type="button"
             onClick={() => setDetalles(false)}
-            className="mt-2 inline-flex items-center gap-1 rounded text-xs font-medium text-tenue hover:text-tinta"
+            className="mt-2 inline-flex items-center gap-1 rounded-[var(--radius-chip)] text-xs font-medium text-tenue transition-colors duration-150 hover:text-tinta"
           >
             <ChevronUp aria-hidden className="size-3.5" /> Ocultar detalles
           </button>

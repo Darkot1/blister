@@ -43,7 +43,7 @@ export function BotonPlegarMenu() {
       aria-expanded={plegado === null ? undefined : !plegado}
       aria-label={plegado ? "Desplegar el menú" : "Plegar el menú"}
       title={plegado ? "Desplegar el menú" : "Plegar el menú"}
-      className="grid size-8 shrink-0 place-items-center rounded-full text-tenue transition-colors hover:bg-hueso hover:text-tinta"
+      className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] text-tenue transition-colors hover:bg-hueso hover:text-tinta"
     >
       {/* Los dos iconos van en el HTML y el atributo decide cuál se ve: así coincide desde el primer pintado. */}
       <PanelLeftClose aria-hidden className="size-[18px] in-data-[menu=plegado]:hidden" />

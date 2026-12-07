@@ -28,9 +28,9 @@ export default function PaginaPlan({ params, searchParams }: PageProps<"/entrena
         <>
           <Esqueleto className="mb-6 h-20 w-full max-w-md" />
           <div className="mb-6 grid gap-3 sm:grid-cols-3">
-            <Esqueleto className="h-28" />
-            <Esqueleto className="h-28" />
-            <Esqueleto className="h-28" />
+            <Esqueleto className="h-32" />
+            <Esqueleto className="h-32" />
+            <Esqueleto className="h-32" />
           </div>
           <Esqueleto className="h-96" />
         </>
@@ -119,7 +119,7 @@ async function Plan({
             )}
             <InsigniaPlan estado={plan.estado} />
             <span>
-              {plan.tipo_objetivo ? `${ETIQUETA_TIPO_OBJETIVO[plan.tipo_objetivo]} · ` : ""}Desde el {fechaCorta(plan.fecha_inicio)}
+              {plan.tipo_objetivo ? `${ETIQUETA_TIPO_OBJETIVO[plan.tipo_objetivo]} · ` : ""}Desde el <span className="cifra">{fechaCorta(plan.fecha_inicio)}</span>
             </span>
           </span>
         }
@@ -154,7 +154,7 @@ async function Plan({
         </div>
       )}
       {plan.estado === "borrador" && aviso !== "sin-activar" && (
-        <p className="mb-6 rounded-[var(--radius-tarjeta)] border border-aviso/30 bg-aviso/[0.06] px-4 py-3 text-sm">
+        <p className="mb-6 rounded-[var(--radius-control)] border border-l-[3px] border-aviso/30 border-l-aviso bg-aviso/[0.06] px-4 py-3 text-sm">
           Aún no está activo. Actívalo cuando {quien} vaya a empezarlo; si tiene otro plan activo, ese quedará como completado.
         </p>
       )}
@@ -173,11 +173,11 @@ async function Plan({
       )}
 
       {plan.dias.length === 0 ? (
-        <p className="text-sm text-tenue">Este plan no tiene días.</p>
+        <p className="trama rounded-[var(--radius-tarjeta)] border border-dashed border-linea-fuerte/60 px-4 py-6 text-sm text-tenue">Este plan no tiene días.</p>
       ) : (
         <section aria-labelledby="titulo-dia">
           {/* Días como pestañas (enlaces): se ve uno a la vez, por defecto el que le toca. */}
-          <nav aria-label="Días del plan" className="-mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 pb-1">
+          <nav aria-label="Días del plan" className="-mx-1 mb-5 flex gap-1.5 overflow-x-auto px-1 pt-1 pb-1.5 [scrollbar-width:thin]">
             {plan.dias.map((d, i) => {
               const activo = i === indiceAbierto;
               const { ejercicios: total } = resumenDia(d);
@@ -187,28 +187,30 @@ async function Plan({
                   href={conParametros(`/entrenamiento/planes/${id}`, { dia: i + 1 })}
                   scroll={false}
                   aria-current={activo ? "true" : undefined}
-                  className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm transition-colors ${
-                    activo ? "border-tinta bg-tinta font-medium text-sobre-tinta" : "border-linea bg-superficie text-grafito hover:border-linea-fuerte hover:text-tinta"
+                  className={`relative inline-flex h-11 shrink-0 items-center gap-2.5 overflow-hidden rounded-[var(--radius-control)] border pr-3.5 pl-3 text-sm transition-[color,background-color,border-color,transform] duration-150 ease-salida active:scale-[0.97] ${
+                    activo ? "border-tinta bg-tinta font-semibold text-sobre-tinta" : "border-linea bg-superficie text-grafito hover:border-linea-fuerte hover:text-tinta"
                   }`}
                 >
                   {enCurso && i === indiceSiguiente && (
                     <>
-                      <span aria-hidden title="Le toca" className="size-1.5 shrink-0 rounded-full bg-acento" />
+                      {/* Lengüeta naranja: el día que le toca (lo que pasa ahora). */}
+                      <span aria-hidden title="Le toca" className="absolute inset-x-2.5 top-0 h-[3px] rounded-b-[1px] bg-acento" />
                       <span className="sr-only">Le toca:</span>
                     </>
                   )}
+                  <span className={`cifra text-[0.6875rem] ${activo ? "opacity-60" : "text-tenue"}`}>D{i + 1}</span>
                   <span className="max-w-40 truncate">{d.nombre}</span>
-                  <span className={`tabular-nums text-[0.7rem] ${activo ? "opacity-60" : "text-tenue"}`}>{total}</span>
+                  <span className={`cifra min-w-5 rounded-[var(--radius-chip)] px-1 text-center text-[0.6875rem] ${activo ? "bg-sobre-tinta/15" : "bg-hueso text-tenue"}`}>{total}</span>
                 </Link>
               );
             })}
           </nav>
 
           <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <h2 id="titulo-dia" className="titulo-display text-2xl leading-[1.25]">
+            <h2 id="titulo-dia" className="titulo-display text-[1.75rem] leading-none sm:text-[2rem]">
               {diaAbierto.nombre}
             </h2>
-            <p className="tabular-nums text-sm text-tenue">
+            <p className="cifra text-sm text-tenue">
               Día {indiceAbierto + 1} de {plan.dias.length}
               {resumenAbierto.ejercicios > 0 && ` · ${resumenAbierto.ejercicios} ejercicios · ≈${resumenAbierto.minutos} min`}
             </p>
@@ -237,10 +239,10 @@ async function Plan({
             className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-tarjeta)] border border-dashed border-linea-fuerte/60 p-4"
           >
             <div className="max-w-xl">
-              <h2 id="titulo-archivar" className="text-sm font-semibold">
+              <h2 id="titulo-archivar" className="titulo-display text-[1.375rem] leading-none">
                 Archivar plan
               </h2>
-              <p className="text-sm text-tenue">Sale de los planes en curso. Las sesiones que {quien} ya registró se conservan.</p>
+              <p className="mt-1.5 text-sm text-tenue">Sale de los planes en curso. Las sesiones que {quien} ya registró se conservan.</p>
             </div>
             <BotonAccion
               accion={cambiarEstadoPlan.bind(null, id, "archivado")}

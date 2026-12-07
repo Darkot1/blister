@@ -12,18 +12,34 @@ export type Catalogo = {
   ejercicios: EjercicioCatalogo[];
   relaciones: { ejercicioId: string; slug: string; rol: Rol }[];
   musculos: { slug: string; nombre: string }[];
+  /** Material del catálogo, el más usado primero. */
+  equipamiento: { slug: string; nombre: string }[];
+  /** Slugs de material por ejercicio. */
+  equipoDe: Record<string, string[]>;
 };
 
-/** Ejercicios utilizables (globales y propios), sus músculos y el catálogo de músculos. */
+/** Ejercicios utilizables (globales y propios), sus músculos, su material y los catálogos de músculos y material. */
 export async function cargarCatalogo(supabase: Supabase): Promise<Catalogo> {
-  const [{ data: ejercicios }, { data: relaciones }, { data: musculos }] = await Promise.all([
-    supabase.from("ejercicios").select("id, nombre, tipo, dificultad, estado").order("nombre"),
+  const [{ data: ejercicios }, { data: relaciones }, { data: musculos }, { data: equipos }, { data: equipamiento }] = await Promise.all([
+    todasLasFilas((desde, hasta) =>
+      supabase.from("ejercicios").select("id, nombre, tipo, dificultad, estado").order("nombre").order("id").range(desde, hasta),
+    ),
     todasLasFilas((desde, hasta) =>
       supabase.from("ejercicios_musculos").select("ejercicio_id, musculo_id, rol").order("ejercicio_id").order("musculo_id").range(desde, hasta),
     ),
     supabase.from("musculos").select("id, slug, nombre").order("orden"),
+    todasLasFilas((desde, hasta) =>
+      supabase
+        .from("ejercicios_equipamiento")
+        .select("ejercicio_id, equipamiento_id")
+        .order("ejercicio_id")
+        .order("equipamiento_id")
+        .range(desde, hasta),
+    ),
+    supabase.from("equipamiento").select("id, slug, nombre").order("nombre"),
   ]);
   const slugDe = new Map((musculos ?? []).map((m) => [m.id, m.slug]));
+  const { equipoDe, materiales } = agruparEquipo(equipos, equipamiento ?? []);
   return {
     ejercicios: (ejercicios ?? []).map(({ estado, ...e }) => ({ ...e, activo: estado === "activo" })),
     relaciones: (relaciones ?? []).flatMap((r) => {
@@ -31,7 +47,30 @@ export async function cargarCatalogo(supabase: Supabase): Promise<Catalogo> {
       return slug ? [{ ejercicioId: r.ejercicio_id, slug, rol: r.rol as Rol }] : [];
     }),
     musculos: (musculos ?? []).map(({ slug, nombre }) => ({ slug, nombre })),
+    equipamiento: materiales,
+    equipoDe: Object.fromEntries(equipoDe),
   };
+}
+
+/** Material por ejercicio (slugs) y el catálogo de material ordenado por uso, sin el que nadie usa. */
+export function agruparEquipo(
+  relaciones: { ejercicio_id: string; equipamiento_id: string }[],
+  equipamiento: { id: string; slug: string; nombre: string }[],
+) {
+  const slugDe = new Map(equipamiento.map((e) => [e.id, e.slug]));
+  const equipoDe = new Map<string, string[]>();
+  const usos = new Map<string, number>();
+  for (const r of relaciones) {
+    const slug = slugDe.get(r.equipamiento_id);
+    if (!slug) continue;
+    equipoDe.set(r.ejercicio_id, [...(equipoDe.get(r.ejercicio_id) ?? []), slug]);
+    usos.set(slug, (usos.get(slug) ?? 0) + 1);
+  }
+  const materiales = equipamiento
+    .filter((e) => usos.has(e.slug))
+    .sort((a, b) => (usos.get(b.slug) ?? 0) - (usos.get(a.slug) ?? 0) || a.nombre.localeCompare(b.nombre, "es"))
+    .map(({ slug, nombre }) => ({ slug, nombre }));
+  return { equipoDe, materiales };
 }
 
 export type BloqueArbol = BloqueFila & { ejercicios: PrescripcionFila[] };

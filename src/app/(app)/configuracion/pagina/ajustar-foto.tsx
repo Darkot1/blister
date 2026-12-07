@@ -189,7 +189,7 @@ export function AjustarFoto({
           }}
         />
         {!arrastrando && imagen && (
-          <span aria-hidden className="pointer-events-none absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-xs text-white backdrop-blur">
+          <span aria-hidden className="pointer-events-none absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-[var(--radius-control)] bg-black/55 px-2.5 py-1 text-xs text-white backdrop-blur">
             <Move className="size-3.5" /> Arrastra para encuadrar
           </span>
         )}
@@ -202,13 +202,13 @@ export function AjustarFoto({
           onClick={() => cambiarZoom(zoom - 0.2)}
           disabled={zoom <= 1}
           aria-label="Alejar"
-          className="grid size-8 shrink-0 place-items-center rounded-full text-tenue hover:bg-hueso hover:text-tinta disabled:opacity-30"
+          className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] text-tenue hover:bg-hueso hover:text-tinta disabled:opacity-30"
         >
           <Minus aria-hidden className="size-4" />
         </button>
         <label className="flex-1">
           <span className="sr-only">Zoom</span>
-          <input
+          <input name="zoom"
             type="range"
             min={1}
             max={ZOOM_MAX}
@@ -223,7 +223,7 @@ export function AjustarFoto({
           onClick={() => cambiarZoom(zoom + 0.2)}
           disabled={zoom >= ZOOM_MAX}
           aria-label="Acercar"
-          className="grid size-8 shrink-0 place-items-center rounded-full text-tenue hover:bg-hueso hover:text-tinta disabled:opacity-30"
+          className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] text-tenue hover:bg-hueso hover:text-tinta disabled:opacity-30"
         >
           <Plus aria-hidden className="size-4" />
         </button>

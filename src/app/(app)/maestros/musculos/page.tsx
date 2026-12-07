@@ -27,8 +27,8 @@ export default function PaginaMaestroMusculos() {
 
 function Cargando() {
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" role="status" aria-label="Cargando">
-      {Array.from({ length: 6 }, (_, i) => <Esqueleto key={i} className="h-48" />)}
+    <div className="gap-4 md:columns-2 xl:columns-3" role="status" aria-label="Cargando">
+      {Array.from({ length: 6 }, (_, i) => <Esqueleto key={i} className="mb-4 h-48 break-inside-avoid" />)}
     </div>
   );
 }

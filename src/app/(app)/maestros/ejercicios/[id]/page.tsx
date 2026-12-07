@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Encabezado } from "@/components/app/encabezado";
 import { Esqueleto } from "@/components/ui/esqueleto";
-import { Tarjeta } from "@/components/ui/tarjeta";
 import { obtenerContexto } from "@/lib/sesion";
 import { BotonCambioEstado } from "@/app/(app)/alumnos/[id]/componentes";
 import { actualizarEjercicio, cambiarEstadoEjercicio } from "../../acciones";
@@ -54,10 +53,15 @@ async function Edicion({ params }: { params: PageProps<"/maestros/ejercicios/[id
         textoBoton="Guardar cambios"
         {...catalogo}
       />
-      <Tarjeta className="mt-8 flex max-w-3xl flex-wrap items-center justify-between gap-4 border-dashed p-4">
-        <div>
-          <p className="text-sm font-medium">{archivado ? "Ejercicio archivado" : "Archivar ejercicio"}</p>
-          <p className="text-sm text-tenue">
+      <section
+        aria-labelledby="titulo-archivar"
+        className="mt-10 flex max-w-3xl flex-wrap items-center justify-between gap-4 rounded-[var(--radius-tarjeta)] border border-dashed border-linea-fuerte/60 p-4 sm:p-5"
+      >
+        <div className="max-w-xl">
+          <h2 id="titulo-archivar" className="titulo-display text-[1.375rem] leading-none">
+            {archivado ? "Ejercicio archivado" : "Archivar ejercicio"}
+          </h2>
+          <p className="mt-1.5 text-sm text-tenue">
             {archivado
               ? "Reactívalo para que vuelva a la biblioteca y a las sugerencias."
               : "Deja de aparecer en la biblioteca y en las sugerencias; los planes que ya lo usan no cambian."}
@@ -73,7 +77,7 @@ async function Edicion({ params }: { params: PageProps<"/maestros/ejercicios/[id
             confirmacion={{ titulo: `¿Archivar «${ejercicio.nombre}»?`, texto: "Podrás reactivarlo cuando quieras." }}
           />
         )}
-      </Tarjeta>
+      </section>
     </>
   );
 }

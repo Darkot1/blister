@@ -49,12 +49,17 @@ export function ConectarTelegram() {
 
   return (
     <div className="space-y-2">
-      <Boton onClick={conectar} disabled={pendiente}>
+      {/* Secundario: en Ajustes el único naranja es el de la página pública. */}
+      <Boton variante="secundario" onClick={conectar} disabled={pendiente}>
         <Send aria-hidden className="size-4" /> {pendiente ? "Abriendo Telegram…" : esperando ? "Abrir Telegram otra vez" : "Conectar Telegram"}
       </Boton>
       {esperando && (
-        <p role="status" className="text-sm text-tenue">
-          En Telegram toca <span className="font-medium text-tinta">Iniciar</span>. Esta tarjeta se actualiza sola al quedar conectado.
+        <p role="status" className="flex items-start gap-2 text-sm text-tenue">
+          {/* Marca naranja: es lo que está pasando ahora (esperando a que toque Iniciar). */}
+          <span aria-hidden className="mt-[0.45rem] size-1.5 shrink-0 bg-acento" />
+          <span>
+            En Telegram toca <span className="font-medium text-tinta">Iniciar</span>. Esta tarjeta se actualiza sola al quedar conectado.
+          </span>
         </p>
       )}
       {error && (

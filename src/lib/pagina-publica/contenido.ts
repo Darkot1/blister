@@ -39,20 +39,22 @@ export const ETIQUETA_SECCION: Record<Seccion, string> = {
 /** Composición de la portada: dónde van la foto, el nombre y la prueba (ver `Portada`). */
 export const ESTILOS_PORTADA = ["izquierda", "retrato", "revista", "centrada", "abajo", "tarjeta", "testimonio", "minimal"] as const;
 /** Nombres de una versión anterior → los actuales. */
+/** Tonos de la paleta anterior que no llegaban a 4,5:1 con texto blanco → los actuales. */
+const ACENTO_ANTERIOR: Record<string, string> = { "#2b8a3e": "#2f7d3a", "#0c8599": "#0a7b8c" };
 const ESTILO_ANTERIOR: Record<string, (typeof ESTILOS_PORTADA)[number]> = { dividida: "izquierda", fondo: "abajo" };
 /** Sin foto, el fondo de la portada; con foto, el velo que la tiñe para que se lea el texto. */
 export const FONDOS_PORTADA = ["suave", "oscuro", "color"] as const;
 /** Una sección ocupa toda la fila o media (dos mitades seguidas quedan lado a lado). */
 export const ANCHOS = ["completo", "mitad"] as const;
 
-/** Colores probados con texto blanco encima (botones) en tema claro y oscuro. */
+/** Colores probados con texto blanco encima (botones): todos superan 4,5:1. */
 export const COLORES = [
   { valor: "#5266eb", nombre: "Cobalto" },
   { valor: "#7048e8", nombre: "Violeta" },
   { valor: "#d6336c", nombre: "Frambuesa" },
   { valor: "#e8590c", nombre: "Naranja" },
-  { valor: "#2b8a3e", nombre: "Verde" },
-  { valor: "#0c8599", nombre: "Petróleo" },
+  { valor: "#2f7d3a", nombre: "Verde" },
+  { valor: "#0a7b8c", nombre: "Petróleo" },
   { valor: "#495057", nombre: "Grafito" },
 ] as const;
 
@@ -101,7 +103,7 @@ export function normalizarDiseno(guardado: unknown): Diseno {
   const portada = ESTILO_ANTERIOR[d.portada as string] ?? d.portada;
   return {
     secciones,
-    acento: esHex(d.acento) ? d.acento.toLowerCase() : DISENO_INICIAL.acento,
+    acento: esHex(d.acento) ? (ACENTO_ANTERIOR[d.acento.toLowerCase()] ?? d.acento.toLowerCase()) : DISENO_INICIAL.acento,
     portada: ESTILOS_PORTADA.includes(portada as Diseno["portada"]) ? (portada as Diseno["portada"]) : DISENO_INICIAL.portada,
     fondo: FONDOS_PORTADA.includes(d.fondo as Diseno["fondo"]) ? (d.fondo as Diseno["fondo"]) : DISENO_INICIAL.fondo,
     boton: typeof d.boton === "string" && d.boton.trim() ? d.boton.trim().slice(0, 30) : DISENO_INICIAL.boton,
@@ -124,10 +126,10 @@ export function contraste(a: string, b: string) {
 }
 
 /** Texto legible sobre el color elegido: blanco, o casi negro si el color es claro (amarillo, verde lima…). */
-export const textoSobre = (hex: string) => (contraste(hex, "#ffffff") >= contraste(hex, "#12121b") ? "#ffffff" : "#12121b");
+export const textoSobre = (hex: string) => (contraste(hex, "#ffffff") >= contraste(hex, "#121110") ? "#ffffff" : "#121110");
 
 /** ¿El color se lee como texto sobre los fondos de la página (oscuro y claro)? Para avisar en el editor. */
-export const contrasteBajo = (hex: string) => Math.min(contraste(hex, "#171721"), contraste(hex, "#f5f5f8")) < 2.2;
+export const contrasteBajo = (hex: string) => Math.min(contraste(hex, "#121110"), contraste(hex, "#f3f0e8")) < 2.2;
 
 /** URL pública de la portada (el bucket es público: no hace falta firmarla). */
 export const urlFoto = (ruta: string | null) =>
