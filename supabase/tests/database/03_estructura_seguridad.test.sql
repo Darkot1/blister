@@ -4,7 +4,12 @@
 -- ============================================================
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(11);
+
+-- 11. Los cambios en el historial de salud quedan auditados (quién y qué había antes): un asistente
+--     puede editar una lesión aunque no pueda borrarla, y el cambio no puede pasar sin rastro.
+select has_trigger('public', 'condiciones_alumno', 'trg_condiciones_alumno_auditoria',
+  'condiciones_alumno registra en auditoría cada alta, cambio y borrado');
 
 -- 8. anon no tiene privilegios sobre ninguna tabla de public: los visitantes entran solo por
 --    funciones security definer. Si falla, a una tabla nueva le faltó el revoke (o falta el default).
