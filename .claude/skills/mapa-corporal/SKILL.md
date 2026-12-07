@@ -45,5 +45,5 @@ Archivos:
 
 El blueprint prevé `modo: "musculos" | "articulaciones" | "condiciones"`. Cuando llegue:
 - Añade `PUNTOS_ARTICULARES` en `trazos.ts` (círculos con slug de `public.articulaciones`) en lugar de complicar `TRAZOS`.
-- Las condiciones del alumno (`condiciones_alumno.region_corporal_id` / `articulacion_id`) se pintan con `aviso`/`peligro`, nunca con `acento` (acento = selección).
+- Las condiciones del alumno (`condiciones_alumno.region_corporal_id` / `articulacion_id`) se pintan con `aviso`/`peligro`, nunca con el color de la selección (tinta, según `sistema-diseno`) ni con `acento` (el naranja se reserva para el foco y lo que pasa ahora).
 - No implementes el modo hasta que una pantalla lo necesite.
