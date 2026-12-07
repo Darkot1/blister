@@ -151,7 +151,8 @@ select isnt(
 select throws_ok(
   $$select public.enviar_solicitud_web('secreto-de-prueba', 'h2', 'prueba-b', 'contacto', 'Nueva', '', 'NUEVA@x.test', '', null, 'otra vez', true, null, null)$$,
   '54000', null, 'La misma persona no puede mandar otra mientras la primera está sin atender');
-select is_empty('select 1 from public.solicitudes', 'anon sigue sin poder leer las solicitudes que creó');
+-- Ni siquiera tiene permiso sobre la tabla (20261206210000): solo entra por enviar_solicitud_web.
+select throws_ok('select 1 from public.solicitudes', '42501', null, 'anon sigue sin poder leer las solicitudes que creó');
 
 -- ---------- Webhook de Telegram sin secreto ----------
 select is(public.vincular_telegram('adivinado', 'codigo', 123), 'no_autorizado', 'vincular_telegram no hace nada sin el secreto');
