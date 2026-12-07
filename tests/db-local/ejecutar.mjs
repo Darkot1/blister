@@ -78,8 +78,16 @@ async function main() {
     const init = correr("initdb", ["-D", datos, "-U", "postgres", "-A", "trust", "-E", "UTF8", "--no-locale"]);
     if (init.status !== 0) throw new Error(`initdb falló:\n${init.stderr}`);
     // stdio "ignore": el servidor hereda los descriptores y, con tuberías, spawnSync no volvería nunca.
-    const inicio = correr("pg_ctl", ["-D", datos, "-l", join(datos, "registro.log"), "-o", `-p ${PUERTO} -c listen_addresses=localhost`, "-w", "start"], { stdio: "ignore" });
-    if (inicio.status !== 0) throw new Error(`pg_ctl start falló (ver ${join(datos, "registro.log")})`);
+    // Fuera de Windows, el socket va dentro del clúster temporal: el predeterminado de Debian/Ubuntu
+    // (/var/run/postgresql) es del usuario postgres y, sin permiso, el servidor no arranca (pasa en CI).
+    const socket = process.platform === "win32" ? "" : ` -k ${datos}`;
+    const registro = join(datos, "registro.log");
+    const inicio = correr("pg_ctl", ["-D", datos, "-l", registro, "-o", `-p ${PUERTO} -c listen_addresses=localhost${socket}`, "-w", "start"], { stdio: "ignore" });
+    if (inicio.status !== 0) {
+      // El motivo real está en el registro del servidor: se muestra para no tener que ir a buscarlo.
+      const detalle = existsSync(registro) ? readFileSync(registro, "utf8").trim().split("\n").slice(-15).join("\n") : "(sin registro)";
+      throw new Error(`pg_ctl start falló:\n${detalle}`);
+    }
     arrancado = true;
 
     const crear = psql("create database blister;", { base: "postgres" });
