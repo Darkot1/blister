@@ -7,8 +7,9 @@ import { espaciosSimples } from "./formato";
 const DESFASE = "-05:00";
 const DESFASE_MS = 5 * 60 * 60 * 1000;
 
-export const HORA_INICIO_DIA = 6; // 6:00
-export const HORA_FIN_DIA = 22; // 22:00
+/** Franja visible del calendario semanal: hay quien entrena antes del trabajo y quien sale tarde. */
+export const HORA_INICIO_DIA = 4; // 4:00
+export const HORA_FIN_DIA = 23; // 23:00
 
 const esFecha = (valor: unknown): valor is string => typeof valor === "string" && /^\d{4}-\d{2}-\d{2}$/.test(valor);
 

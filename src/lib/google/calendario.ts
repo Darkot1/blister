@@ -208,6 +208,9 @@ function mensajeError(e: unknown) {
   if (e instanceof ErrorGoogle) {
     if (e.estado === 400 && /invalid_grant/i.test(e.message)) return "Google Calendar se desconectó. Vuelve a conectarlo en Ajustes.";
     if (e.estado === 401) return "Google Calendar se desconectó. Vuelve a conectarlo en Ajustes.";
+    // Un 403 con el permiso concedido suele ser la API apagada en el proyecto de Google Cloud.
+    if (e.estado === 403 && /has not been used|is disabled|accessNotConfigured|SERVICE_DISABLED/i.test(e.message))
+      return "La API de Google Calendar no está activada en el proyecto de Google Cloud de la app.";
     if (e.estado === 403 && /rate|quota|limit/i.test(e.message)) return "Google está limitando las peticiones. Reintenta en unos minutos.";
     if (e.estado === 403) return "Tu cuenta de Google no dio permiso para editar este calendario. Vuelve a conectarlo.";
     if (e.estado === 400) return "Google no aceptó la cita (revisa el correo del alumno).";
