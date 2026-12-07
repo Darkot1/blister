@@ -4,7 +4,31 @@
 -- ============================================================
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(7);
+select plan(11);
+
+-- 11. Los cambios en el historial de salud quedan auditados (quién y qué había antes): un asistente
+--     puede editar una lesión aunque no pueda borrarla, y el cambio no puede pasar sin rastro.
+select has_trigger('public', 'condiciones_alumno', 'trg_condiciones_alumno_auditoria',
+  'condiciones_alumno registra en auditoría cada alta, cambio y borrado');
+
+-- 8. anon no tiene privilegios sobre ninguna tabla de public: los visitantes entran solo por
+--    funciones security definer. Si falla, a una tabla nueva le faltó el revoke (o falta el default).
+select is_empty(
+  $$ select table_name || ':' || privilege_type from information_schema.role_table_grants
+     where table_schema = 'public' and grantee = 'anon' $$,
+  'anon no tiene privilegios sobre las tablas de public'
+);
+
+-- 9. Nadie de la API puede vaciar una tabla: TRUNCATE se salta RLS.
+select is_empty(
+  $$ select table_name || ':' || grantee from information_schema.role_table_grants
+     where table_schema = 'public' and privilege_type = 'TRUNCATE' and grantee in ('anon', 'authenticated') $$,
+  'anon y authenticated no pueden hacer TRUNCATE en public'
+);
+
+-- 10. Una lesión no puede pasar a otro alumno (tampoco con un PATCH directo).
+select has_trigger('public', 'condiciones_alumno', 'condicion_sin_cambio_de_alumno',
+  'condiciones_alumno impide cambiar el alumno de una condición');
 
 -- 1. RLS activado en todas las tablas de public.
 select is_empty(

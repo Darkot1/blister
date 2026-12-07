@@ -66,11 +66,14 @@ export async function exigirSuperadmin() {
 /** Memorizada por petición: la barra lateral y el cajón móvil la piden a la vez. */
 export const obtenerPerfil = cache(async () => {
   const { supabase, usuarioId } = await obtenerContexto();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("perfiles")
     .select("nombres, apellidos, avatar_url, acento")
     .eq("id", usuarioId)
     .maybeSingle();
+  // Sin perfil, la app sigue (iniciales en vez de foto), pero el motivo no debe perderse:
+  // p. ej. una columna nueva leída antes de aplicar su migración.
+  if (error) console.error("No se pudo leer el perfil:", error.message);
   return data;
 });
 
