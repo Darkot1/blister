@@ -12,6 +12,7 @@ import { Paginacion, conParametros, leerPagina } from "@/components/ui/paginacio
 import { Tarjeta, Vacio, claseSegmentado, claseSegmento } from "@/components/ui/tarjeta";
 import { ETIQUETA_TIPO } from "@/lib/ejercicios/etiquetas";
 import { obtenerContexto } from "@/lib/sesion";
+import { todasLasFilas } from "@/lib/supabase/paginar";
 import { PestanasMaestros } from "../pestanas";
 
 export const metadata: Metadata = { title: "Maestro de ejercicios" };
@@ -56,7 +57,10 @@ async function Lista({ searchParams }: { searchParams: PageProps<"/maestros/ejer
   const { supabase } = await obtenerContexto();
   const [{ data: ejercicios, error }, { data: relaciones }, { data: musculos }] = await Promise.all([
     supabase.from("ejercicios").select("id, nombre, tipo, dificultad, es_global, estado").order("nombre"),
-    supabase.from("ejercicios_musculos").select("ejercicio_id, musculo_id, rol").eq("rol", "principal"),
+    // PostgREST corta en 1000 filas sin avisar: el catálogo global ya roza ese número de relaciones.
+    todasLasFilas((desde, hasta) =>
+      supabase.from("ejercicios_musculos").select("ejercicio_id, musculo_id, rol").eq("rol", "principal").order("ejercicio_id").order("musculo_id").range(desde, hasta),
+    ),
     supabase.from("musculos").select("id, nombre"),
   ]);
 
@@ -109,10 +113,10 @@ async function Lista({ searchParams }: { searchParams: PageProps<"/maestros/ejer
               href={url({ origen: o.valor })}
               scroll={false}
               aria-current={origen === o.valor ? "true" : undefined}
-              className={`inline-flex items-center gap-1.5 ${claseSegmento(origen === o.valor)}`}
+              className={`inline-flex shrink-0 items-center gap-1.5 ${claseSegmento(origen === o.valor)}`}
             >
               {o.texto}
-              <span className={`tabular-nums text-[0.7rem] ${origen === o.valor ? "opacity-70" : "text-tenue/70"}`}>{cuenta[o.valor]}</span>
+              <span className={`cifra text-[0.6875rem] ${origen === o.valor ? "opacity-60" : "text-tenue"}`}>{cuenta[o.valor]}</span>
             </Link>
           ))}
         </nav>
@@ -155,14 +159,15 @@ async function Lista({ searchParams }: { searchParams: PageProps<"/maestros/ejer
                   <span className="hidden md:block">{e.dificultad && <NivelDificultad dificultad={e.dificultad} />}</span>
                   <span>
                     <span
-                      className={`inline-flex h-6 items-center rounded-full px-2 text-xs font-medium ${
+                      className={`inline-flex h-6 items-center gap-1.5 rounded-[var(--radius-chip)] px-2 text-xs font-medium ${
                         e.es_global ? "border border-linea text-tenue" : "bg-hueso text-tinta"
                       }`}
                     >
+                      {!e.es_global && <span aria-hidden className="size-1.5 bg-tinta" />}
                       {e.es_global ? "Global" : "Propio"}
                     </span>
                   </span>
-                  {e.es_global ? <span /> : <ChevronRight aria-hidden className="size-4 text-tinta/25" />}
+                  {e.es_global ? <span /> : <ChevronRight aria-hidden className="size-4 text-tenue transition-[color,transform] duration-150 ease-salida group-hover:translate-x-0.5 group-hover:text-tinta" />}
                 </>
               );
               const clase =
@@ -172,7 +177,7 @@ async function Lista({ searchParams }: { searchParams: PageProps<"/maestros/ejer
                   {e.es_global ? (
                     <div className={clase}>{contenido}</div>
                   ) : (
-                    <Link href={`/maestros/ejercicios/${e.id}`} className={`${clase} transition-colors hover:bg-hueso/40`}>
+                    <Link href={`/maestros/ejercicios/${e.id}`} className={`group ${clase} transition-colors duration-150 hover:bg-hueso/40`}>
                       {contenido}
                     </Link>
                   )}

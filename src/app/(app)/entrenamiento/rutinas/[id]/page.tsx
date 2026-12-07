@@ -6,6 +6,7 @@ import { Encabezado } from "@/components/app/encabezado";
 import { Esqueleto } from "@/components/ui/esqueleto";
 import { hoyLocal } from "@/lib/calendario";
 import { cargarCatalogo, cargarPlantilla } from "@/lib/entrenamiento/cargar";
+import { cargarAvisosCondiciones } from "@/lib/entrenamiento/condiciones";
 import { ETIQUETA_TIPO_OBJETIVO, fechaCorta } from "@/lib/formato";
 import { obtenerContexto } from "@/lib/sesion";
 import { asignarRutina, cambiarEstadoRutina, duplicarRutina } from "../../acciones";
@@ -37,11 +38,14 @@ async function Rutina({ params }: { params: PageProps<"/entrenamiento/rutinas/[i
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const { supabase } = await obtenerContexto();
-  const [rutina, catalogo, { data: alumnos }, { data: activos }] = await Promise.all([
+  const [rutina, catalogo, { data: alumnos }, { data: activos }, condiciones] = await Promise.all([
     cargarPlantilla(supabase, id),
     cargarCatalogo(supabase),
-    supabase.from("alumnos").select("id, nombres, apellidos").eq("estado", "activo").order("nombres").order("apellidos"),
-    supabase.from("planes").select("alumno_id, nombre").eq("estado", "activo"),
+    // Selector «Asignar a alumno» (con buscador): tope de seguridad, como en el calendario.
+    supabase.from("alumnos").select("id, nombres, apellidos").eq("estado", "activo").order("nombres").order("apellidos").limit(1000),
+    supabase.from("planes").select("alumno_id, nombre").eq("estado", "activo").limit(1000),
+    // Lesiones activas de tus alumnos: el diálogo de asignar avisa si la rutina carga sus zonas.
+    cargarAvisosCondiciones(supabase),
   ]);
   if (!rutina) notFound();
 
@@ -56,7 +60,7 @@ async function Rutina({ params }: { params: PageProps<"/entrenamiento/rutinas/[i
         descripcion={
           <>
             {rutina.tipo_objetivo ? ETIQUETA_TIPO_OBJETIVO[rutina.tipo_objetivo] : "Sin objetivo"} · Actualizada el{" "}
-            {fechaCorta(rutina.actualizado_en)}
+            <span className="cifra">{fechaCorta(rutina.actualizado_en)}</span>
           </>
         }
         acciones={
@@ -67,8 +71,11 @@ async function Rutina({ params }: { params: PageProps<"/entrenamiento/rutinas/[i
       />
 
       {archivada && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-tarjeta)] border border-aviso/30 bg-aviso/[0.06] px-4 py-3 text-sm">
-          <p>Esta rutina está archivada: no aparece en la lista de rutinas activas.</p>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] border border-l-[3px] border-aviso/30 border-l-aviso bg-aviso/[0.06] px-4 py-3 text-sm">
+          <p className="flex items-center gap-2.5">
+            <Archive aria-hidden className="size-4 shrink-0 text-aviso" />
+            Esta rutina está archivada: no aparece en la lista de rutinas activas.
+          </p>
           <BotonAccion accion={cambiarEstadoRutina.bind(null, id, "activo")} textoPendiente="Restaurando…">
             <ArchiveRestore aria-hidden className="size-4" /> Restaurar
           </BotonAccion>
@@ -87,14 +94,15 @@ async function Rutina({ params }: { params: PageProps<"/entrenamiento/rutinas/[i
             planActivo: planActivo.get(a.id) ?? null,
           })),
           hoy: hoyLocal(),
+          condiciones,
         }}
       />
 
-      <section aria-labelledby="titulo-archivar" className="mt-10 rounded-[var(--radius-tarjeta)] border border-dashed border-linea p-4 sm:p-5">
-          <h2 id="titulo-archivar" className="font-semibold">
+      <section aria-labelledby="titulo-archivar" className="mt-10 rounded-[var(--radius-tarjeta)] border border-dashed border-linea-fuerte/60 p-4 sm:p-5">
+          <h2 id="titulo-archivar" className="titulo-display text-[1.5rem] leading-none">
             {archivada ? "Eliminar rutina" : "Archivar o eliminar rutina"}
           </h2>
-          <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
             <p className="max-w-xl text-sm text-tenue">
               {archivada
                 ? "Bórrala para siempre si ya no la vas a usar. Los planes que asignaste con ella se conservan."

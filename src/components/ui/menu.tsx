@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Check, MoreHorizontal, type LucideIcon } from "lucide-react";
 import { AnimatePresence, m } from "motion/react";
 import { clasesBoton } from "./boton";
+import { CURVA_SALIDA } from "./movimiento";
 
 /**
  * Menú de acciones "⋯": guarda las acciones secundarias de una fila (mover, duplicar, quitar…)
@@ -81,7 +82,7 @@ export function MenuAcciones({
         className={
           texto
             ? clasesBoton("secundario", abierto ? "border-linea-fuerte text-tinta" : "")
-            : `grid size-8 shrink-0 place-items-center rounded-full text-tenue transition-colors hover:bg-hueso hover:text-tinta ${abierto ? "bg-hueso text-tinta" : ""}`
+            : `grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] text-tenue transition-[color,background-color,transform] duration-150 ease-salida hover:bg-hueso hover:text-tinta active:scale-[0.94] ${abierto ? "bg-hueso text-tinta" : ""}`
         }
       >
         {texto ?? <MoreHorizontal aria-hidden className="size-4" />}
@@ -100,9 +101,9 @@ export function MenuAcciones({
           initial={{ opacity: 0, scale: 0.96, y: arriba ? 4 : -4 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: arriba ? 4 : -4, transition: { duration: 0.1 } }}
-          transition={{ duration: 0.15, ease: "easeOut" }}
+          transition={{ duration: 0.16, ease: CURVA_SALIDA }}
           style={{ transformOrigin: `${arriba ? "bottom" : "top"} ${texto ? "left" : "right"}` }}
-          className={`absolute ${texto ? "left-0" : "right-0"} z-40 min-w-52 rounded-2xl bg-panel p-1.5 text-sm shadow-flotante ${
+          className={`absolute ${texto ? "left-0" : "right-0"} z-40 min-w-52 rounded-[var(--radius-tarjeta)] border border-linea bg-superficie p-1 text-sm shadow-flotante ${
             arriba ? "bottom-full mb-1" : "top-full mt-1"
           }`}
         >
@@ -139,8 +140,8 @@ export function OpcionMenu({
       tabIndex={-1}
       disabled={disabled}
       onClick={alElegir}
-      className={`flex h-9 w-full items-center gap-2.5 rounded-xl px-2.5 text-left outline-none transition-colors disabled:pointer-events-none disabled:opacity-35 ${
-        peligro ? "text-peligro hover:bg-peligro/[0.07] focus:bg-peligro/[0.07]" : "text-grafito hover:bg-superficie hover:text-tinta focus:bg-superficie focus:text-tinta"
+      className={`flex h-9 w-full items-center gap-2.5 rounded-[var(--radius-chip)] px-2.5 text-left outline-none transition-colors disabled:pointer-events-none disabled:opacity-35 ${
+        peligro ? "text-peligro hover:bg-peligro/[0.08] focus:bg-peligro/[0.08]" : "text-grafito hover:bg-hueso hover:text-tinta focus:bg-hueso focus:text-tinta"
       }`}
     >
       {Icono && <Icono aria-hidden className="size-4 shrink-0" />}

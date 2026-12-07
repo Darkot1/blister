@@ -1,0 +1,65 @@
+# Integración continua: lo mismo que el skill `verificar`, en cada PR y en cada push a main.
+# Ningún paso se conecta a Supabase: el build usa variables ficticias y las pruebas de base de
+# datos corren en un PostgreSQL desechable dentro del runner (tests/db-local/ejecutar.mjs).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Un push nuevo a la misma rama cancela la corrida anterior.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: Tipos, lint, pruebas y build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Ficticias: el build no consulta datos (Cache Components los deja para cada petición).
+      NEXT_PUBLIC_SUPABASE_URL: https://ejemplo.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: x
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tipos de rutas (PageProps)
+        run: npx next typegen
+      - name: TypeScript
+        run: npx tsc --noEmit
+      - name: Lint
+        run: npm run lint
+      - name: Pruebas unitarias
+        run: npm test
+      - name: Build de producción
+        run: npx next build
+
+  base-de-datos:
+    name: Migraciones y RLS (pgTAP)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # PostgreSQL 17, como Supabase y el entorno local (el runner solo trae el 16). Solo los binarios:
+      # el script crea, arranca y borra su propio clúster temporal.
+      - name: Instalar PostgreSQL 17
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y --no-install-recommends postgresql-17
+      - name: Migraciones + pruebas de aislamiento entre organizaciones
+        run: node tests/db-local/ejecutar.mjs
+        env:
+          PG_BIN: /usr/lib/postgresql/17/bin

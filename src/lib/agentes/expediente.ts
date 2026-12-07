@@ -67,9 +67,10 @@ export async function expedienteAlumno(supabase: Supabase, alumnoId: string): Pr
       .is("archivado_en", null)
       .order("creado_en", { ascending: false })
       .limit(5),
-    supabase.from("citas").select("estado, inicia_en").eq("alumno_id", alumnoId).gte("inicia_en", hace30).order("inicia_en"),
+    // Ventanas de 30 y 90 días de un alumno: acotadas por fecha; el tope solo protege de datos anómalos.
+    supabase.from("citas").select("estado, inicia_en").eq("alumno_id", alumnoId).gte("inicia_en", hace30).order("inicia_en").limit(200),
     planesActivos(supabase, [alumnoId]),
-    supabase.from("citas").select("estado, inicia_en").eq("alumno_id", alumnoId).gte("inicia_en", hace90).lte("inicia_en", ahora.toISOString()),
+    supabase.from("citas").select("estado, inicia_en").eq("alumno_id", alumnoId).gte("inicia_en", hace90).lte("inicia_en", ahora.toISOString()).limit(500),
   ]);
   if (!datos) return null;
 

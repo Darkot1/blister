@@ -134,6 +134,8 @@ export type PerfilFila = {
   apellidos: string;
   avatar_url: string | null;
   telefono: string | null;
+  /** Color de señal de la app (Ajustes → Apariencia); 'naranja' por defecto. */
+  acento: string;
   creado_en: string;
   actualizado_en: string;
 };
@@ -442,7 +444,7 @@ export type Database = {
         ObjetivoFila,
         Opcional<ObjetivoFila, "id" | "descripcion" | "valor_meta" | "unidad" | "es_principal" | "fecha_inicio" | "fecha_meta" | "estado" | "creado_en" | "actualizado_en">
       >;
-      perfiles: Tabla<PerfilFila, Opcional<PerfilFila, "nombres" | "apellidos" | "avatar_url" | "telefono" | "creado_en" | "actualizado_en">>;
+      perfiles: Tabla<PerfilFila, Opcional<PerfilFila, "nombres" | "apellidos" | "avatar_url" | "telefono" | "acento" | "creado_en" | "actualizado_en">>;
       organizaciones: Tabla<OrganizacionFila, Opcional<OrganizacionFila, "id" | "zona_horaria" | "estado" | "pagina_publica" | "presentacion" | "titular" | "foto_ruta" | "metodos" | "modalidad" | "ubicacion" | "experiencia_anos" | "certificaciones" | "instagram" | "whatsapp" | "diseno" | "testimonios" | "respuesta_horas" | "oferta_inicial" | "creado_en" | "actualizado_en">>;
       solicitudes: Tabla<
         SolicitudFila,
@@ -507,6 +509,16 @@ export type Database = {
         Opcional<SesionSerieFila, "id" | "peso" | "unidad_peso" | "repeticiones" | "duracion_segundos" | "rpe" | "rir" | "completada" | "notas" | "creado_en">
       >;
       musculos: Tabla<MusculoFila, Opcional<MusculoFila, "id" | "descripcion" | "orden" | "organizacion_id" | "creado_por" | "creado_en">>;
+      regiones_corporales: Tabla<
+        { id: string; nombre: string; slug: string; vista: "frontal" | "posterior" | "ambas"; orden: number },
+        { id?: string; nombre: string; slug: string; vista: "frontal" | "posterior" | "ambas"; orden?: number }
+      >;
+      articulaciones: Tabla<
+        { id: string; region_corporal_id: string | null; nombre: string; slug: string; orden: number },
+        { id?: string; region_corporal_id?: string | null; nombre: string; slug: string; orden?: number }
+      >;
+      /** Músculos que cruzan o cargan cada articulación (catálogo global, solo lectura). */
+      articulaciones_musculos: Tabla<{ articulacion_id: string; musculo_id: string }, { articulacion_id: string; musculo_id: string }>;
     };
     Views: { [_ in never]: never };
     Functions: {
@@ -544,6 +556,25 @@ export type Database = {
         Returns: undefined;
       };
       rellenar_sesion_desde_dia: { Args: { p_sesion_id: string; p_plan_dia_id: string }; Returns: undefined };
+      /** Series completadas del alumno, planas (una fila por serie; ejercicio/serie null si la sesión no tiene series). */
+      historial_progreso_alumno: {
+        Args: { p_alumno_id: string; p_limite?: number };
+        Returns: {
+          sesion_id: string;
+          fecha: string | null;
+          dia: string | null;
+          rpe_sesion: number | null;
+          ejercicio_id: string | null;
+          ejercicio: string | null;
+          grupos_principales: string[];
+          grupos_secundarios: string[];
+          numero_serie: number | null;
+          peso_kg: number | null;
+          repeticiones: number | null;
+          rpe: number | null;
+          rir: number | null;
+        }[];
+      };
       activar_plan: { Args: { p_plan_id: string }; Returns: undefined };
       iniciar_sesion_desde_plan: {
         Args: { p_plan_dia_id: string; p_programada_para?: string };

@@ -9,10 +9,12 @@ import { claseAreaTexto, claseControl, claseSelector } from "@/components/ui/cam
 import { GrupoMenu, MenuAcciones, OpcionMenu } from "@/components/ui/menu";
 import { Dialogo } from "@/components/ui/dialogo";
 import { DialogoConfirmar } from "@/components/ui/dialogo-confirmar";
-import { Tarjeta, Vacio } from "@/components/ui/tarjeta";
+import { Tarjeta, Vacio, claseSegmentado, claseSegmento } from "@/components/ui/tarjeta";
 import { ETIQUETA_TIPO_OBJETIVO } from "@/lib/formato";
 import type { Catalogo, EjercicioCatalogo } from "@/lib/entrenamiento/cargar";
 import type { RolMuscular } from "@/components/anatomia/mapa-corporal";
+import { AvisoEjercicioCondicion, ResumenCondiciones } from "@/components/app/aviso-condiciones";
+import { avisosDeEjercicio, type AvisoEjercicio, type CondicionAviso } from "@/lib/condiciones";
 import {
   ETIQUETA_BLOQUE,
   NOMBRES_DIA,
@@ -71,6 +73,7 @@ function Constructor({
   catalogo,
   asignacion,
   plan,
+  condiciones,
 }: {
   /** null = rutina nueva (aún sin guardar). */
   id: string | null;
@@ -80,6 +83,8 @@ function Constructor({
   asignacion?: Asignacion;
   /** Editar un plan ya asignado (en vez de una rutina): guarda con esta acción, que conserva los ids. */
   plan?: { guardar: (entrada: PlanEntrada) => Promise<ResultadoRutina> };
+  /** Condiciones activas del alumno del plan: avisan en los ejercicios que cargan su zona (no bloquean). */
+  condiciones?: { alumno: string; alumnoId: string; lista: CondicionAviso[] };
 }) {
   const router = useRouter();
   const [estado, setEstado] = useState(inicial);
@@ -122,13 +127,46 @@ function Constructor({
     return mapa;
   }, [catalogo.relaciones]);
   const resaltadosDe = useCallback((ejercicioId: string) => resaltados.get(ejercicioId) ?? {}, [resaltados]);
+  const nombreMusculo = useMemo(() => {
+    const nombres = new Map(catalogo.musculos.map((m) => [m.slug, m.nombre]));
+    return (slug: string) => nombres.get(slug) ?? slug;
+  }, [catalogo.musculos]);
+  /** Condiciones que toca cada ejercicio según sus músculos (cualquier rol). */
+  const avisosDe = useCallback(
+    (ejercicioId: string, lista: CondicionAviso[] | undefined): AvisoEjercicio[] =>
+      lista?.length ? avisosDeEjercicio(Object.keys(resaltados.get(ejercicioId) ?? {}), lista) : [],
+    [resaltados],
+  );
+  const listaCondiciones = condiciones?.lista;
   const infoDe = useCallback(
-    (ejercicioId: string) => ({
-      nombre: infoEjercicio.get(ejercicioId)?.nombre ?? "Ejercicio no disponible",
-      musculos: principalesDe.get(ejercicioId) ?? "",
-      resaltados: resaltadosDe(ejercicioId),
-    }),
-    [infoEjercicio, principalesDe, resaltadosDe],
+    (ejercicioId: string) => {
+      const avisos = avisosDe(ejercicioId, listaCondiciones);
+      return {
+        nombre: infoEjercicio.get(ejercicioId)?.nombre ?? "Ejercicio no disponible",
+        musculos: principalesDe.get(ejercicioId) ?? "",
+        resaltados: resaltadosDe(ejercicioId),
+        aviso: avisos.length ? <AvisoEjercicioCondicion avisos={avisos} nombreMusculo={nombreMusculo} className="mt-0.5" /> : null,
+      };
+    },
+    [infoEjercicio, principalesDe, resaltadosDe, avisosDe, listaCondiciones, nombreMusculo],
+  );
+  const nivelCatalogo = useCallback(
+    (ejercicioId: string) => {
+      const avisos = avisosDe(ejercicioId, listaCondiciones);
+      return avisos.length ? { nivel: avisos[0].condicion.nivel, texto: avisos.map((a) => a.condicion.etiqueta).join(", ") } : null;
+    },
+    [avisosDe, listaCondiciones],
+  );
+  /** Para el diálogo de asignar: qué condiciones del alumno elegido toca esta rutina y en qué ejercicios. */
+  const afectadosPara = useCallback(
+    (lista: CondicionAviso[]) => {
+      const ejercicios = new Set<string>();
+      for (const d of estado.dias)
+        for (const b of d.bloques)
+          for (const e of b.ejercicios) if (avisosDe(e.ejercicio_id, lista).length) ejercicios.add(infoEjercicio.get(e.ejercicio_id)?.nombre ?? "");
+      return [...ejercicios].filter(Boolean);
+    },
+    [estado.dias, avisosDe, infoEjercicio],
   );
 
   const enDia = useMemo(() => {
@@ -295,15 +333,18 @@ function Constructor({
   const indiceDestino = destino ? dia.bloques.findIndex((b) => b.clave === destino) : -1;
   const avisoDestino =
     indiceDestino >= 0 ? (
-      <p className="flex items-center gap-2 rounded-lg bg-hueso px-3 py-2 text-sm">
+      <p className="muesca flex items-center gap-2 rounded-[var(--radius-control)] bg-hueso/60 py-2 pr-2 pl-3.5 text-sm">
         <span className="min-w-0 flex-1 truncate">
-          Añadiendo a <span className="font-medium">{letraBloque(indiceDestino)} · {dia.bloques[indiceDestino].nombre}</span>
+          Añadiendo a{" "}
+          <span className="font-medium">
+            <span className="font-mono">{letraBloque(indiceDestino)}</span> · {dia.bloques[indiceDestino].nombre}
+          </span>
         </span>
         <button
           type="button"
           onClick={() => setDestino(null)}
           aria-label="Dejar de añadir a este bloque"
-          className="tactil -mr-1 grid size-6 shrink-0 place-items-center rounded-full text-tenue hover:bg-superficie hover:text-tinta"
+          className="tactil grid size-7 shrink-0 place-items-center rounded-[var(--radius-chip)] text-tenue transition-[color,background-color,transform] duration-150 hover:bg-superficie hover:text-tinta active:scale-[0.94]"
         >
           <X aria-hidden className="size-3.5" />
         </button>
@@ -315,6 +356,7 @@ function Constructor({
       catalogo={catalogo}
       principalesDe={principalesDe}
       resaltadosDe={resaltadosDe}
+      avisoDe={listaCondiciones?.length ? nivelCatalogo : undefined}
       sugerencia={dia.nombre.trim() ? { dia: dia.nombre.trim(), musculos: musculosSugeridos(dia.nombre) } : null}
       enDia={enDia}
       destino={avisoDestino}
@@ -356,7 +398,7 @@ function Constructor({
                 placeholder="Ej.: Torso-pierna, 4 días"
                 maxLength={120}
                 autoFocus={!id}
-                className="h-11 w-full rounded-full border border-transparent bg-transparent px-2 -mx-2 titulo-display text-2xl placeholder:text-tenue/70 hover:border-linea focus:border-tinta focus:outline-none"
+                className="titulo-display -mx-2 h-12 w-[calc(100%+1rem)] rounded-[var(--radius-control)] border border-transparent bg-transparent px-2 text-[2rem] leading-none transition-[border-color,box-shadow] duration-150 placeholder:text-tenue/60 hover:border-linea focus:border-acento focus:ring-[3px] focus:ring-acento/20 focus:outline-none"
               />
             </div>
             <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
@@ -386,7 +428,7 @@ function Constructor({
                 <button
                   type="button"
                   onClick={() => setDescripcionAbierta(true)}
-                  className="mb-2 ml-auto inline-flex items-center gap-1 text-sm font-medium text-tenue hover:text-tinta"
+                  className="mb-2 ml-auto inline-flex items-center gap-1 rounded-[var(--radius-chip)] text-sm font-medium text-tenue transition-colors duration-150 hover:text-tinta"
                 >
                   <Plus aria-hidden className="size-4" /> Descripción
                 </button>
@@ -394,7 +436,7 @@ function Constructor({
             </div>
             {descripcionAbierta && (
               <div>
-                <label htmlFor="rutina-descripcion" className="mb-1.5 block text-sm font-medium">
+                <label htmlFor="rutina-descripcion" className="mb-1.5 block text-sm font-medium text-grafito">
                   Descripción
                 </label>
                 <textarea
@@ -421,8 +463,12 @@ function Constructor({
             />
           )}
 
+          {condiciones && (
+            <ResumenCondiciones alumno={condiciones.alumno} condiciones={condiciones.lista} href={`/alumnos/${condiciones.alumnoId}#condiciones`} />
+          )}
+
           {/* Días */}
-          <nav aria-label={plan ? "Días del plan" : "Días de la rutina"} className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+          <nav aria-label={plan ? "Días del plan" : "Días de la rutina"} className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pt-1 pb-1.5 [scrollbar-width:thin]">
             {estado.dias.map((d, i) => {
               const n = d.bloques.reduce((t, b) => t + b.ejercicios.length, 0);
               const activo = i === diaActual;
@@ -435,14 +481,15 @@ function Constructor({
                     setDestino(null);
                   }}
                   aria-current={activo ? "true" : undefined}
-                  className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm transition-colors ${
+                  className={`inline-flex h-11 shrink-0 items-center gap-2.5 rounded-[var(--radius-control)] border pr-3.5 pl-3 text-sm transition-[color,background-color,border-color,transform] duration-150 ease-salida active:scale-[0.97] ${
                     activo
-                      ? "border-tinta bg-tinta font-medium text-sobre-tinta"
-                      : "border-linea bg-superficie text-tenue hover:border-tinta/30 hover:text-tinta"
+                      ? "border-tinta bg-tinta font-semibold text-sobre-tinta"
+                      : "border-linea bg-superficie text-grafito hover:border-linea-fuerte hover:text-tinta"
                   }`}
                 >
+                  <span className={`cifra text-[0.6875rem] ${activo ? "opacity-60" : "text-tenue"}`}>D{i + 1}</span>
                   <span className="max-w-40 truncate">{d.nombre || `Día ${i + 1}`}</span>
-                  <span className={`tabular-nums text-[0.7rem] ${activo ? "opacity-60" : "text-tenue/70"}`}>{n}</span>
+                  <span className={`cifra min-w-5 rounded-[var(--radius-chip)] px-1 text-center text-[0.6875rem] ${activo ? "bg-sobre-tinta/15" : "bg-hueso text-tenue"}`}>{n}</span>
                 </button>
               );
             })}
@@ -450,7 +497,7 @@ function Constructor({
               <button
                 type="button"
                 onClick={anadirDia}
-                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-dashed border-linea px-3.5 text-sm font-medium text-tenue hover:border-tinta/40 hover:text-tinta"
+                className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-[var(--radius-control)] border border-dashed border-linea-fuerte/70 px-3.5 text-sm font-medium text-tenue transition-[color,border-color,transform] duration-150 ease-salida hover:border-linea-fuerte hover:text-tinta active:scale-[0.97]"
               >
                 <Plus aria-hidden className="size-4" /> Día
               </button>
@@ -471,12 +518,12 @@ function Constructor({
                 onChange={(e) => cambiarDia((d) => void (d.nombre = e.target.value))}
                 placeholder="Ej.: Empuje, Pierna, Full body"
                 maxLength={60}
-                className={`${claseControl} min-w-0 flex-1 font-medium sm:max-w-xs`}
+                className={`${claseControl} min-w-0 flex-1 font-semibold sm:max-w-xs`}
               />
               {minutos > 0 && (
                 <span className="inline-flex items-center gap-1.5 text-sm text-tenue" title="Duración estimada de la sesión">
                   <Clock aria-hidden className="size-4" />
-                  <span className="tabular-nums">≈{minutos} min</span>
+                  <span className="cifra">≈{minutos} min</span>
                 </span>
               )}
               <MenuAcciones etiqueta={`Acciones del día ${dia.nombre || diaActual + 1}`} className="ml-auto">
@@ -499,13 +546,13 @@ function Constructor({
 
             {nombrePorDefecto && (
               <div className="-mt-2 flex flex-wrap items-center gap-1.5">
-                <span className="text-xs text-tenue">¿Qué se entrena este día?</span>
+                <span className="etiqueta mr-1">¿Qué se entrena?</span>
                 {NOMBRES_DIA.map((nombre) => (
                   <button
                     key={nombre}
                     type="button"
                     onClick={() => cambiarDia((d) => void (d.nombre = nombre))}
-                    className="tactil h-7 rounded-full border border-linea bg-superficie px-2.5 text-xs font-medium text-tenue hover:border-tinta/30 hover:text-tinta"
+                    className="tactil h-7 rounded-[var(--radius-chip)] border border-linea bg-superficie px-2.5 text-xs font-medium text-grafito transition-[color,border-color,transform] duration-150 hover:border-linea-fuerte hover:text-tinta active:scale-[0.97]"
                   >
                     {nombre}
                   </button>
@@ -613,7 +660,7 @@ function Constructor({
           )}
 
           {/* Barra de guardado */}
-          <div className="sticky bottom-[var(--alto-barra-inferior)] z-20 -mx-4 border-t border-linea bg-fondo/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:mx-0 lg:rounded-[var(--radius-tarjeta)] lg:border lg:bg-superficie/95 lg:px-4">
+          <div className="sticky bottom-[var(--alto-barra-inferior)] z-20 -mx-4 border-t border-linea bg-fondo/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:mx-0 lg:rounded-[var(--radius-tarjeta)] lg:border lg:bg-superficie/95 lg:px-4 lg:shadow-flotante">
             {error && (
               <div className="mb-3">
                 <Aviso>{error}</Aviso>
@@ -621,7 +668,7 @@ function Constructor({
             )}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p role="status" className="flex items-center gap-2 text-sm text-tenue">
-                <span aria-hidden className={`size-2 rounded-full ${sucio ? "bg-aviso" : guardado || id ? "bg-exito" : "bg-tenue/50"}`} />
+                <span aria-hidden className={`size-2 rounded-[1px] ${sucio ? "bg-aviso" : guardado || id ? "bg-exito" : "bg-tenue/50"}`} />
                 {guardando
                   ? "Guardando…"
                   : sucio
@@ -633,15 +680,24 @@ function Constructor({
                       : id
                         ? "Sin cambios"
                         : "Aún no la guardas"}
-                <span className="hidden tabular-nums text-xs sm:inline">
+                <span className="cifra hidden text-xs sm:inline">
                   · {estado.dias.length} {estado.dias.length === 1 ? "día" : "días"} · {totalEjercicios} ejercicios
                 </span>
               </p>
-              <div className="flex flex-wrap gap-2">
-                {asignacion && <AsignarRutina {...asignacion} deshabilitado={sucio || !id} />}
-                <Boton type="button" onClick={guardar} disabled={guardando || (!sucio && Boolean(id))} title="Ctrl + S">
+              {/* En el móvil, los dos botones en una sola fila para no tapar el día. */}
+              <div className={`w-full gap-2 sm:flex sm:w-auto sm:flex-wrap ${asignacion ? "grid grid-cols-2" : "flex"}`}>
+                {asignacion && <AsignarRutina {...asignacion} afectadosPara={afectadosPara} deshabilitado={sucio || !id} />}
+                <Boton type="button" onClick={guardar} disabled={guardando || (!sucio && Boolean(id))} title="Ctrl + S" className="max-sm:flex-1">
                   <Save aria-hidden className="size-4" />
-                  {guardando ? "Guardando…" : id ? "Guardar cambios" : "Guardar rutina"}
+                  {guardando ? (
+                    "Guardando…"
+                  ) : id ? (
+                    <>
+                      Guardar<span className="hidden sm:inline"> cambios</span>
+                    </>
+                  ) : (
+                    "Guardar rutina"
+                  )}
                 </Boton>
               </div>
             </div>
@@ -651,9 +707,9 @@ function Constructor({
         {/* Panel lateral: añadir ejercicios y resumen. */}
         <aside
           aria-label="Ejercicios y resumen"
-          className="hidden overflow-hidden rounded-[var(--radius-tarjeta)] border border-linea bg-superficie lg:sticky lg:top-6 lg:flex lg:max-h-[calc(100dvh-3rem)] lg:flex-col"
+          className="hidden overflow-hidden rounded-[var(--radius-tarjeta)] bg-superficie ring-1 ring-linea lg:sticky lg:top-8 lg:flex lg:max-h-[calc(100dvh-4rem)] lg:flex-col"
         >
-          <div className="flex border-b border-linea" role="tablist" aria-label="Panel">
+          <div className="border-b border-linea p-2"><div className={`${claseSegmentado} flex w-full`} role="tablist" aria-label="Panel">
             {(
               [
                 ["anadir", "Añadir ejercicios"],
@@ -667,14 +723,12 @@ function Constructor({
                 aria-selected={panel === valor}
                 aria-controls={`panel-${valor}`}
                 onClick={() => setPanel(valor)}
-                className={`flex-1 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
-                  panel === valor ? "border-tinta text-tinta" : "border-transparent text-tenue hover:text-tinta"
-                }`}
+                className={`${claseSegmento(panel === valor)} flex-1`}
               >
                 {texto}
               </button>
             ))}
-          </div>
+          </div></div>
           <div id={`panel-${panel}`} role="tabpanel" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             {escritorio && (panel === "anadir" ? catalogoUI : <ResumenRutina dias={estado.dias} diaActual={diaActual} catalogo={catalogo} />)}
           </div>

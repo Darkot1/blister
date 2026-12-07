@@ -39,7 +39,7 @@ function PuntoPendiente({ className }: { className: string }) {
       initial={false}
       animate={pending ? (bucle ? PULSO : { opacity: 1 }) : { opacity: 0 }}
       transition={pending && bucle ? RITMO_PULSO : { duration: 0.15 }}
-      className={`${className} size-1.5 rounded-full bg-acento opacity-0`}
+      className={`${className} size-1.5 rounded-[1px] bg-acento opacity-0`}
     />
   );
 }
@@ -59,13 +59,14 @@ function Enlace({ s, ruta, plegable = false }: { s: Seccion; ruta: string; plega
       href={s.href}
       aria-current={activa ? "page" : undefined}
       title={plegable ? s.texto : undefined}
-      className={`group flex h-9 items-center gap-2.5 rounded-full px-3 text-sm transition-colors duration-200 ${plegable ? PLEGADO.enlace : ""} ${
-        activa ? "bg-hueso font-medium text-tinta" : "text-grafito hover:bg-hueso/50 hover:text-tinta"
+      // Activa: placa hueso con la muesca naranja al borde (no un fondo de color): se ve también plegada.
+      className={`group flex h-9 items-center gap-2.5 rounded-[var(--radius-control)] px-3 text-sm transition-[color,background-color,transform] duration-150 ease-salida active:scale-[0.98] ${plegable ? PLEGADO.enlace : ""} ${
+        activa ? "muesca bg-hueso font-semibold text-tinta" : "text-grafito hover:bg-hueso/50 hover:text-tinta"
       }`}
     >
-      <Icono aria-hidden className={`size-[17px] shrink-0 ${activa ? "text-acento" : "text-tenue group-hover:text-tinta"}`} />
+      <Icono aria-hidden className={`size-[17px] shrink-0 ${activa ? "text-tinta" : "text-tenue group-hover:text-tinta"}`} />
       <span className={plegable ? PLEGADO.soloLector : ""}>{s.texto}</span>
-      {s.pronto && <span className={`rounded bg-hueso px-1.5 py-px text-[0.65rem] font-medium text-tenue ${plegable ? PLEGADO.oculto : ""}`}>Pronto</span>}
+      {s.pronto && <span className={`rounded-[var(--radius-chip)] bg-hueso px-1.5 py-px font-mono text-[0.6rem] font-medium tracking-[0.06em] text-tenue uppercase ${plegable ? PLEGADO.oculto : ""}`}>Pronto</span>}
       <Cargando className={plegable ? PLEGADO.oculto : ""} />
     </Link>
   );
@@ -108,7 +109,7 @@ export function Navegacion({ cuenta, admin }: { cuenta: React.ReactNode; admin: 
       */}
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col overflow-hidden border-r border-linea bg-fondo px-3 py-5 transition-[width] duration-200 lg:flex in-data-[menu=plegado]:w-[4.25rem] in-data-[menu=plegado]:px-2">
         <div className="mb-7 flex items-center justify-between gap-2 in-data-[menu=plegado]:flex-col">
-          <Link href="/inicio" className="min-w-0 rounded-lg px-1.5 in-data-[menu=plegado]:px-0 in-data-[menu=plegado]:[&_.titulo-display]:hidden" aria-label="Blister Fitness, inicio">
+          <Link href="/inicio" className="min-w-0 rounded-[var(--radius-control)] px-1.5 in-data-[menu=plegado]:px-0 in-data-[menu=plegado]:[&_.titulo-display]:hidden" aria-label="Blister Fitness, inicio">
             <Marca />
           </Link>
           <BotonPlegarMenu />
@@ -126,8 +127,8 @@ export function Navegacion({ cuenta, admin }: { cuenta: React.ReactNode; admin: 
       </aside>
 
       {/* Móvil: barra superior con la marca y barra inferior con las secciones principales. */}
-      <header className="sticky top-0 z-30 flex h-14 items-center border-b border-linea bg-fondo/90 px-4 backdrop-blur lg:hidden">
-        <Link href="/inicio" className="rounded-lg">
+      <header className="sticky top-0 z-30 flex h-[var(--alto-cabecera)] items-center border-b border-linea bg-fondo/95 px-4 backdrop-blur lg:hidden">
+        <Link href="/inicio" className="rounded-[var(--radius-control)]">
           <Marca />
         </Link>
       </header>
@@ -161,10 +162,11 @@ export function Navegacion({ cuenta, admin }: { cuenta: React.ReactNode; admin: 
                     aria-expanded={abierto}
                     aria-haspopup="dialog"
                     aria-label={enMas ? "Más secciones (estás en una de ellas)" : "Más secciones"}
-                    className={`flex h-full w-full flex-col items-center justify-center gap-1 text-[0.7rem] font-medium ${enMas ? "text-tinta" : "text-tenue"}`}
+                    className={`group relative flex h-full w-full flex-col items-center justify-center gap-1 text-[0.7rem] font-medium [-webkit-tap-highlight-color:transparent] ${enMas ? "text-tinta" : "text-tenue"}`}
                   >
-                    <span className={`grid h-7 w-12 place-items-center rounded-full transition-colors ${enMas ? "bg-hueso" : ""}`}>
-                      <Menu aria-hidden className={`size-5 ${enMas ? "text-acento" : ""}`} />
+                    <Pestana activa={enMas} />
+                    <span className="grid h-7 w-12 place-items-center transition-transform duration-150 ease-salida group-active:scale-90">
+                      <Menu aria-hidden className="size-5" />
                     </span>
                     Más
                   </button>
@@ -192,17 +194,23 @@ export function Navegacion({ cuenta, admin }: { cuenta: React.ReactNode; admin: 
   );
 }
 
-/** Pestaña de la barra inferior: icono en una cápsula hueso cuando está activa, y el nombre debajo. */
+/** Pestaña activa de la barra inferior: una barra corta de acento pegada al borde de arriba, como una lengüeta. */
+function Pestana({ activa }: { activa: boolean }) {
+  return activa ? <span aria-hidden className="absolute top-0 left-1/2 h-[3px] w-8 -translate-x-1/2 rounded-b-[2px] bg-acento" /> : null;
+}
+
+/** Pestaña de la barra inferior: lengüeta de acento arriba cuando está activa, icono y el nombre debajo. */
 function EnlaceInferior({ s, activa }: { s: Seccion; activa: boolean }) {
   const Icono = s.icono;
   return (
     <Link
       href={s.href}
       aria-current={activa ? "page" : undefined}
-      className={`flex h-full flex-col items-center justify-center gap-1 text-[0.7rem] font-medium ${activa ? "text-tinta" : "text-tenue"}`}
+      className={`group relative flex h-full flex-col items-center justify-center gap-1 text-[0.7rem] font-medium [-webkit-tap-highlight-color:transparent] ${activa ? "text-tinta" : "text-tenue"}`}
     >
-      <span className={`relative grid h-7 w-12 place-items-center rounded-full transition-colors ${activa ? "bg-hueso" : ""}`}>
-        <Icono aria-hidden className={`size-5 ${activa ? "text-acento" : ""}`} />
+      <Pestana activa={activa} />
+      <span className="relative grid h-7 w-12 place-items-center transition-transform duration-150 ease-salida group-active:scale-90">
+        <Icono aria-hidden className="size-5" />
         <PuntoCargando />
       </span>
       <span className="max-w-full truncate px-1">{s.href === "/entrenamiento" ? "Rutinas" : s.texto}</span>

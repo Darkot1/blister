@@ -1,7 +1,7 @@
 import "server-only";
 import type { Contexto } from "@/lib/sesion";
 import { inicioSemana, partesLocales, sumarDias } from "@/lib/calendario";
-import { historialSesiones, type SesionHecha } from "./sesiones";
+import { historialSesiones, unoRM as estimar1RM, type SesionHecha } from "./sesiones";
 
 type Supabase = Contexto["supabase"];
 
@@ -77,6 +77,22 @@ export async function resumenAlumnos(supabase: Supabase): Promise<FilaResumen[]>
   });
 }
 
+/** Lo hecho en un ejercicio en una sesión, ya resumido para las gráficas. */
+export type RegistroEjercicio = {
+  fecha: string;
+  /** 1RM estimado (Epley, mejor serie de 1–12 reps), kg. */
+  unoRM: number | null;
+  /** Carga más alta levantada en la sesión, kg. */
+  cargaMax: number | null;
+  /** Volumen de la sesión (kg × reps de las series completadas). */
+  volumen: number;
+  series: number;
+  /** RPE y RIR medios de las series que los anotaron. */
+  rpe: number | null;
+  rir: number | null;
+  nota: string;
+};
+
 export type EjercicioProgreso = {
   ejercicioId: string;
   nombre: string;
@@ -90,7 +106,12 @@ export type EjercicioProgreso = {
   ultimaMejor: { pesoKg: number | null; reps: number | null };
   /** Para la gráfica: 1RM estimado por sesión. */
   serie: { fecha: string; valor: number; nota: string }[];
+  /** Cada sesión de este ejercicio, de la más antigua a la más reciente, con todas las métricas. */
+  registros: RegistroEjercicio[];
 };
+
+/** Series semanales por grupo muscular: últimas 4 semanas frente a las 4 anteriores (promedio por semana). */
+export type VolumenGrupo = { grupo: string; actual: number; anterior: number };
 
 export const MEDIDAS = [
   ["cintura_cm", "Cintura"],
@@ -123,7 +144,7 @@ export async function progresoAlumno(supabase: Supabase, alumnoId: string) {
       .in("estado", ["completada", "no_asistio"])
       .gte("inicia_en", hace90)
       .lte("inicia_en", new Date(ahora).toISOString()),
-    historialSesiones(supabase, alumnoId, 200),
+    historialProgreso(supabase, alumnoId, 200),
   ]);
   if (!alumno) return null;
 
@@ -133,7 +154,17 @@ export async function progresoAlumno(supabase: Supabase, alumnoId: string) {
   const medidas = MEDIDAS.flatMap(([clave, etiqueta]) => {
     const con = m.filter((x) => x[clave] !== null);
     if (!con.length) return [];
-    return [{ clave, etiqueta, inicial: con[0][clave] as number, actual: con.at(-1)![clave] as number, desde: con[0].medido_en, mediciones: con.length }];
+    return [
+      {
+        clave,
+        etiqueta,
+        inicial: Number(con[0][clave]),
+        actual: Number(con.at(-1)![clave]),
+        desde: con[0].medido_en,
+        mediciones: con.length,
+        puntos: con.map((x) => ({ fecha: x.medido_en, valor: Number(x[clave]) })),
+      },
+    ];
   });
 
   const hechas = (citas ?? []).filter((c) => c.estado === "completada").length;
@@ -149,7 +180,8 @@ export async function progresoAlumno(supabase: Supabase, alumnoId: string) {
     asistencia90: { porcentaje: tasa(hechas, faltas), hechas, faltas },
     sesiones: historial.sesiones,
     semanas: sesionesPorSemana(historial.sesiones, 12),
-    ejercicios: progresoPorEjercicio(historial.sesiones, historial.nombres),
+    ejercicios: progresoPorEjercicio(historial.sesiones, historial.nombres, historial.rir),
+    gruposSemana: historial.grupos ? volumenPorGrupo(historial.sesiones, historial.grupos) : null,
   };
 }
 
@@ -166,17 +198,22 @@ function sesionesPorSemana(sesiones: SesionHecha[], semanas: number) {
   return inicios.map((lunes) => ({ lunes, valor: cuenta.get(lunes)! }));
 }
 
-/** Por ejercicio: cuántas veces se entrenó y cómo evolucionó su 1RM estimado. Los más entrenados primero. */
-function progresoPorEjercicio(sesiones: SesionHecha[], nombres: Map<string, string>): EjercicioProgreso[] {
-  const porEjercicio = new Map<string, { fecha: string; e: SesionHecha["ejercicios"][number] }[]>();
+/** Por ejercicio: cuántas veces se entrenó y cómo evolucionaron 1RM, carga, volumen y esfuerzo. Los más entrenados primero. */
+function progresoPorEjercicio(sesiones: SesionHecha[], nombres: Map<string, string>, rir: Map<string, number>): EjercicioProgreso[] {
+  const porEjercicio = new Map<string, { sesionId: string; fecha: string; e: SesionHecha["ejercicios"][number] }[]>();
   // Del más antiguo al más reciente.
   for (const s of [...sesiones].reverse()) {
     for (const e of s.ejercicios) {
       const lista = porEjercicio.get(e.ejercicioId) ?? [];
-      lista.push({ fecha: s.fecha, e });
+      lista.push({ sesionId: s.id, fecha: s.fecha, e });
       porEjercicio.set(e.ejercicioId, lista);
     }
   }
+  const redondear = (v: number) => Math.round(v * 10) / 10;
+  const media = (v: (number | null)[]) => {
+    const con = v.filter((x): x is number => x !== null);
+    return con.length ? redondear(con.reduce((t, x) => t + x, 0) / con.length) : null;
+  };
   return [...porEjercicio]
     .map(([ejercicioId, registros]) => {
       const conRM = registros.filter((r) => r.e.unoRM !== null);
@@ -192,10 +229,117 @@ function progresoPorEjercicio(sesiones: SesionHecha[], nombres: Map<string, stri
         ultimaMejor: { pesoKg: ultimo.e.mejorPesoKg, reps: ultimo.e.mejorReps },
         serie: conRM.map((r) => ({
           fecha: r.fecha,
-          valor: Math.round(r.e.unoRM! * 10) / 10,
-          nota: r.e.mejorPesoKg !== null ? `Mejor serie: ${Math.round(r.e.mejorPesoKg * 10) / 10} kg × ${r.e.mejorReps ?? "—"}` : "",
+          valor: redondear(r.e.unoRM!),
+          nota: r.e.mejorPesoKg !== null ? `Mejor serie: ${redondear(r.e.mejorPesoKg)} kg × ${r.e.mejorReps ?? "—"}` : "",
         })),
+        registros: registros.map((r) => {
+          const cargas = r.e.hechas.flatMap((h) => (h.pesoKg !== null && (h.reps ?? 0) > 0 ? [h.pesoKg] : []));
+          return {
+            fecha: r.fecha,
+            unoRM: r.e.unoRM !== null ? redondear(r.e.unoRM) : null,
+            cargaMax: cargas.length ? redondear(Math.max(...cargas)) : null,
+            volumen: Math.round(r.e.volumenKg),
+            series: r.e.series,
+            rpe: media(r.e.hechas.map((h) => h.rpe)),
+            rir: rir.get(`${r.sesionId}:${ejercicioId}`) ?? null,
+            nota: r.e.mejorPesoKg !== null ? `Mejor serie ${redondear(r.e.mejorPesoKg)} kg × ${r.e.mejorReps ?? "—"}` : `${r.e.series} series`,
+          };
+        }),
       };
     })
     .sort((a, b) => b.sesiones - a.sesiones || b.ultimaFecha.localeCompare(a.ultimaFecha));
+}
+
+/**
+ * Series completadas por grupo muscular y semana: cada serie cuenta 1 para los grupos principales del
+ * ejercicio y 0,5 para los secundarios (conteo fraccional habitual). Promedio semanal de las últimas
+ * 4 semanas frente a las 4 anteriores. Solo grupos con alguna serie.
+ */
+function volumenPorGrupo(sesiones: SesionHecha[], grupos: Map<string, { principales: string[]; secundarios: string[] }>): VolumenGrupo[] {
+  const esta = inicioSemana(partesLocales(new Date().toISOString()).fecha);
+  const corte = sumarDias(esta, -21); // lunes de hace 3 semanas: 4 semanas con la actual
+  const inicio = sumarDias(corte, -28);
+  const cuenta = new Map<string, { actual: number; anterior: number }>();
+  for (const s of sesiones) {
+    if (!s.fecha) continue;
+    const dia = partesLocales(s.fecha).fecha;
+    if (dia < inicio) continue;
+    const clave = dia >= corte ? "actual" : "anterior";
+    for (const e of s.ejercicios) {
+      const g = grupos.get(e.ejercicioId);
+      if (!g) continue;
+      const sumar = (grupo: string, peso: number) => {
+        const fila = cuenta.get(grupo) ?? { actual: 0, anterior: 0 };
+        fila[clave] += e.series * peso;
+        cuenta.set(grupo, fila);
+      };
+      for (const p of g.principales) sumar(p, 1);
+      for (const p of g.secundarios) if (!g.principales.includes(p)) sumar(p, 0.5);
+    }
+  }
+  return [...cuenta]
+    .map(([grupo, c]) => ({ grupo, actual: Math.round((c.actual / 4) * 10) / 10, anterior: Math.round((c.anterior / 4) * 10) / 10 }))
+    .filter((g) => g.actual > 0 || g.anterior > 0)
+    .sort((a, b) => b.actual - a.actual || b.anterior - a.anterior);
+}
+
+/**
+ * Historial del alumno en una sola consulta (RPC `historial_progreso_alumno`, migración 20261206120000),
+ * con los grupos musculares de cada ejercicio y el RIR. Si la función aún no existe en la base, cae al
+ * camino anterior (varias consultas encadenadas) sin grupos ni RIR.
+ */
+async function historialProgreso(supabase: Supabase, alumnoId: string, limite: number) {
+  const { data, error } = await supabase.rpc("historial_progreso_alumno", { p_alumno_id: alumnoId, p_limite: limite });
+  if (error || !data) {
+    const viejo = await historialSesiones(supabase, alumnoId, limite);
+    return { ...viejo, grupos: null, rir: new Map<string, number>() };
+  }
+  const nombres = new Map<string, string>();
+  const grupos = new Map<string, { principales: string[]; secundarios: string[] }>();
+  const rirSuma = new Map<string, { suma: number; n: number }>();
+  const sesiones = new Map<string, SesionHecha>();
+  const series = new Map<string, NonNullable<SesionHecha["ejercicios"][number]["hechas"]>>();
+
+  for (const f of data) {
+    let s = sesiones.get(f.sesion_id);
+    if (!s) {
+      s = { id: f.sesion_id, fecha: f.fecha ?? "", dia: f.dia, rpe: f.rpe_sesion === null ? null : Number(f.rpe_sesion), ejercicios: [] };
+      sesiones.set(f.sesion_id, s);
+    }
+    if (!f.ejercicio_id || f.numero_serie === null) continue;
+    nombres.set(f.ejercicio_id, f.ejercicio ?? "Ejercicio");
+    grupos.set(f.ejercicio_id, { principales: f.grupos_principales ?? [], secundarios: f.grupos_secundarios ?? [] });
+    const clave = `${f.sesion_id}:${f.ejercicio_id}`;
+    const lista = series.get(clave) ?? [];
+    lista.push({ pesoKg: f.peso_kg === null ? null : Number(f.peso_kg), reps: f.repeticiones, rpe: f.rpe === null ? null : Number(f.rpe) });
+    series.set(clave, lista);
+    if (f.rir !== null) {
+      const r = rirSuma.get(clave) ?? { suma: 0, n: 0 };
+      r.suma += Number(f.rir);
+      r.n += 1;
+      rirSuma.set(clave, r);
+    }
+  }
+
+  // Mismo resumen por ejercicio que historialSesiones (mejor serie, 1RM, volumen).
+  for (const [clave, hechas] of series) {
+    const [sesionId, ejercicioId] = clave.split(":");
+    let mejorPesoKg: number | null = null;
+    let mejorReps: number | null = null;
+    let mejor1RM: number | null = null;
+    let volumenKg = 0;
+    for (const h of hechas) {
+      if (h.pesoKg !== null && h.reps) volumenKg += h.pesoKg * h.reps;
+      if (h.pesoKg !== null && (mejorPesoKg === null || h.pesoKg > mejorPesoKg || (h.pesoKg === mejorPesoKg && (h.reps ?? 0) > (mejorReps ?? 0)))) {
+        mejorPesoKg = h.pesoKg;
+        mejorReps = h.reps;
+      }
+      const rm = h.pesoKg !== null && h.reps ? estimar1RM(h.pesoKg, h.reps) : null;
+      if (rm !== null && (mejor1RM === null || rm > mejor1RM)) mejor1RM = rm;
+    }
+    sesiones.get(sesionId)!.ejercicios.push({ ejercicioId, series: hechas.length, mejorPesoKg, mejorReps, unoRM: mejor1RM, volumenKg, hechas });
+  }
+
+  const rir = new Map([...rirSuma].map(([k, r]) => [k, Math.round((r.suma / r.n) * 10) / 10]));
+  return { sesiones: [...sesiones.values()], nombres, grupos, rir };
 }

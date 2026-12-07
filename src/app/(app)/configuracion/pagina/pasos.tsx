@@ -1,9 +1,10 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Check, Circle, Crop, ImagePlus, Plus, Trash2 } from "lucide-react";
-import { AnimatePresence, LazyMotion, domMax, m, useReducedMotion } from "motion/react";
+import { ArrowDown, ArrowUp, Check, Circle, Crop, ImagePlus, LoaderCircle, Plus, Trash2 } from "lucide-react";
+import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { Boton } from "@/components/ui/boton";
 import { AreaTexto, Campo, claseAreaTexto, claseControl } from "@/components/ui/campo";
+import { CURVA_SALIDA } from "@/components/ui/movimiento";
 import { ETIQUETA_MODALIDAD, HORAS_RESPUESTA, MAX_METODOS, MAX_TESTIMONIOS, urlFoto } from "@/lib/pagina-publica/contenido";
 import type { MetodoTrabajo, Testimonio } from "@/lib/supabase/tipos-bd";
 import { Consejo, Ejemplos, TextoCopiable } from "./ayudas";
@@ -25,7 +26,7 @@ function Bloque({ id, titulo, accion, children }: { id: string; titulo: string; 
   return (
     <section aria-labelledby={id} className="space-y-3 border-t border-linea pt-5 first:border-t-0 first:pt-0">
       <div className="flex items-center justify-between gap-3">
-        <h3 id={id} className="min-w-0 font-medium">{titulo}</h3>
+        <h3 id={id} className="min-w-0 font-semibold">{titulo}</h3>
         {accion && <span className="shrink-0 whitespace-nowrap">{accion}</span>}
       </div>
       {children}
@@ -53,7 +54,13 @@ export function PasoPortada({
     <div className="space-y-6">
       <Bloque id="b-foto" titulo="Tu foto">
         {b.foto_ruta ? (
-          <div className="relative overflow-hidden rounded-2xl border border-linea">
+          <m.div
+            key={b.foto_ruta}
+            initial={{ opacity: 0, scale: 0.98 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.35, ease: CURVA_SALIDA }}
+            className="relative overflow-hidden rounded-2xl border border-linea"
+          >
             {/* eslint-disable-next-line @next/next/no-img-element -- miniatura del editor, ya reducida al subirla */}
             <img src={urlFoto(b.foto_ruta)!} alt="Foto de portada" className="aspect-[16/9] w-full object-cover" />
             <div className="grid grid-cols-3 gap-1.5 border-t border-linea p-2 sm:absolute sm:right-2 sm:bottom-2 sm:flex sm:border-0 sm:p-0">
@@ -67,15 +74,21 @@ export function PasoPortada({
                 <Trash2 aria-hidden className="size-4" /> Quitar
               </Boton>
             </div>
-          </div>
+          </m.div>
         ) : (
           <button
             type="button"
             disabled={foto.subiendo}
             onClick={foto.elegir}
-            className="flex aspect-[16/9] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-linea-fuerte/70 px-4 text-center text-sm text-tenue transition-colors hover:border-tinta hover:text-tinta disabled:opacity-60"
+            className="group flex aspect-[16/9] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-linea-fuerte/70 bg-hueso/20 px-4 text-center text-sm text-tenue transition-[border-color,color,background-color,transform] duration-200 ease-salida hover:border-tinta hover:bg-hueso/40 hover:text-tinta active:scale-[0.99] disabled:opacity-60"
           >
-            <ImagePlus aria-hidden className="size-6" />
+            {foto.subiendo ? (
+              <LoaderCircle aria-hidden className="size-6 animate-spin" />
+            ) : (
+              <span className="grid size-12 place-items-center rounded-[var(--radius-control)] bg-hueso transition-transform duration-300 ease-salida group-hover:-translate-y-0.5">
+                <ImagePlus aria-hidden className="size-5" />
+              </span>
+            )}
             {foto.subiendo ? "Subiendo…" : "Sube una foto tuya entrenando a alguien"}
             <span className="text-xs">JPG, PNG o WebP. Mejor horizontal.</span>
           </button>
@@ -185,8 +198,7 @@ export function PasoOferta({ b, cambiar, actualizar, errores, creando }: PropsPa
       <Bloque id="b-metodos" titulo="Cómo trabajas" accion={<span className="text-xs tabular-nums text-tenue">{b.metodos.length}/{MAX_METODOS}</span>}>
         <p className="text-sm text-tenue">Los pasos de empezar contigo. Quitan la incertidumbre de «¿y después qué?».</p>
         {errores.metodos && <p className="text-sm text-peligro">{errores.metodos[0]}</p>}
-        {/* Reordenar anima con `layout`, que no viene en el paquete ligero de toda la app. */}
-        <LazyMotion features={domMax}>
+        {/* Reordenar anima con `layout`: el editor carga ese paquete (LazyMotion domMax en editor.tsx). */}
           <ol className="space-y-3">
             <AnimatePresence initial={false}>
               {b.metodos.map((metodo, i) => (
@@ -196,12 +208,12 @@ export function PasoOferta({ b, cambiar, actualizar, errores, creando }: PropsPa
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: "auto" }}
                   exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: quieto ? 0 : 0.2 }}
+                  transition={{ duration: quieto ? 0 : 0.24, ease: CURVA_SALIDA }}
                   className="overflow-hidden"
                 >
                   <div className="space-y-2 rounded-2xl border border-linea p-3">
                     <div className="flex items-center gap-1.5">
-                      <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-hueso text-xs font-semibold tabular-nums">{i + 1}</span>
+                      <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-[var(--radius-control)] bg-hueso text-xs font-semibold tabular-nums">{i + 1}</span>
                       <label className="sr-only" htmlFor={`metodo-${metodo.clave}`}>Título del paso {i + 1}</label>
                       <input
                         id={`metodo-${metodo.clave}`}
@@ -238,7 +250,6 @@ export function PasoOferta({ b, cambiar, actualizar, errores, creando }: PropsPa
               ))}
             </AnimatePresence>
           </ol>
-        </LazyMotion>
         <div className="flex flex-wrap gap-2">
           <Boton type="button" variante="secundario" disabled={b.metodos.length >= MAX_METODOS} onClick={() => cambiar("metodos", [...b.metodos, { titulo: "", descripcion: "", clave: nuevaClave() }])}>
             <Plus aria-hidden className="size-4" /> Añadir paso
@@ -260,6 +271,7 @@ const MENSAJE_TESTIMONIO =
   "Hola, ¿cómo vas? Estoy armando mi página para conseguir nuevos alumnos. ¿Me escribirías 2 o 3 frases sobre cómo te ha ido entrenando conmigo y qué has logrado? ¿Me autorizas a publicarlo con tu nombre y la inicial de tu apellido? ¡Gracias!";
 
 export function PasoConfianza({ b, cambiar, actualizar, errores, creando }: PropsPaso) {
+  const quieto = useReducedMotion();
   const cambiarTestimonio = (i: number, campo: keyof Testimonio, valor: string) =>
     actualizar((x) => ({ ...x, testimonios: x.testimonios.map((t, j) => (j === i ? { ...t, [campo]: valor } : t)) }));
 
@@ -271,8 +283,18 @@ export function PasoConfianza({ b, cambiar, actualizar, errores, creando }: Prop
         </p>
         {errores.testimonios && <p className="text-sm text-peligro">{errores.testimonios[0]}</p>}
         <ul className="space-y-3">
+          <AnimatePresence initial={false}>
           {b.testimonios.map((t, i) => (
-            <li key={t.clave} className="space-y-2 rounded-2xl border border-linea p-3">
+            <m.li
+              key={t.clave}
+              layout={!quieto}
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: quieto ? 0 : 0.24, ease: CURVA_SALIDA }}
+              className="overflow-hidden"
+            >
+            <div className="space-y-2 rounded-2xl border border-linea p-3">
               <div className="flex items-center gap-1.5">
                 <label className="sr-only" htmlFor={`testimonio-nombre-${t.clave}`}>Quién lo dice (testimonio {i + 1})</label>
                 <input
@@ -311,8 +333,10 @@ export function PasoConfianza({ b, cambiar, actualizar, errores, creando }: Prop
               {(errores[`testimonios.${i}.nombre`] || errores[`testimonios.${i}.texto`]) && (
                 <p className="text-xs text-peligro">{(errores[`testimonios.${i}.nombre`] ?? errores[`testimonios.${i}.texto`])![0]}</p>
               )}
-            </li>
+            </div>
+            </m.li>
           ))}
+          </AnimatePresence>
         </ul>
         <Boton
           type="button"
@@ -458,19 +482,30 @@ export function PasoPublicar({
       )}
 
       <Bloque id="b-lista" titulo="Lo que más ayuda a conseguir alumnos" accion={<span className="text-xs tabular-nums text-tenue">{hechos} de {puntos.length}</span>}>
-        <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-hueso">
-          <div className="h-full rounded-full bg-tinta transition-[width] duration-500" style={{ width: `${(hechos / puntos.length) * 100}%` }} />
+        <div aria-hidden className="h-1.5 overflow-hidden rounded-[var(--radius-control)] bg-hueso">
+          <div className="h-full origin-left rounded-[var(--radius-control)] bg-tinta transition-transform duration-500 ease-movimiento" style={{ transform: `scaleX(${hechos / puntos.length})` }} />
         </div>
         <ul className="divide-y divide-linea">
           {puntos.map((p) => (
             <li key={p.id} className="flex items-center gap-3 py-2 text-sm">
-              {p.hecho ? <Check aria-hidden className="size-4 shrink-0 text-exito" /> : <Circle aria-hidden className="size-4 shrink-0 text-tenue" />}
+              <AnimatePresence mode="popLayout" initial={false}>
+                <m.span
+                  key={p.hecho ? "si" : "no"}
+                  initial={{ opacity: 0, scale: 0.6 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.6 }}
+                  transition={{ type: "spring", duration: 0.35, bounce: 0.3 }}
+                  className="grid shrink-0 place-items-center"
+                >
+                  {p.hecho ? <Check aria-hidden className="size-4 text-exito" /> : <Circle aria-hidden className="size-4 text-tenue" />}
+                </m.span>
+              </AnimatePresence>
               <span className={`min-w-0 flex-1 ${p.hecho ? "text-grafito" : ""}`}>
                 {p.texto}
                 <span className="sr-only">{p.hecho ? " (listo)" : " (pendiente)"}</span>
               </span>
               {!p.hecho && (
-                <button type="button" onClick={() => irA(p.paso)} className="tactil shrink-0 rounded-full px-2 py-1 text-xs font-medium text-grafito underline underline-offset-2 hover:text-tinta">
+                <button type="button" onClick={() => irA(p.paso)} className="tactil shrink-0 rounded-[var(--radius-control)] px-2 py-1 text-xs font-medium text-grafito underline underline-offset-2 hover:text-tinta">
                   Completar
                 </button>
               )}
@@ -502,14 +537,14 @@ export function PasoPublicar({
           </p>
         </div>
         {publicada && (
-          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl bg-hueso/60 px-4 py-3">
+          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl bg-hueso/60 px-4 py-3 transition-colors duration-200 hover:bg-hueso">
             <span>
               <span className="block text-sm font-medium">Página visible</span>
               <span className="block text-xs text-tenue">Apagada, el enlace muestra «no encontrada» y sale de Google.</span>
             </span>
-            <input type="checkbox" role="switch" checked={b.pagina_publica} onChange={(e) => cambiar("pagina_publica", e.target.checked)} className="peer sr-only" />
-            <span aria-hidden className="relative h-6 w-10 shrink-0 rounded-full bg-linea-fuerte transition-colors peer-checked:bg-acento peer-focus-visible:ring-2 peer-focus-visible:ring-acento peer-focus-visible:ring-offset-2">
-              <span className={`absolute top-0.5 left-0.5 size-5 rounded-full bg-white transition-transform ${b.pagina_publica ? "translate-x-4" : ""}`} />
+            <input name="pagina_publica" type="checkbox" role="switch" checked={b.pagina_publica} onChange={(e) => cambiar("pagina_publica", e.target.checked)} className="peer sr-only" />
+            <span aria-hidden className="relative h-6 w-10 shrink-0 rounded-[var(--radius-control)] bg-linea-fuerte transition-colors peer-checked:bg-acento peer-focus-visible:ring-2 peer-focus-visible:ring-acento peer-focus-visible:ring-offset-2">
+              <span className={`absolute top-0.5 left-0.5 size-5 rounded-[var(--radius-chip)] bg-white transition-transform duration-200 ease-salida ${b.pagina_publica ? "translate-x-4" : ""}`} />
             </span>
           </label>
         )}
@@ -520,7 +555,8 @@ export function PasoPublicar({
 
 /** Opción tipo chip (radio): seleccionada en marfil, como los filtros de la app. */
 const claseOpcion =
-  "inline-flex h-9 cursor-pointer items-center rounded-full border border-linea px-3.5 text-sm text-grafito transition-colors hover:border-linea-fuerte has-[:checked]:border-tinta has-[:checked]:bg-tinta has-[:checked]:text-sobre-tinta has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-acento";
+  "inline-flex h-9 cursor-pointer items-center rounded-[var(--radius-control)] border border-linea px-3.5 text-sm text-grafito transition-[color,background-color,border-color,transform] duration-150 ease-salida active:scale-[0.97] hover:border-linea-fuerte has-[:checked]:border-tinta has-[:checked]:bg-tinta has-[:checked]:text-sobre-tinta has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-acento";
 
-const claseIcono = "tactil grid size-8 shrink-0 place-items-center rounded-full text-tenue hover:bg-hueso hover:text-tinta disabled:opacity-30";
+const claseIcono =
+  "tactil grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] text-tenue transition-[color,background-color,transform] duration-150 ease-salida hover:bg-hueso hover:text-tinta active:scale-90 disabled:opacity-30";
 

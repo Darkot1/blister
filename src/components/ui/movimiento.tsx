@@ -2,11 +2,19 @@
 
 import { m, useReducedMotion, type Transition } from "motion/react";
 
+/**
+ * Las curvas de la app, iguales a las de globals.css (`--ease-salida`, `--ease-movimiento`, `--ease-cajon`).
+ * Nunca `easeIn` en la interfaz: arranca lento justo cuando el usuario está mirando.
+ */
+export const CURVA_SALIDA = [0.23, 1, 0.32, 1] as const;
+export const CURVA_MOVIMIENTO = [0.77, 0, 0.175, 1] as const;
+export const CURVA_CAJON = [0.32, 0.72, 0, 1] as const;
+
 /** Entrada corta: sube 6 px mientras aparece. Se esparce en cualquier `m.*` ({...APARECE}). */
 export const APARECE = {
   initial: { opacity: 0, y: 6 },
   animate: { opacity: 1, y: 0 },
-  transition: { duration: 0.6, ease: "easeOut" } satisfies Transition,
+  transition: { duration: 0.5, ease: CURVA_SALIDA } satisfies Transition,
 };
 
 /** Latido de opacidad para "cargando" o "pendiente". */
@@ -70,7 +78,7 @@ export function AlVerse({ retraso = 0, className, children }: { retraso?: number
       initial={{ opacity: 0, y: 14 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.1 }}
-      transition={{ duration: 0.6, ease: "easeOut", delay: retraso }}
+      transition={{ duration: 0.7, ease: CURVA_SALIDA, delay: retraso }}
       className={className}
     >
       {children}

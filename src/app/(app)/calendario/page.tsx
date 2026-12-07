@@ -25,7 +25,14 @@ export default function PaginaCalendario({ searchParams }: PageProps<"/calendari
   return (
     <>
       <Encabezado titulo="Calendario" miga="Gestión" />
-      <Suspense fallback={<Esqueleto className="h-[40rem] w-full" />}>
+      <Suspense
+        fallback={
+          <div role="status" aria-label="Cargando">
+            <Esqueleto className="mb-4 h-10 w-full max-w-lg" />
+            <Esqueleto className="h-[40rem] w-full" />
+          </div>
+        }
+      >
         <Agenda searchParams={searchParams} />
       </Suspense>
     </>
@@ -50,7 +57,9 @@ async function Agenda({ searchParams }: { searchParams: PageProps<"/calendario">
       .gte("inicia_en", aInstante(lunes, "00:00"))
       .lt("inicia_en", aInstante(sumarDias(lunes, 7), "00:00"))
       .not("estado", "in", "(cancelada,reprogramada)")
-      .order("inicia_en"),
+      .order("inicia_en")
+      // Una semana de agenda: no se pagina; el tope solo protege de datos anómalos.
+      .limit(500),
     // Para agendar: solo activos. El correo no viaja a la página; solo si lo tiene (para la invitación de Google).
     supabase.from("alumnos").select("id, nombres, apellidos, correo").eq("estado", "activo").order("nombres").order("apellidos").limit(1000),
     supabase.from("conexiones_google").select("correo_google").eq("usuario_id", usuarioId).maybeSingle(),
@@ -108,11 +117,21 @@ async function Agenda({ searchParams }: { searchParams: PageProps<"/calendario">
           <ArrowRight aria-hidden className="size-4" />
         </EnlaceBoton>
       </nav>
-      <h2 className="titulo-display text-[1.375rem] leading-[1.25]">{etiquetaSemana(lunes)}</h2>
+      <h2 className="titulo-display text-[1.75rem] leading-none">{etiquetaSemana(lunes)}</h2>
       <p className="text-sm text-tenue">
-        {vista.length === 0
-          ? "Semana libre"
-          : `${vista.length} ${vista.length === 1 ? "cita" : "citas"}${pendientes ? `, ${pendientes} por atender` : ""}`}
+        {vista.length === 0 ? (
+          "Semana libre"
+        ) : (
+          <>
+            <span className="cifra text-grafito">{vista.length}</span> {vista.length === 1 ? "cita" : "citas"}
+            {pendientes > 0 && (
+              <>
+                {" · "}
+                <span className="cifra text-grafito">{pendientes}</span> por atender
+              </>
+            )}
+          </>
+        )}
       </p>
     </div>
   );

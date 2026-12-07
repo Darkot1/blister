@@ -13,7 +13,7 @@ export default function PaginaEditor() {
       fallback={
         <>
           <Encabezado titulo="Página pública" volver={{ href: "/configuracion", texto: "Ajustes" }} />
-          <Esqueleto className="mb-5 h-10 rounded-full" />
+          <Esqueleto className="mb-5 h-10 rounded-[var(--radius-control)]" />
           <div className="grid gap-6 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)]">
             <Esqueleto className="h-[36rem]" />
             <Esqueleto className="hidden h-[36rem] lg:block" />

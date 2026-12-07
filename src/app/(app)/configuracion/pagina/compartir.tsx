@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Check, Copy, Download, ExternalLink, MessageCircle, Share2 } from "lucide-react";
+import { Download, ExternalLink, MessageCircle, Share2 } from "lucide-react";
+import { m } from "motion/react";
 import { clasesBoton } from "@/components/ui/boton";
-import { TextoCopiable, useCopiar } from "./ayudas";
+import { CURVA_SALIDA } from "@/components/ui/movimiento";
+import { EstadoCopia, TextoCopiable, useCopiar } from "./ayudas";
 
 const sinSuscripcion = () => () => {};
 
@@ -24,10 +26,9 @@ export function Compartir({ enlace, quien }: { enlace: string; quien: string }) 
         <button
           type="button"
           onClick={() => copiar(enlace, "enlace")}
-          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-superficie px-3 text-xs font-medium text-tinta transition-colors hover:bg-fondo"
+          className="tactil inline-flex h-8 shrink-0 items-center rounded-[var(--radius-control)] bg-superficie px-3 text-xs font-medium text-tinta shadow-filo transition-[background-color,transform] duration-150 ease-salida hover:bg-fondo active:scale-[0.96]"
         >
-          {copiado === "enlace" ? <Check aria-hidden className="size-3.5 text-exito" /> : <Copy aria-hidden className="size-3.5" />}
-          {copiado === "enlace" ? "Copiado" : "Copiar"}
+          <EstadoCopia copiado={copiado === "enlace"} />
         </button>
         <span role="status" className="sr-only">{copiado === "enlace" ? "Enlace copiado" : ""}</span>
       </div>
@@ -87,7 +88,7 @@ function CodigoQr({ texto }: { texto: string }) {
     if (!ctx) return;
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, lienzo.width, lienzo.height);
-    ctx.fillStyle = "#12121b";
+    ctx.fillStyle = "#121110";
     matriz.forEach((fila, y) => fila.forEach((negro, x) => negro && ctx.fillRect(x * escala, y * escala, escala, escala)));
     const a = document.createElement("a");
     a.href = lienzo.toDataURL("image/png");
@@ -100,12 +101,21 @@ function CodigoQr({ texto }: { texto: string }) {
       {/* Siempre negro sobre blanco: los lectores de QR fallan con colores invertidos. */}
       <div className="grid size-28 shrink-0 place-items-center rounded-xl bg-white p-1">
         {matriz ? (
-          <svg role="img" aria-label="Código QR de tu página" viewBox={`0 0 ${matriz.length} ${matriz.length}`} className="size-full" shapeRendering="crispEdges">
+          <m.svg
+            initial={{ opacity: 0, scale: 0.94 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.3, ease: CURVA_SALIDA }}
+            role="img"
+            aria-label="Código QR de tu página"
+            viewBox={`0 0 ${matriz.length} ${matriz.length}`}
+            className="size-full"
+            shapeRendering="crispEdges"
+          >
             <path
-              fill="#12121b"
+              fill="#121110"
               d={matriz.flatMap((fila, y) => fila.map((negro, x) => (negro ? `M${x} ${y}h1v1h-1z` : ""))).join("")}
             />
-          </svg>
+          </m.svg>
         ) : (
           <span className="text-xs text-[#62626f]">Generando…</span>
         )}

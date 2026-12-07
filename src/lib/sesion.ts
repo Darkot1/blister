@@ -68,7 +68,7 @@ export const obtenerPerfil = cache(async () => {
   const { supabase, usuarioId } = await obtenerContexto();
   const { data } = await supabase
     .from("perfiles")
-    .select("nombres, apellidos, avatar_url")
+    .select("nombres, apellidos, avatar_url, acento")
     .eq("id", usuarioId)
     .maybeSingle();
   return data;

@@ -13,15 +13,16 @@ export function FilaCita({ cita, alumno, conFecha = false }: { cita: CitaResumen
     <li>
       <Link
         href={`/calendario?semana=${fecha}`}
-        className="grid grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 transition-colors hover:bg-hueso/40"
+        className="grid grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 transition-colors duration-150 hover:bg-hueso/40 sm:px-5"
       >
-        <span className="tabular-nums text-[0.8rem] whitespace-nowrap text-tenue">
+        <span className="cifra text-[0.8rem] whitespace-nowrap text-grafito">
           {conFecha ? fechaSinAnio(fecha) : hora(cita.inicia_en)}
         </span>
         <span className="min-w-0">
           <span className={`block truncate text-sm ${tachada ? "text-tenue line-through" : "font-medium"}`}>{alumno ?? "Alumno"}</span>
           <span className="block truncate text-xs text-tenue">
-            {conFecha ? `${hora(cita.inicia_en)} · ` : ""}{ETIQUETA_TIPO_CITA[cita.tipo] ?? cita.tipo}
+            {conFecha && <span className="cifra">{hora(cita.inicia_en)} · </span>}
+            {ETIQUETA_TIPO_CITA[cita.tipo] ?? cita.tipo}
           </span>
         </span>
         <InsigniaCita estado={cita.estado} />

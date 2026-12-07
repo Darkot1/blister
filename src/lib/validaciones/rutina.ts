@@ -49,7 +49,7 @@ export const esquemaRutina = z.object({
   tipo_objetivo: z
     .string()
     .nullable()
-    .refine((v) => v === null || v in ETIQUETA_TIPO_OBJETIVO, "Objetivo no válido"),
+    .refine((v) => v === null || Object.hasOwn(ETIQUETA_TIPO_OBJETIVO, v), "Objetivo no válido"),
   dias: z.array(esquemaDiaRutina).min(1, "La rutina necesita al menos un día").max(7, "Máximo 7 días"),
 });
 

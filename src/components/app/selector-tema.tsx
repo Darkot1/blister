@@ -3,7 +3,7 @@
 import { Moon, Sun } from "lucide-react";
 import { CLAVE_TEMA as CLAVE } from "./scripts-iniciales";
 
-/** Sin preferencia guardada, el tema es el oscuro (la identidad "cumbre" nace oscura). */
+/** Sin preferencia guardada, el tema es el oscuro (hierro); el claro es el papel de la planilla. */
 function esClaro(): boolean {
   const t = document.documentElement.dataset.tema;
   // "sistema" ya no se ofrece, pero puede seguir guardado de antes: se resuelve con el dispositivo.
@@ -33,7 +33,7 @@ export function SelectorTema({ className = "size-8 hover:bg-hueso" }: { classNam
       onClick={alternar}
       aria-label="Cambiar entre tema claro y oscuro"
       title="Cambiar tema"
-      className={`grid shrink-0 place-items-center rounded-full text-tenue transition-colors hover:text-tinta ${className}`}
+      className={`grid shrink-0 place-items-center rounded-[var(--radius-control)] text-tenue transition-colors hover:text-tinta ${className}`}
     >
       {/* Los dos iconos van en el HTML y el atributo decide cuál se ve: así coincide desde el primer pintado. */}
       <Sun

@@ -9,8 +9,8 @@ export const metadata: Metadata = { title: "Ingresar" };
 export default function PaginaIngresar({ searchParams }: PageProps<"/ingresar">) {
   return (
     <>
-      <h1 className="titulo-display text-[1.875rem] leading-[1.2]">Ingresar</h1>
-      <p className="mt-1.5 mb-7 text-tenue">Usa el correo y la contraseña de tu cuenta.</p>
+      <h1 className="titulo-display text-[2.75rem] leading-[0.95]">Ingresar</h1>
+      <p className="mt-2.5 mb-7 text-tenue">Usa el correo y la contraseña de tu cuenta.</p>
       <Suspense fallback={<><AccesoGoogle /><FormularioIngreso /></>}>
         <IngresoConDestino searchParams={searchParams} />
       </Suspense>

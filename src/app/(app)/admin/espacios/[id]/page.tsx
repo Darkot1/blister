@@ -62,7 +62,7 @@ async function DetalleEspacio({ params }: { params: PageProps<"/admin/espacios/[
         descripcion={
           <span className="flex flex-wrap items-center gap-2">
             <InsigniaEspacio estado={espacio.estado} />
-            <span className="text-sm">Creado el {fechaCorta(espacio.creado_en)} · {espacio.zona_horaria} · /{espacio.slug}</span>
+            <span className="cifra text-xs">Creado el {fechaCorta(espacio.creado_en)} · {espacio.zona_horaria} · /{espacio.slug}</span>
           </span>
         }
         acciones={
@@ -70,7 +70,7 @@ async function DetalleEspacio({ params }: { params: PageProps<"/admin/espacios/[
         }
       />
 
-      <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-tarjeta)] border border-linea bg-linea sm:grid-cols-4 lg:grid-cols-8">
+      <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-tarjeta)] bg-linea ring-1 ring-linea sm:grid-cols-4 xl:grid-cols-8">
         <Cifra titulo="Miembros" valor={miembros.length} />
         <Cifra titulo="Alumnos" valor={alumnos.length} nota={`${activos} activos`} />
         <Cifra titulo="Planes" valor={totales.planes} />
@@ -91,22 +91,22 @@ async function DetalleEspacio({ params }: { params: PageProps<"/admin/espacios/[
               ) : (
                 <ul className="divide-y divide-linea">
                   {miembros.map((m) => (
-                    <li key={m.usuario_id} className="flex items-start gap-3 px-4 py-3">
+                    <li key={m.usuario_id} className="flex flex-wrap items-start gap-3 px-4 py-3 sm:flex-nowrap">
                       <FotoPerfil url={m.avatar_url} nombres={m.nombres} apellidos={m.apellidos} />
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-medium">{nombreCompleto(m) || "Sin nombre"}</p>
                         <p className="truncate text-sm text-tenue">{m.correo ?? "—"}</p>
-                        <p className="mt-1 text-xs text-tenue">
+                        <p className="cifra mt-1 text-xs text-tenue">
                           {ROL[m.rol] ?? m.rol}
                           {m.estado !== "activo" ? ` · ${m.estado}` : ""} · desde {fechaCorta(m.creado_en)} · último ingreso{" "}
                           {m.ultimo_ingreso ? fechaHora(m.ultimo_ingreso) : "nunca"}
                         </p>
                       </div>
-                      <dl className="grid shrink-0 grid-cols-3 gap-4 text-right">
+                      <dl className="grid w-full shrink-0 grid-cols-3 gap-4 pl-11 sm:w-auto sm:pl-0 sm:text-right">
                         {([["Alumnos", m.alumnos], ["Próximas", m.citas_proximas], ["Hechas 30 d", m.citas_completadas_30d]] as const).map(([t, v]) => (
-                          <div key={t}>
-                            <dd className="cifra text-lg leading-tight font-semibold">{v}</dd>
-                            <dt className="etiqueta text-[0.6rem] whitespace-nowrap">{t}</dt>
+                          <div key={t} className="flex flex-col-reverse">
+                            <dt className="etiqueta mt-1 text-[0.6rem] whitespace-nowrap">{t}</dt>
+                            <dd className="cifra-display text-2xl">{v}</dd>
                           </div>
                         ))}
                       </dl>
@@ -134,7 +134,7 @@ async function DetalleEspacio({ params }: { params: PageProps<"/admin/espacios/[
               <div className="relative overflow-x-auto">
                 <table className="w-full min-w-[60rem] text-sm">
                   <thead>
-                    <tr className="border-b border-linea text-left whitespace-nowrap">
+                    <tr className="border-b border-linea bg-hueso/50 text-left whitespace-nowrap">
                       <th scope="col" className={claseTh}>Alumno</th>
                       <th scope="col" className={claseTh}>Entrenador</th>
                       <th scope="col" className={claseTh}>Objetivo</th>
@@ -148,7 +148,7 @@ async function DetalleEspacio({ params }: { params: PageProps<"/admin/espacios/[
                   </thead>
                   <tbody className="divide-y divide-linea">
                     {alumnos.map((a) => (
-                      <tr key={a.id}>
+                      <tr key={a.id} className="transition-colors duration-150 hover:bg-hueso/40">
                         <td className={claseTd}>
                           <div className="flex items-center gap-2.5">
                             <Avatar id={a.id} nombres={a.nombres} apellidos={a.apellidos} tamano="sm" />
@@ -164,12 +164,12 @@ async function DetalleEspacio({ params }: { params: PageProps<"/admin/espacios/[
                         <td className={`${claseTd} max-w-48 truncate text-tenue`}>{a.objetivo ?? "—"}</td>
                         <td className={`${claseTd} cifra text-right`}>{a.planes_activos}</td>
                         <td className={`${claseTd} cifra text-right`}>{a.sesiones_completadas}</td>
-                        <td className={`${claseTd} whitespace-nowrap text-tenue`}>{fechaCorta(a.ultima_sesion)}</td>
+                        <td className={`${claseTd} cifra text-xs whitespace-nowrap text-tenue`}>{fechaCorta(a.ultima_sesion)}</td>
                         <td className={`${claseTd} cifra text-right`} title={a.ultima_medicion ? `Última: ${fechaCorta(a.ultima_medicion)}` : undefined}>
                           {a.mediciones}
                         </td>
-                        <td className={`${claseTd} whitespace-nowrap text-tenue`}>{a.proxima_cita ? fechaHora(a.proxima_cita) : "—"}</td>
-                        <td className={`${claseTd} whitespace-nowrap text-tenue`}>{fechaCorta(a.fecha_inicio ?? a.creado_en)}</td>
+                        <td className={`${claseTd} cifra text-xs whitespace-nowrap text-tenue`}>{a.proxima_cita ? fechaHora(a.proxima_cita) : "—"}</td>
+                        <td className={`${claseTd} cifra text-xs whitespace-nowrap text-tenue`}>{fechaCorta(a.fecha_inicio ?? a.creado_en)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -189,14 +189,14 @@ async function DetalleEspacio({ params }: { params: PageProps<"/admin/espacios/[
                 <ul className="divide-y divide-linea">
                   {proximas_citas.map((c) => (
                     <li key={c.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
-                      <time dateTime={c.inicia_en} className="w-36 shrink-0 font-medium whitespace-nowrap">{fechaHora(c.inicia_en)}</time>
+                      <time dateTime={c.inicia_en} className="cifra w-32 shrink-0 text-xs whitespace-nowrap text-grafito sm:w-36">{fechaHora(c.inicia_en)}</time>
                       <div className="min-w-0 flex-1">
                         <p className="truncate">{c.alumno}</p>
                         <p className="truncate text-xs text-tenue">
                           {ETIQUETA_TIPO_CITA[c.tipo] ?? c.tipo} · con {c.entrenador ?? "—"}
                         </p>
                       </div>
-                      <span className="shrink-0 text-xs text-tenue">{ETIQUETA_ESTADO_CITA[c.estado] ?? c.estado}</span>
+                      <span className="hidden shrink-0 text-xs text-tenue sm:inline">{ETIQUETA_ESTADO_CITA[c.estado] ?? c.estado}</span>
                     </li>
                   ))}
                 </ul>
@@ -221,7 +221,8 @@ async function DetalleEspacio({ params }: { params: PageProps<"/admin/espacios/[
                           {p.creado_por ? ` · por ${p.creado_por}` : ""}
                         </p>
                       </div>
-                      <span className={`shrink-0 text-xs ${p.estado === "activo" ? "font-medium text-exito" : "text-tenue"}`}>
+                      <span className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-[var(--radius-chip)] bg-hueso px-2 text-xs font-medium">
+                        <span aria-hidden className={`size-1.5 rounded-[1px] ${p.estado === "activo" ? "bg-exito" : "bg-tenue/60"}`} />
                         {ESTADO_PLAN[p.estado] ?? p.estado}
                       </span>
                     </li>
@@ -248,7 +249,7 @@ async function DetalleEspacio({ params }: { params: PageProps<"/admin/espacios/[
                         </p>
                       </div>
                       <span className="shrink-0 text-xs text-tenue">
-                        <span className="cifra font-medium text-tinta">{t.asignaciones}</span> asignaciones
+                        <span className="cifra-display mr-1 text-lg text-tinta">{t.asignaciones}</span>asignaciones
                       </span>
                     </li>
                   ))}

@@ -3,7 +3,8 @@
 import { useActionState } from "react";
 import { Campo, Selector } from "@/components/ui/campo";
 import { BotonEnvio } from "@/components/ui/boton-envio";
-import { EnlaceBoton } from "@/components/ui/boton";
+import { Boton, EnlaceBoton } from "@/components/ui/boton";
+import { claseAccionesFormulario, useCerrarModal } from "@/components/ui/modal-ruta";
 import { Aviso } from "@/components/ui/aviso";
 import type { AlumnoFila } from "@/lib/supabase/tipos-bd";
 import type { EstadoFormulario } from "@/lib/validaciones/alumno";
@@ -28,6 +29,7 @@ export function FormularioAlumno({
   cancelarHref: string;
 }) {
   const [estado, enviar] = useActionState(accion, {});
+  const cerrarModal = useCerrarModal();
   const v = (campo: keyof NonNullable<typeof alumno>) =>
     estado.valores?.[campo] ?? (alumno?.[campo] as string | null | undefined) ?? "";
   const e = estado.errores ?? {};
@@ -42,7 +44,7 @@ export function FormularioAlumno({
       {estado.error && <Aviso>{estado.error}</Aviso>}
 
       <fieldset className="rounded-[var(--radius-tarjeta)] border border-linea bg-superficie p-4 sm:p-5">
-        <legend className="etiqueta float-left mb-4 w-full border-b border-linea pb-3">Datos personales</legend>
+        <Rotulo numero="01">Datos personales</Rotulo>
         <div className="clear-both grid gap-4 sm:grid-cols-2">
           <Campo etiqueta="Nombre" nombre="nombres" required autoComplete="off" defaultValue={v("nombres")} errores={e.nombres} />
           <Campo etiqueta="Apellido" nombre="apellidos" required autoComplete="off" defaultValue={v("apellidos")} errores={e.apellidos} />
@@ -51,7 +53,7 @@ export function FormularioAlumno({
       </fieldset>
 
       <fieldset className="rounded-[var(--radius-tarjeta)] border border-linea bg-superficie p-4 sm:p-5">
-        <legend className="etiqueta float-left mb-4 w-full border-b border-linea pb-3">Contacto</legend>
+        <Rotulo numero="02">Contacto</Rotulo>
         <div className="clear-both grid gap-4 sm:grid-cols-2">
           <Campo etiqueta="Teléfono" nombre="telefono" type="tel" inputMode="tel" placeholder="300 123 4567" defaultValue={v("telefono")} errores={e.telefono} />
           <Campo etiqueta="Correo" nombre="correo" type="email" placeholder="opcional" defaultValue={v("correo")} errores={e.correo} />
@@ -59,7 +61,7 @@ export function FormularioAlumno({
       </fieldset>
 
       <fieldset className="rounded-[var(--radius-tarjeta)] border border-linea bg-superficie p-4 sm:p-5">
-        <legend className="etiqueta float-left mb-4 w-full border-b border-linea pb-3">Entrenamiento</legend>
+        <Rotulo numero="03">Entrenamiento</Rotulo>
         <div className="clear-both grid gap-4 sm:grid-cols-2">
           <Campo etiqueta="Entrena contigo desde" nombre="fecha_inicio" type="date" defaultValue={v("fecha_inicio")} errores={e.fecha_inicio} />
           <Selector
@@ -76,7 +78,7 @@ export function FormularioAlumno({
       </fieldset>
 
       <fieldset className="rounded-[var(--radius-tarjeta)] border border-linea bg-superficie p-4 sm:p-5">
-        <legend className="etiqueta float-left mb-4 w-full border-b border-linea pb-3">Objetivo principal</legend>
+        <Rotulo numero="04">Objetivo principal</Rotulo>
         <div className="clear-both grid gap-4 sm:grid-cols-2">
           <Selector
             etiqueta="Tipo de objetivo"
@@ -110,10 +112,24 @@ export function FormularioAlumno({
         </div>
       </fieldset>
 
-      <div className="flex gap-3 pt-2">
+      <div className={claseAccionesFormulario(Boolean(cerrarModal))}>
         <BotonEnvio textoPendiente="Guardando…">{textoBoton}</BotonEnvio>
-        <EnlaceBoton href={cancelarHref} variante="fantasma">Cancelar</EnlaceBoton>
+        {cerrarModal ? (
+          <Boton type="button" variante="fantasma" onClick={cerrarModal}>Cancelar</Boton>
+        ) : (
+          <EnlaceBoton href={cancelarHref} variante="fantasma">Cancelar</EnlaceBoton>
+        )}
       </div>
     </form>
+  );
+}
+
+/** Rótulo de bloque de la ficha, numerado como las secciones de una planilla. */
+function Rotulo({ numero, children }: { numero: string; children: React.ReactNode }) {
+  return (
+    <legend className="float-left mb-4 flex w-full items-baseline gap-3 border-b border-linea pb-3">
+      <span aria-hidden className="cifra-display text-xl text-tenue">{numero}</span>
+      <span className="etiqueta text-grafito">{children}</span>
+    </legend>
   );
 }

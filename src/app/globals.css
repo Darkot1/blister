@@ -1,100 +1,116 @@
 @import "tailwindcss";
 
 /*
-  Identidad visual: "cumbre".
-  Un observatorio a la hora azul: lienzo onyx casi negro, superficies grafito un paso más claras
-  (sin sombras: la separación es solo de valor), texto marfil y un único color, el cobalto,
-  reservado a la acción principal y a lo seleccionado. Nunca decorativo.
-  Controles en píldora (botones, campos, pestañas); tarjetas con 12 px de radio.
-  Archivo ancho (eje wdth) a peso 480 para títulos y cifras; Geist para toda la interfaz.
+  Identidad visual: "tiza y hierro" (ver skill sistema-diseno).
+  La planilla de un entrenador de fuerza: hierro cálido casi negro (o papel, en claro), texto color tiza,
+  líneas de planilla en vez de sombras y un solo color de señal, el naranja de la cinta de agarre,
+  reservado a la acción principal y a lo que pasa "ahora". El texto sobre el naranja es tinta, no blanco.
+  Tipografía de cartel de gimnasio: Big Shoulders (condensada, 800) para títulos y cifras grandes;
+  Schibsted Grotesk para la interfaz; JetBrains Mono para rótulos y datos (series, kilos, horas).
+  Esquinas casi rectas: 6 px en controles, 8 px en tarjetas. Las píldoras quedan para puntos y avatares.
 
   Tema: oscuro por defecto. <html data-tema="claro"> fuerza el claro y data-tema="sistema"
   sigue al dispositivo (ver `components/app/selector-tema.tsx`). Los componentes solo usan tokens:
   - `hueso`: superficie interactiva / anidada (fondos de controles, cabeceras de tabla, hover).
   - `grafito`: texto secundario fuerte (títulos de tarjeta, navegación).
-  - `panel`: la celda protagonista de un bento; un paso más clara que la tarjeta.
-  - `acento` (cobalto): botón principal, navegación activa, foco de conversión.
-  - `sobre-tinta`: texto sobre `bg-tinta` (pastillas marfil seleccionadas).
-  - `sobre-acento`: texto sobre el cobalto; siempre blanco.
+  - `panel`: la celda protagonista; siempre oscura (en claro, tinta), con texto blanco.
+  - `acento` (naranja señal): botón principal, lo activo, lo que ocurre ahora, el foco.
+  - `sobre-tinta`: texto sobre `bg-tinta` (pastillas tiza seleccionadas).
+  - `sobre-acento`: texto sobre el naranja; siempre tinta oscura (6:1).
 */
 :root {
-  --fondo: #171721;
-  --superficie: #1e1e2a;
-  --hueso: #272735;
-  --tinta: #ededf3;
-  --grafito: #c3c3cc;
-  --tenue: #9a9aaa;
-  --linea: #2c2c3b;
-  --linea-fuerte: #70707d;
-  --acento: #5266eb;
-  --acento-hover: #6276f0;
-  --panel: #272735;
-  --sobre-tinta: #171721;
-  --sobre-acento: #ffffff;
+  --fondo: #121110;
+  --superficie: #1a1917;
+  --hueso: #252320;
+  --tinta: #f1ede4;
+  --grafito: #cdc7bb;
+  --tenue: #9d968a;
+  --linea: #2c2a26;
+  --linea-fuerte: #6f685e;
+  /*
+    Color de señal elegible en Ajustes → Apariencia (`data-acento` en <html>; lista y tonos en
+    src/lib/acentos.ts). Cada color tiene su tono para el tema oscuro (--a-osc) y para el claro (--a-cla).
+    Sin elección, el naranja.
+  */
+  --a-osc: #ff5a1f;
+  --a-osc-hover: #ff7442;
+  --a-cla: #e8470f;
+  --a-cla-hover: #d23c07;
+  --acento: var(--a-osc);
+  --acento-hover: var(--a-osc-hover);
+  --panel: #25221e;
+  --sobre-tinta: #121110;
+  --sobre-acento: #121110;
   /* Estados apagados, solo para estado (con punto + texto); AA como texto en ambos modos. */
-  --exito: #7cc49b;
-  --aviso: #e2b766;
-  --peligro: #f08a7e;
+  --exito: #82c79b;
+  --aviso: #e6b85e;
+  --peligro: #ff7f8e;
+  --filo-luz: rgb(255 255 255 / 0);
   color-scheme: dark;
 }
 
-/* Claro: la misma lógica sobre papel frío (contrastes AA comprobados). */
+/* Claro: papel de planilla (contrastes AA comprobados; el naranja baja un paso para leerse sobre el papel). */
 @media (prefers-color-scheme: light) {
   :root[data-tema="sistema"] {
-    --fondo: #f5f5f8;
-    --superficie: #ffffff;
-    --hueso: #ececf2;
-    --tinta: #171721;
-    --grafito: #3a3a48;
-    --tenue: #62626f;
-    --linea: #e2e3ed;
-    --linea-fuerte: #8e8e9c;
-    --acento: #4357e0;
-    --acento-hover: #3a4dd0;
-    --panel: #171721;
-    --sobre-tinta: #f5f5f8;
-    --sobre-acento: #ffffff;
-    --exito: #2c744d;
-    --aviso: #8a5d12;
-    --peligro: #b4402f;
+    --fondo: #f3f0e8;
+    --superficie: #fbfaf6;
+    --hueso: #e9e5da;
+    --tinta: #171512;
+    --grafito: #3b3731;
+    --tenue: #696358;
+    --linea: #e0dbcf;
+    --linea-fuerte: #8c8578;
+    --acento: var(--a-cla);
+    --acento-hover: var(--a-cla-hover);
+    --panel: #1c1a17;
+    --sobre-tinta: #f3f0e8;
+    --sobre-acento: #171512;
+    --exito: #2b7448;
+    --aviso: #8a5c0f;
+    --peligro: #bf2a3f;
     color-scheme: light;
   }
 }
 :root[data-tema="claro"] {
-  --fondo: #f5f5f8;
-  --superficie: #ffffff;
-  --hueso: #ececf2;
-  --tinta: #171721;
-  --grafito: #3a3a48;
-  --tenue: #62626f;
-  --linea: #e2e3ed;
-  --linea-fuerte: #8e8e9c;
-  --acento: #4357e0;
-  --acento-hover: #3a4dd0;
-  --panel: #171721;
-  --sobre-tinta: #f5f5f8;
-  --sobre-acento: #ffffff;
-  --exito: #2c744d;
-  --aviso: #8a5d12;
-  --peligro: #b4402f;
+  --fondo: #f3f0e8;
+  --superficie: #fbfaf6;
+  --hueso: #e9e5da;
+  --tinta: #171512;
+  --grafito: #3b3731;
+  --tenue: #696358;
+  --linea: #e0dbcf;
+  --linea-fuerte: #8c8578;
+  --acento: var(--a-cla);
+  --acento-hover: var(--a-cla-hover);
+  --panel: #1c1a17;
+  --sobre-tinta: #f3f0e8;
+  --sobre-acento: #171512;
+  --exito: #2b7448;
+  --aviso: #8a5c0f;
+  --peligro: #bf2a3f;
   color-scheme: light;
 }
 
+/* Los demás colores de señal (`:root[data-acento="…"]`) los genera `cssAcentos` de src/lib/acentos.ts en el layout raíz. */
+
 /* Un bloque siempre oscuro aunque la app esté en claro (portada, panel de acceso). */
 .tema-oscuro {
-  --fondo: #171721;
-  --superficie: #1e1e2a;
-  --hueso: #272735;
-  --tinta: #ededf3;
-  --grafito: #c3c3cc;
-  --tenue: #9a9aaa;
-  --linea: #2c2c3b;
-  --linea-fuerte: #70707d;
-  --acento: #5266eb;
-  --acento-hover: #6276f0;
-  --panel: #272735;
-  --sobre-tinta: #171721;
-  --sobre-acento: #ffffff;
+  --fondo: #121110;
+  --superficie: #1a1917;
+  --hueso: #252320;
+  --tinta: #f1ede4;
+  --grafito: #cdc7bb;
+  --tenue: #9d968a;
+  --linea: #2c2a26;
+  --linea-fuerte: #6f685e;
+  --acento: var(--a-osc);
+  --acento-hover: var(--a-osc-hover);
+  --panel: #25221e;
+  --sobre-tinta: #121110;
+  --sobre-acento: #121110;
+  --exito: #82c79b;
+  --aviso: #e6b85e;
+  --peligro: #ff7f8e;
   color-scheme: dark;
   color: var(--tinta);
 }
@@ -116,17 +132,33 @@
   --color-panel: var(--panel);
   --color-sobre-tinta: var(--sobre-tinta);
   --color-sobre-acento: var(--sobre-acento);
-  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Archivo Variable", "Geist Variable", ui-sans-serif, system-ui, sans-serif;
-  /* Pesos intermedios: nunca negrita. 480 es el techo de la interfaz. */
-  --font-weight-medium: 480;
-  --font-weight-semibold: 480;
-  --font-weight-bold: 530;
-  --radius-tarjeta: 0.75rem;
-  --radius-elevada: 1rem;
-  /* Sin sombras: lo que flota (diálogos, menús, arrastre) se separa con un filo de luz. */
-  --shadow-suave: 0 0 0 1px color-mix(in oklab, var(--tinta) 6%, transparent);
-  --shadow-flotante: 0 0 0 1px color-mix(in oklab, var(--tinta) 10%, transparent), 0 16px 40px -12px rgb(0 0 0 / 0.45);
+  --font-sans: "Schibsted Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Big Shoulders Variable", "Schibsted Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  /* Esquinas casi rectas: placas y cinta, no píldoras. */
+  --radius-chip: 0.25rem;
+  --radius-control: 0.375rem;
+  --radius-tarjeta: 0.5rem;
+  --radius-elevada: 0.75rem;
+  /* Sin sombras de adorno: lo que flota (diálogos, menús, arrastre) se separa con un filo y una sombra corta. */
+  --shadow-suave: 0 0 0 1px color-mix(in oklab, var(--tinta) 7%, transparent);
+  --shadow-flotante: 0 0 0 1px color-mix(in oklab, var(--tinta) 12%, transparent), 0 18px 40px -14px rgb(0 0 0 / 0.5);
+  /* Se conserva por compatibilidad: ya no pinta nada (la separación la hacen las líneas). */
+  --shadow-filo: 0 0 #0000;
+  /*
+    Curvas del movimiento (las únicas de la app; ver skill sistema-diseno → Movimiento):
+    - salida: entradas, salidas, respuesta a un toque. Arranca rápido: se siente inmediato.
+    - movimiento: algo que ya está en pantalla y se desplaza (indicadores, barras de progreso).
+    - cajon: hojas, cajones y diálogos (curva de iOS).
+  */
+  --ease-salida: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-movimiento: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-cajon: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Alto de la cabecera del móvil (la barra de arriba con el menú): lo pegado arriba se apoya debajo. */
+:root {
+  --alto-cabecera: 3.5rem;
 }
 
 /* Alto de la barra inferior del móvil: lo que quede pegado abajo (barra de guardado) se apoya encima. */
@@ -159,7 +191,7 @@ body {
 }
 
 ::selection {
-  background: color-mix(in oklab, var(--acento) 45%, transparent);
+  background: color-mix(in oklab, var(--acento) 40%, transparent);
 }
 
 /*
@@ -196,52 +228,220 @@ body {
 
 /* En una capa: así las utilidades de Tailwind pueden sobrescribirlas. */
 @layer components {
-  /* Cifras: números tabulares, para que las columnas y los KPI no bailen. */
+  /* Cifras de datos (series, kilos, horas, conteos): monoespaciada y tabular, como en la planilla. */
   .cifra {
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.01em;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums slashed-zero;
+    font-size: 0.94em;
+    letter-spacing: -0.02em;
   }
 
-  /* Cifra protagonista (KPI): en la display ancha, a peso 480. La escala hace el trabajo. */
+  /* Cifra protagonista (KPI, marcador): la display condensada en negra. La escala hace el trabajo. */
   .cifra-display {
     font-family: var(--font-display);
-    font-weight: 480;
-    font-stretch: 112%;
+    font-weight: 800;
+    font-optical-sizing: auto;
     font-variant-numeric: lining-nums tabular-nums;
     letter-spacing: 0;
+    line-height: 0.9;
   }
 
-  /* Título: display ancha, peso 480 (nunca negrita) y tracking positivo, arquitectónico. */
+  /* Título: cartel condensado a 800, tracking neutro. Siempre en caja normal (las mayúsculas, solo en `titulo-cartel`). */
   .titulo-display {
     font-family: var(--font-display);
-    font-weight: 480;
-    font-stretch: 112%;
-    letter-spacing: 0.01em;
+    font-weight: 800;
+    font-optical-sizing: auto;
+    letter-spacing: 0.002em;
   }
 
-  /* Etiqueta de datos: rótulo pequeño, sin mayúsculas forzadas. */
+  /* Cartel: titulares de portada en mayúsculas, apretados. Solo en páginas públicas (portada, landing). */
+  .titulo-cartel {
+    font-family: var(--font-display);
+    font-weight: 850;
+    font-optical-sizing: auto;
+    text-transform: uppercase;
+    letter-spacing: -0.005em;
+    line-height: 0.86;
+  }
+
+  /* Rótulo de planilla: mono en versalitas, pequeño. Columnas, KPI, migas, grupos del menú. */
   .etiqueta {
-    font-size: 0.75rem;
-    line-height: 1.33;
-    font-weight: 420;
-    letter-spacing: 0.01em;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1.4;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
     color: var(--tenue);
   }
 
-  /* Relleno plano para áreas decorativas y estados vacíos. */
+  /* Zona sin datos: rayado diagonal muy tenue, como la cinta del piso de un gimnasio. */
   .trama {
-    background-color: color-mix(in oklab, var(--hueso) 45%, transparent);
+    background-color: color-mix(in oklab, var(--hueso) 35%, transparent);
+    background-image: repeating-linear-gradient(
+      -45deg,
+      color-mix(in oklab, var(--tinta) 5%, transparent) 0 1px,
+      transparent 1px 9px
+    );
   }
 
   /* Grano muy sutil para fondos amplios (portada): rompe lo plano sin verse. */
   .grano {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
   }
+
+  /* Muesca de "activo": una barra corta de acento al borde izquierdo (navegación, fila seleccionada). */
+  .muesca {
+    position: relative;
+  }
+  .muesca::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 22%;
+    bottom: 22%;
+    width: 3px;
+    border-radius: 0 2px 2px 0;
+    background: var(--acento);
+  }
+}
+
+/*
+  Movimiento hecho con CSS (corre en el compositor: no se traba mientras la página termina de cargar).
+  - `.entra`, `.entra-linea`, `.entra-foto`: entrada única al cargar (portada de la página pública, landing).
+    El retraso de cada pieza va en `--entra-retraso`; el desplazamiento en `--entra-y`.
+  - `.cinta`: una palabra marcada con cinta de acento que se pega de izquierda a derecha (una vez, al cargar).
+  - `.rv`, `.rv-trazo`, `.rv-sello`: revelado al llegar a la pantalla, dentro de un `<Revela>`
+    (components/ui/revela.tsx). Solo se esconden si el bloque empezó fuera de la vista y hay JavaScript.
+*/
+@keyframes entra-sube {
+  from {
+    opacity: 0;
+    transform: translateY(var(--entra-y, 14px));
+  }
+}
+@keyframes entra-linea {
+  from {
+    transform: translateY(108%);
+  }
+}
+@keyframes entra-foto {
+  from {
+    opacity: 0;
+    transform: scale(1.05);
+    clip-path: inset(5% 5% 5% 5% round 0.5rem);
+  }
+}
+@keyframes entra-cinta {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes entra-sello {
+  from {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+@layer components {
+  .entra {
+    animation: entra-sube 700ms var(--ease-salida) both;
+    animation-delay: var(--entra-retraso, 0ms);
+  }
+  /* Máscara de una línea del título: el texto sube desde debajo de su propia línea. */
+  .entra-linea {
+    display: block;
+    overflow: clip;
+    padding-block: 0.12em;
+    margin-block: -0.12em;
+  }
+  .entra-linea > span {
+    display: block;
+    animation: entra-linea 900ms var(--ease-salida) both;
+    animation-delay: var(--entra-retraso, 0ms);
+  }
+  .entra-foto {
+    animation: entra-foto 1100ms var(--ease-salida) both;
+    animation-delay: var(--entra-retraso, 0ms);
+  }
+
+  /* Sello al cargar: la marca cae en su sitio (✓ de una serie hecha). Mismo retraso que `.entra`. */
+  .entra-sello {
+    animation: entra-sello 320ms var(--ease-salida) both;
+    animation-delay: var(--entra-retraso, 0ms);
+  }
+
+  /* Trazo al cargar: una barra que se dibuja de izquierda a derecha. */
+  .entra-trazo {
+    transform-origin: left center;
+    animation: entra-cinta 900ms var(--ease-salida) both;
+    animation-delay: var(--entra-retraso, 0ms);
+  }
+
+  /* Cinta: el fondo de acento se pega detrás de la palabra (el texto queda quieto y legible). */
+  .cinta {
+    position: relative;
+    isolation: isolate;
+    color: var(--sobre-acento);
+    padding-inline: 0.08em;
+    margin-inline: -0.02em;
+  }
+  .cinta::before {
+    content: "";
+    position: absolute;
+    inset: 0.13em -0.02em 0.05em;
+    z-index: -1;
+    background: var(--acento);
+    transform-origin: left center;
+    animation: entra-cinta 620ms var(--ease-salida) both;
+    animation-delay: var(--cinta-retraso, 0ms);
+  }
+
+  [data-revela] .rv {
+    transition:
+      opacity 500ms var(--ease-salida),
+      transform 800ms var(--ease-salida);
+    transition-delay: var(--rv-retraso, 0ms);
+  }
+  [data-revela] .rv-trazo {
+    transform-origin: left center;
+    transition: transform 900ms var(--ease-salida);
+    transition-delay: var(--rv-retraso, 0ms);
+  }
+  /* Sello: una marca (✓ de serie hecha) que cae en su sitio, un poco más grande, y se asienta. */
+  [data-revela] .rv-sello {
+    transition:
+      opacity 180ms var(--ease-salida),
+      transform 320ms var(--ease-salida);
+    transition-delay: var(--rv-retraso, 0ms);
+  }
+  [data-revela="espera"] .rv {
+    opacity: 0;
+    transform: translateY(var(--rv-y, 18px));
+    transition-duration: 0ms;
+  }
+  [data-revela="espera"] .rv-trazo {
+    transform: scaleX(0);
+    transition-duration: 0ms;
+  }
+  [data-revela="espera"] .rv-sello {
+    opacity: 0;
+    transform: scale(1.35);
+    transition-duration: 0ms;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .entra,
+  .entra-linea > span,
+  .entra-foto,
+  .entra-sello,
+  .entra-trazo,
+  .cinta::before {
+    animation: none;
   }
   *, *::before, *::after {
     transition-duration: 0.01ms !important;
@@ -255,20 +455,20 @@ body {
   Tonos neutros propios porque los tokens de superficie invierten su orden entre temas.
 */
 .oficina-iso {
-  --iso-piso: #1b1b25;
-  --iso-alfombra: #20202d;
-  --iso-goma: #20202b;
-  --iso-metal: #77778c;
-  --iso-tecnico: #1e1e29;
-  --iso-tapete: #3a3a4c;
-  --iso-muro-a: #252533;
-  --iso-muro-b: #20202c;
-  --iso-tope: #4b4b5a;
-  --iso-mesa: #55556a;
-  --iso-izq: #3a3a48;
-  --iso-der: #2e2e3b;
-  --iso-pantalla: #111118;
-  --iso-silla: #2b2b39;
+  --iso-piso: #191816;
+  --iso-alfombra: #1e1c19;
+  --iso-goma: #1c1b18;
+  --iso-metal: #8a8378;
+  --iso-tecnico: #1b1a17;
+  --iso-tapete: #3a3631;
+  --iso-muro-a: #24221e;
+  --iso-muro-b: #1f1d1a;
+  --iso-tope: #4d4841;
+  --iso-mesa: #5a544b;
+  --iso-izq: #3a3630;
+  --iso-der: #2e2b26;
+  --iso-pantalla: #121110;
+  --iso-silla: #2c2925;
   --iso-hoja: #3f6e50;
   --iso-hoja-clara: #5b8f69;
   --iso-hoja-oscura: #2c5039;
@@ -276,20 +476,20 @@ body {
   --iso-maceta-clara: #93604b;
 }
 :root[data-tema="claro"] .oficina-iso {
-  --iso-piso: #eeeff4;
-  --iso-alfombra: #e4e5ee;
-  --iso-goma: #d3d4de;
-  --iso-metal: #8a8c9f;
-  --iso-tecnico: #e7e8ef;
-  --iso-tapete: #b9bccd;
-  --iso-muro-a: #e3e4ed;
-  --iso-muro-b: #d9dae6;
-  --iso-tope: #ffffff;
-  --iso-mesa: #fafafc;
-  --iso-izq: #d4d5e1;
-  --iso-der: #c3c4d3;
-  --iso-pantalla: #3a3a48;
-  --iso-silla: #b4b5c4;
+  --iso-piso: #efebe2;
+  --iso-alfombra: #e7e2d6;
+  --iso-goma: #d8d2c5;
+  --iso-metal: #8c8578;
+  --iso-tecnico: #e9e5da;
+  --iso-tapete: #bdb5a6;
+  --iso-muro-a: #e6e1d5;
+  --iso-muro-b: #dcd6c8;
+  --iso-tope: #fbfaf6;
+  --iso-mesa: #f6f3ec;
+  --iso-izq: #d6cfc1;
+  --iso-der: #c7bfb0;
+  --iso-pantalla: #3b3731;
+  --iso-silla: #b9b1a2;
   --iso-hoja: #6aa57a;
   --iso-hoja-clara: #8cc29a;
   --iso-hoja-oscura: #4c8a5f;
@@ -298,24 +498,44 @@ body {
 }
 @media (prefers-color-scheme: light) {
   :root[data-tema="sistema"] .oficina-iso {
-    --iso-piso: #eeeff4;
-    --iso-alfombra: #e4e5ee;
-    --iso-goma: #d3d4de;
-    --iso-metal: #8a8c9f;
-    --iso-tecnico: #e7e8ef;
-    --iso-tapete: #b9bccd;
-    --iso-muro-a: #e3e4ed;
-    --iso-muro-b: #d9dae6;
-    --iso-tope: #ffffff;
-    --iso-mesa: #fafafc;
-    --iso-izq: #d4d5e1;
-    --iso-der: #c3c4d3;
-    --iso-pantalla: #3a3a48;
-    --iso-silla: #b4b5c4;
+    --iso-piso: #efebe2;
+    --iso-alfombra: #e7e2d6;
+    --iso-goma: #d8d2c5;
+    --iso-metal: #8c8578;
+    --iso-tecnico: #e9e5da;
+    --iso-tapete: #bdb5a6;
+    --iso-muro-a: #e6e1d5;
+    --iso-muro-b: #dcd6c8;
+    --iso-tope: #fbfaf6;
+    --iso-mesa: #f6f3ec;
+    --iso-izq: #d6cfc1;
+    --iso-der: #c7bfb0;
+    --iso-pantalla: #3b3731;
+    --iso-silla: #b9b1a2;
     --iso-hoja: #6aa57a;
     --iso-hoja-clara: #8cc29a;
     --iso-hoja-oscura: #4c8a5f;
     --iso-maceta: #c98b6b;
     --iso-maceta-clara: #dba184;
+  }
+}
+
+/*
+  Plegables (<details class="plegable">): abren y cierran con una transición de alto donde el navegador
+  lo permite (::details-content); en los demás, abren al instante como siempre.
+*/
+@supports selector(::details-content) {
+  .plegable {
+    interpolate-size: allow-keywords;
+  }
+  .plegable::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size 260ms var(--ease-salida),
+      content-visibility 260ms allow-discrete;
+  }
+  .plegable[open]::details-content {
+    block-size: auto;
   }
 }

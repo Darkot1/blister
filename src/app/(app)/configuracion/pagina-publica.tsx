@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import { Check, Copy, ExternalLink, Globe, Pencil } from "lucide-react";
 import { AnimatePresence, m } from "motion/react";
 import { EnlaceBoton } from "@/components/ui/boton";
+import { CURVA_SALIDA } from "@/components/ui/movimiento";
 import { CabeceraTarjeta, Tarjeta } from "@/components/ui/tarjeta";
 
 const sinSuscripcion = () => () => {};
@@ -36,7 +37,7 @@ export function TarjetaPaginaPublica({ activa, slug, editable }: { activa: boole
           titulo="Página pública"
           accion={
             <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${activa ? "text-exito" : "text-tenue"}`}>
-              <span aria-hidden className={`size-1.5 rounded-full ${activa ? "bg-exito" : "bg-tenue/60"}`} />
+              <span aria-hidden className={`size-1.5 rounded-[1px] ${activa ? "bg-exito" : "bg-tenue/60"}`} />
               {activa ? "Visible" : "Apagada"}
             </span>
           }
@@ -55,10 +56,16 @@ export function TarjetaPaginaPublica({ activa, slug, editable }: { activa: boole
                 type="button"
                 onClick={copiar}
                 aria-label="Copiar enlace"
-                className="grid size-8 shrink-0 place-items-center rounded-full text-tenue transition-colors hover:bg-superficie hover:text-tinta"
+                className="tactil grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] text-tenue transition-[color,background-color,transform] duration-150 ease-salida hover:bg-superficie hover:text-tinta active:scale-90"
               >
                 <AnimatePresence mode="wait" initial={false}>
-                  <m.span key={copiado ? "si" : "no"} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.6, opacity: 0 }}>
+                  <m.span
+                    key={copiado ? "si" : "no"}
+                    initial={{ scale: 0.8, opacity: 0, filter: "blur(2px)" }}
+                    animate={{ scale: 1, opacity: 1, filter: "blur(0px)" }}
+                    exit={{ scale: 0.8, opacity: 0, filter: "blur(2px)" }}
+                    transition={{ duration: 0.16, ease: CURVA_SALIDA }}
+                  >
                     {copiado ? <Check aria-hidden className="size-4 text-exito" /> : <Copy aria-hidden className="size-4" />}
                   </m.span>
                 </AnimatePresence>
@@ -68,7 +75,7 @@ export function TarjetaPaginaPublica({ activa, slug, editable }: { activa: boole
                 target="_blank"
                 rel="noreferrer"
                 aria-label="Abrir la página en otra pestaña"
-                className="grid size-8 shrink-0 place-items-center rounded-full text-tenue transition-colors hover:bg-superficie hover:text-tinta"
+                className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] text-tenue transition-colors hover:bg-superficie hover:text-tinta"
               >
                 <ExternalLink aria-hidden className="size-4" />
               </a>

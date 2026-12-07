@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { Encabezado } from "@/components/app/encabezado";
 import { Esqueleto } from "@/components/ui/esqueleto";
 import { cargarCatalogo, cargarPlan } from "@/lib/entrenamiento/cargar";
+import { cargarAvisosCondiciones } from "@/lib/entrenamiento/condiciones";
 import { obtenerContexto } from "@/lib/sesion";
 import { guardarPlan } from "../../../acciones";
 import { CargandoConstructor } from "../../../constructor/cargando";
@@ -48,7 +49,10 @@ async function EditarPlan({ params }: { params: PageProps<"/entrenamiento/planes
   ]);
   if (!plan) notFound();
 
-  const { data: alumno } = await supabase.from("alumnos").select("nombres").eq("id", plan.alumno_id).maybeSingle();
+  const [{ data: alumno }, condiciones] = await Promise.all([
+    supabase.from("alumnos").select("nombres").eq("id", plan.alumno_id).maybeSingle(),
+    cargarAvisosCondiciones(supabase, plan.alumno_id),
+  ]);
   const quien = alumno?.nombres ?? "el alumno";
   const volver = { href: `/entrenamiento/planes/${id}`, texto: plan.nombre };
 
@@ -83,7 +87,13 @@ async function EditarPlan({ params }: { params: PageProps<"/entrenamiento/planes
           </>
         }
       />
-      <ConstructorRutina id={id} inicial={estadoInicial(plan)} catalogo={catalogo} plan={{ guardar: guardarPlan.bind(null, id) }} />
+      <ConstructorRutina
+        id={id}
+        inicial={estadoInicial(plan)}
+        catalogo={catalogo}
+        plan={{ guardar: guardarPlan.bind(null, id) }}
+        condiciones={{ alumno: alumno?.nombres ?? "El alumno", alumnoId: plan.alumno_id, lista: condiciones }}
+      />
     </>
   );
 }

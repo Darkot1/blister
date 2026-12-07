@@ -5,6 +5,7 @@ import { crearAlumno } from "../acciones";
 
 export const metadata: Metadata = { title: "Nuevo alumno" };
 
+/** Página completa al entrar por URL o recargar; desde la app se abre como modal (`@modal/(.)alumnos/nuevo`). */
 export default function PaginaNuevoAlumno() {
   return (
     <>

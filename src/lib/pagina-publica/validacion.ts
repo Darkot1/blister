@@ -65,7 +65,10 @@ export const esquemaContenido = z.object({
         resultado: z.string().trim().max(60, "Máximo 60 caracteres."),
       }),
     )
-    .max(MAX_TESTIMONIOS, `Máximo ${MAX_TESTIMONIOS} testimonios.`),
+    .max(MAX_TESTIMONIOS, `Máximo ${MAX_TESTIMONIOS} testimonios.`)
+    // La base limita la lista a 3000 bytes (check `organizaciones_testimonios_lista`): con tildes o emojis
+    // seis testimonios largos pueden pasarse aunque cada campo cumpla su máximo de caracteres.
+    .refine((lista) => new TextEncoder().encode(JSON.stringify(lista)).length <= 2900, "Los testimonios son demasiado largos en total: acorta alguno."),
   respuesta_horas: z
     .number()
     .int()

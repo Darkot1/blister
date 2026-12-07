@@ -7,8 +7,8 @@ export const metadata: Metadata = { title: "Crear cuenta" };
 export default function PaginaRegistro() {
   return (
     <>
-      <h1 className="titulo-display text-[1.875rem] leading-[1.2]">Crear cuenta</h1>
-      <p className="mt-1.5 mb-7 text-tenue">Tu espacio de trabajo se crea automáticamente.</p>
+      <h1 className="titulo-display text-[2.75rem] leading-[0.95]">Crear cuenta</h1>
+      <p className="mt-2.5 mb-7 text-tenue">Tu espacio de trabajo se crea automáticamente.</p>
       <AccesoGoogle />
       <FormularioRegistro />
       <p className="mt-5 text-center text-xs leading-relaxed text-tenue">

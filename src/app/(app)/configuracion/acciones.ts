@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { esAcento } from "@/lib/acentos";
 import { obtenerContexto } from "@/lib/sesion";
 import { desconectarGoogle } from "@/lib/google/calendario";
 import { botTelegram } from "@/lib/telegram/config";
@@ -8,6 +9,18 @@ import { BUCKET_PAGINAS } from "@/lib/pagina-publica/contenido";
 import { esquemaContenido, type EntradaContenido } from "@/lib/pagina-publica/validacion";
 
 type Supabase = Awaited<ReturnType<typeof obtenerContexto>>["supabase"];
+
+/**
+ * Guarda el color de señal en la cuenta, para que lo siga en todos sus dispositivos.
+ * Solo su propia fila (RLS perfiles_editar_propio); el `check` de la tabla vuelve a validar el nombre.
+ */
+export async function guardarAcento(acento: string): Promise<{ error?: string }> {
+  if (!esAcento(acento)) return { error: "Color no válido." };
+  const { supabase, usuarioId } = await obtenerContexto();
+  const { data, error } = await supabase.from("perfiles").update({ acento }).eq("id", usuarioId).select("id");
+  if (error || !data?.length) return { error: "No se pudo guardar el color en tu cuenta. Se usará solo en este dispositivo." };
+  return {};
+}
 
 /** Quita el permiso de Google Calendar. Los eventos ya creados se quedan en el calendario. */
 export async function desconectarGoogleCalendar() {

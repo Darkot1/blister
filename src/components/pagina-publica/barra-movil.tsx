@@ -49,7 +49,7 @@ export function BarraMovil({ texto, whatsapp }: { texto: string; whatsapp: strin
         >
           <a
             href="#empezar"
-            className="inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-acento px-5 text-[0.95rem] font-semibold text-sobre-acento transition-colors hover:bg-acento-hover"
+            className="inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-[var(--radius-control)] bg-acento px-5 text-[0.95rem] font-semibold text-sobre-acento transition-[background-color,transform] duration-150 ease-salida hover:bg-acento-hover active:scale-[0.97]"
           >
             <span className="truncate">{texto}</span> <ArrowDown aria-hidden className="size-4 shrink-0" />
           </a>
@@ -59,7 +59,7 @@ export function BarraMovil({ texto, whatsapp }: { texto: string; whatsapp: strin
               target="_blank"
               rel="noreferrer"
               aria-label="Escribir por WhatsApp (se abre en otra pestaña)"
-              className="grid size-12 shrink-0 place-items-center rounded-full border border-linea-fuerte transition-colors hover:bg-hueso"
+              className="grid size-12 shrink-0 place-items-center rounded-[var(--radius-control)] border border-linea-fuerte transition-[background-color,transform] duration-150 ease-salida hover:bg-hueso active:scale-[0.94]"
             >
               <MessageCircle aria-hidden className="size-5" />
             </a>

@@ -5,7 +5,7 @@ import { Plus, X } from "lucide-react";
 import { Aviso } from "@/components/ui/aviso";
 import { Boton, EnlaceBoton } from "@/components/ui/boton";
 import { BotonEnvio } from "@/components/ui/boton-envio";
-import { useCerrarModal } from "@/components/ui/modal-ruta";
+import { claseAccionesFormulario, useCerrarModal } from "@/components/ui/modal-ruta";
 import { AreaTexto, Campo, Selector, claseSelector } from "@/components/ui/campo";
 import {
   DIFICULTADES,
@@ -31,8 +31,21 @@ export type EjercicioInicial = {
   equipos: string[];
 };
 
-const claseLeyenda = "etiqueta float-left mb-4 w-full border-b border-linea pb-3";
-const claseGrupo = "rounded-[var(--radius-tarjeta)] border border-linea bg-superficie p-4 sm:p-5";
+const claseLeyenda = "float-left mb-4 flex w-full items-baseline gap-2.5 border-b border-linea pb-3";
+const claseGrupo = "rounded-[var(--radius-tarjeta)] bg-superficie p-4 ring-1 ring-linea sm:p-5";
+
+/** Rótulo de cada parte del formulario: número de planilla + nombre. */
+function Leyenda({ n, children }: { n: number; children: React.ReactNode }) {
+  return (
+    <legend className={claseLeyenda}>
+      <span className="cifra text-xs text-tenue">{String(n).padStart(2, "0")}</span>
+      <span className="font-mono text-xs font-semibold tracking-[0.06em] text-grafito uppercase">{children}</span>
+    </legend>
+  );
+}
+
+/** Marca del rol con el mismo tono que en el mapa corporal. */
+const MARCA_ROL: Record<Rol, string> = { principal: "bg-tinta", secundario: "bg-tinta/55", estabilizador: "bg-tinta/30" };
 
 export function FormularioEjercicio({
   accion,
@@ -74,7 +87,7 @@ export function FormularioEjercicio({
       {estado.error && <Aviso>{estado.error}</Aviso>}
 
       <fieldset className={claseGrupo}>
-        <legend className={claseLeyenda}>Datos del ejercicio</legend>
+        <Leyenda n={1}>Datos del ejercicio</Leyenda>
         <div className="clear-both grid gap-4 sm:grid-cols-2">
           <Campo etiqueta="Nombre" nombre="nombre" required className="sm:col-span-2" autoComplete="off"
             placeholder="Ej.: Remo con mancuerna en banco inclinado" defaultValue={v("nombre", inicial?.nombre)} errores={e.nombre} />
@@ -96,7 +109,7 @@ export function FormularioEjercicio({
               type="checkbox"
               name="es_unilateral"
               defaultChecked={estado.valores ? estado.valores.es_unilateral === "on" : inicial?.es_unilateral}
-              className="size-4 rounded border-linea accent-[var(--tinta)]"
+              className="size-4 rounded-[var(--radius-chip)] border-linea accent-[var(--color-acento)]"
             />
             Unilateral (se hace con un lado a la vez)
           </label>
@@ -104,13 +117,14 @@ export function FormularioEjercicio({
       </fieldset>
 
       <fieldset className={claseGrupo} aria-describedby={e.musculos ? "musculos-error" : undefined}>
-        <legend className={claseLeyenda}>Músculos que trabaja</legend>
+        <Leyenda n={2}>Músculos que trabaja</Leyenda>
         <div className="clear-both">
           {musculos.length > 0 && (
-            <ul className="mb-4 divide-y divide-linea rounded-lg border border-linea">
+            <ul className="mb-4 divide-y divide-linea rounded-[var(--radius-control)] ring-1 ring-linea">
               {musculos.map((m, i) => (
                 <li key={m.id} className="flex items-center gap-3 px-3 py-2">
                   <input type="hidden" name="musculo" value={`${m.id}:${m.rol}`} />
+                  <span aria-hidden className={`size-2 shrink-0 ${MARCA_ROL[m.rol]}`} />
                   <span className="min-w-0 flex-1 truncate text-sm font-medium">{nombreDe.get(m.id) ?? "Músculo"}</span>
                   <label className="sr-only" htmlFor={`rol-${m.id}`}>Rol de {nombreDe.get(m.id)}</label>
                   <select
@@ -119,7 +133,7 @@ export function FormularioEjercicio({
                     onChange={(ev) =>
                       setMusculos(musculos.map((x, j) => (j === i ? { ...x, rol: ev.target.value as Rol } : x)))
                     }
-                    className={`${claseSelector.replace("w-full", "w-40 shrink-0")} h-8 text-sm`}
+                    className={`${claseSelector.replace("w-full", "w-36 shrink-0 sm:w-40").replace("h-10", "h-8")} text-sm`}
                   >
                     {ROLES_MUSCULO.map((r) => (
                       <option key={r} value={r}>{ETIQUETA_ROL_MUSCULO[r]}</option>
@@ -129,7 +143,7 @@ export function FormularioEjercicio({
                     type="button"
                     onClick={() => setMusculos(musculos.filter((_, j) => j !== i))}
                     aria-label={`Quitar ${nombreDe.get(m.id)}`}
-                    className="grid size-8 place-items-center rounded-full text-tenue hover:bg-peligro/[0.08] hover:text-peligro"
+                    className="tactil grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] text-tenue transition-[color,background-color,transform] duration-150 ease-salida hover:bg-peligro/[0.08] hover:text-peligro active:scale-[0.94]"
                   >
                     <X aria-hidden className="size-4" />
                   </button>
@@ -140,7 +154,7 @@ export function FormularioEjercicio({
 
           <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-end">
             <div>
-              <label htmlFor="musculo-nuevo" className="mb-1.5 block text-sm font-medium">Añadir músculo</label>
+              <label htmlFor="musculo-nuevo" className="mb-1.5 block text-sm font-medium text-grafito">Añadir músculo</label>
               <select id="musculo-nuevo" value={porAnadir} onChange={(ev) => setPorAnadir(ev.target.value)} className={claseSelector}>
                 <option value="">Elige un músculo</option>
                 {grupos.map((g) => (
@@ -155,7 +169,7 @@ export function FormularioEjercicio({
               </select>
             </div>
             <div>
-              <label htmlFor="rol-nuevo" className="mb-1.5 block text-sm font-medium">Rol</label>
+              <label htmlFor="rol-nuevo" className="mb-1.5 block text-sm font-medium text-grafito">Rol</label>
               <select id="rol-nuevo" value={rolNuevo} onChange={(ev) => setRolNuevo(ev.target.value as Rol)} className={claseSelector}>
                 {ROLES_MUSCULO.map((r) => (
                   <option key={r} value={r}>{ETIQUETA_ROL_MUSCULO[r]}</option>
@@ -174,15 +188,15 @@ export function FormularioEjercicio({
       </fieldset>
 
       <fieldset className={claseGrupo}>
-        <legend className={claseLeyenda}>Equipamiento</legend>
+        <Leyenda n={3}>Equipamiento</Leyenda>
         <div className="clear-both flex flex-wrap gap-1.5">
           {equipamiento.map((q) => {
             const activo = equipos.includes(q.id);
             return (
               <label
                 key={q.id}
-                className={`inline-flex h-8 cursor-pointer items-center gap-2 rounded-full border px-3 text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-tinta ${
-                  activo ? "border-tinta bg-tinta font-medium text-sobre-tinta" : "border-linea bg-superficie text-tenue hover:border-tinta/30 hover:text-tinta"
+                className={`inline-flex h-8 cursor-pointer items-center gap-2 rounded-[var(--radius-chip)] border px-2.5 text-sm transition-[color,background-color,border-color,transform] duration-150 ease-salida select-none active:scale-[0.97] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-acento ${
+                  activo ? "border-tinta bg-tinta font-medium text-sobre-tinta" : "border-linea bg-superficie text-grafito hover:border-linea-fuerte hover:text-tinta"
                 }`}
               >
                 <input
@@ -201,7 +215,7 @@ export function FormularioEjercicio({
       </fieldset>
 
       <fieldset className={claseGrupo}>
-        <legend className={claseLeyenda}>Explicación (opcional)</legend>
+        <Leyenda n={4}>Explicación (opcional)</Leyenda>
         <div className="clear-both grid gap-4">
           <AreaTexto etiqueta="Descripción" nombre="descripcion" rows={2} placeholder="Para qué sirve y cuándo lo usas"
             defaultValue={v("descripcion", inicial?.descripcion)} errores={e.descripcion} />
@@ -210,7 +224,7 @@ export function FormularioEjercicio({
         </div>
       </fieldset>
 
-      <div className="flex gap-3 pt-2">
+      <div className={claseAccionesFormulario(Boolean(cerrarModal))}>
         <BotonEnvio textoPendiente="Guardando…">{textoBoton}</BotonEnvio>
         {cerrarModal ? (
           <Boton type="button" variante="fantasma" onClick={cerrarModal}>Cancelar</Boton>

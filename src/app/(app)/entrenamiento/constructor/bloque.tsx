@@ -47,7 +47,7 @@ export function EditorBloque({
   total: number;
   /** ¿Los ejercicios que se elijan en el catálogo caen en este bloque? */
   destino: boolean;
-  infoDe: (ejercicioId: string) => { nombre: string; musculos: string; resaltados: Record<string, RolMuscular> };
+  infoDe: (ejercicioId: string) => { nombre: string; musculos: string; resaltados: Record<string, RolMuscular>; aviso?: React.ReactNode };
   alCambiar: (campo: "nombre" | "rondas" | "descanso_segundos" | "notas", valor: string) => void;
   alCambiarTipo: (tipo: TipoBloque) => void;
   alMover: (direccion: -1 | 1) => void;
@@ -79,12 +79,12 @@ export function EditorBloque({
   return (
     <section
       aria-label={`Bloque ${letra}: ${bloque.nombre}`}
-      className={`@container rounded-[var(--radius-tarjeta)] border bg-superficie transition-colors ${
-        destino ? "border-tinta/50 ring-[3px] ring-tinta/[0.06]" : "border-linea"
+      className={`@container rounded-[var(--radius-tarjeta)] bg-superficie transition-[box-shadow] duration-200 ease-salida ${
+        destino ? "ring-2 ring-acento/70" : "ring-1 ring-linea"
       }`}
     >
-      <div className="flex items-center gap-2 rounded-t-[var(--radius-tarjeta)] border-b border-linea bg-hueso/50 px-3 py-2 sm:px-4">
-        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-tinta tabular-nums text-xs font-semibold text-sobre-tinta">
+      <div className="flex items-center gap-2 rounded-t-[var(--radius-tarjeta)] border-b border-linea bg-hueso/50 py-2 pr-2 pl-3 sm:pl-4">
+        <span className="titulo-display grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] bg-tinta pt-px text-lg leading-none text-sobre-tinta">
           {letra}
         </span>
         <Icono aria-hidden className="size-4 shrink-0 text-tenue" />
@@ -96,10 +96,10 @@ export function EditorBloque({
           value={bloque.nombre}
           onChange={(e) => alCambiar("nombre", e.target.value)}
           maxLength={60}
-          className="h-8 min-w-0 flex-1 rounded-full border border-transparent bg-transparent px-1.5 text-sm font-semibold hover:border-linea focus:border-tinta focus:bg-superficie focus:outline-none"
+          className="h-8 min-w-0 flex-1 rounded-[var(--radius-control)] border border-transparent bg-transparent px-1.5 text-[0.9375rem] font-semibold transition-[border-color,background-color] duration-150 hover:border-linea focus:border-acento focus:bg-superficie focus:outline-none"
         />
         {bloque.nombre.trim() !== ETIQUETA_BLOQUE[bloque.tipo] && (
-          <span className="hidden shrink-0 text-xs text-tenue sm:inline">{ETIQUETA_BLOQUE[bloque.tipo]}</span>
+          <span className="etiqueta hidden shrink-0 sm:inline">{ETIQUETA_BLOQUE[bloque.tipo]}</span>
         )}
         <MenuAcciones etiqueta={`Acciones del bloque ${letra}`}>
           <GrupoMenu titulo="Tipo de bloque">
@@ -125,7 +125,7 @@ export function EditorBloque({
       {porRondas && (
         <div className="flex flex-wrap items-end gap-x-3 gap-y-1 border-b border-linea px-3 py-2.5 sm:px-4">
           <div className="w-24">
-            <label htmlFor={id("rondas")} className="mb-1 block text-xs text-tenue">
+            <label htmlFor={id("rondas")} className="etiqueta mb-1 block">
               Rondas
             </label>
             <input
@@ -133,11 +133,11 @@ export function EditorBloque({
               value={bloque.rondas}
               onChange={(e) => alCambiar("rondas", e.target.value)}
               inputMode="numeric"
-              className={`${claseCompacta} tabular-nums`}
+              className={`${claseCompacta} cifra`}
             />
           </div>
           <div className="w-32">
-            <label htmlFor={id("descanso")} className="mb-1 block text-xs text-tenue">
+            <label htmlFor={id("descanso")} className="etiqueta mb-1 block">
               Descanso por ronda
             </label>
             <div className="relative">
@@ -146,9 +146,9 @@ export function EditorBloque({
                 value={bloque.descanso_segundos}
                 onChange={(e) => alCambiar("descanso_segundos", e.target.value)}
                 inputMode="numeric"
-                className={`${claseCompacta} pr-8 tabular-nums`}
+                className={`${claseCompacta} cifra pr-8`}
               />
-              <span aria-hidden className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-xs text-tenue">
+              <span aria-hidden className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 font-mono text-xs text-tenue">
                 s
               </span>
             </div>
@@ -174,9 +174,9 @@ export function EditorBloque({
         >
           <SortableContext items={bloque.ejercicios.map((e) => e.clave)} strategy={verticalListSortingStrategy}>
             {/* Fila ancha: las columnas se nombran una vez aquí, no en cada ejercicio. */}
-            <div aria-hidden className="hidden grid-cols-[minmax(0,1fr)_auto_2rem] gap-x-3 px-4 pt-2.5 @2xl:grid">
-              <span />
-              <span className={`grid ${COLUMNAS_PRESCRIPCION} gap-2 text-xs text-tenue`}>
+            <div aria-hidden className="hidden grid-cols-[minmax(0,1fr)_auto_2rem] gap-x-3 border-b border-linea px-4 py-1.5 @2xl:grid">
+              <span className="etiqueta">Ejercicio</span>
+              <span className={`etiqueta grid ${COLUMNAS_PRESCRIPCION} gap-2`}>
                 <span>{porRondas ? "" : "Series"}</span>
                 <span>Repeticiones</span>
                 <span>Peso</span>
@@ -194,6 +194,7 @@ export function EditorBloque({
                     nombre={info.nombre}
                     musculos={info.musculos}
                     resaltados={info.resaltados}
+                    aviso={info.aviso}
                     porRondas={porRondas}
                     rondas={bloque.rondas}
                     primero={i === 0}
@@ -209,7 +210,7 @@ export function EditorBloque({
           </SortableContext>
         </DndContext>
       ) : (
-        <p className="px-4 py-5 text-center text-sm text-tenue">Este bloque aún no tiene ejercicios.</p>
+        <p className="trama mx-3 my-3 rounded-[var(--radius-control)] px-4 py-5 text-center text-sm text-tenue">Este bloque aún no tiene ejercicios.</p>
       )}
 
       <button
@@ -217,8 +218,8 @@ export function EditorBloque({
         onClick={alAnadir}
         aria-pressed={destino}
         aria-label={destino ? undefined : `Añadir ejercicio al bloque ${letra}`}
-        className={`flex w-full items-center justify-center gap-1.5 rounded-b-[var(--radius-tarjeta)] border-t border-dashed border-linea px-4 py-2.5 text-sm font-medium transition-colors ${
-          destino ? "bg-tinta/[0.04] text-tinta" : "text-tenue hover:bg-hueso/50 hover:text-tinta"
+        className={`flex min-h-11 w-full items-center justify-center gap-1.5 rounded-b-[var(--radius-tarjeta)] border-t border-dashed border-linea px-4 py-2.5 text-sm font-medium transition-colors duration-150 ${
+          destino ? "bg-acento/[0.08] text-tinta" : "text-tenue hover:bg-hueso/40 hover:text-tinta"
         }`}
       >
         <Plus aria-hidden className="size-4" />

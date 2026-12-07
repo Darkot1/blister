@@ -81,7 +81,7 @@ export const AGENTES: Agente[] = [
     tareas: ["Proponer una rutina desde cero", "Repartir el volumen por músculo", "Sugerir sustitutos de un ejercicio"],
     ejemplos: ["Rutina de 3 días para hipertrofia con mancuernas", "Cambia el press banca por algo sin barra"],
     icono: ClipboardList,
-    tinte: "#d9ddf5",
+    tinte: "#dde3d6",
     apariencia: { piel: "#c68642", pelo: "#1d1d1f", peinado: "corto", accesorio: "gafas" },
   },
   {
@@ -143,7 +143,7 @@ export const AGENTES: Agente[] = [
     tareas: ["Detectar estancamientos", "Comparar dos periodos", "Explicar una gráfica"],
     ejemplos: ["¿Quién lleva un mes sin mejorar?", "Compara su fuerza con la de marzo"],
     icono: TrendingUp,
-    tinte: "#e4dcf0",
+    tinte: "#ece3d3",
     apariencia: { piel: "#ffdbac", pelo: "#b5651d", peinado: "largo", accesorio: "gafas" },
   },
   {

@@ -76,17 +76,17 @@ export function ResumenRutina({
         </button>
       </div>
 
-      <dl className="grid grid-cols-3 gap-2">
+      <dl className="grid grid-cols-3 divide-x divide-linea rounded-[var(--radius-control)] ring-1 ring-linea">
         {[
           ["Ejercicios", String(ejercicios)],
           ["Series", String(series)],
           [alcance === "dia" ? "Duración" : "Min/día", ejercicios ? `≈${minutos}` : "—"],
         ].map(([etiqueta, valor]) => (
-          <div key={etiqueta} className="rounded-lg border border-linea px-3 py-2">
+          <div key={etiqueta} className="px-3 py-2.5">
             <dt className="etiqueta">{etiqueta}</dt>
-            <dd className="cifra-display mt-1 text-2xl">
+            <dd className="cifra-display mt-1.5 text-[1.75rem]">
               {valor}
-              {etiqueta !== "Ejercicios" && etiqueta !== "Series" && ejercicios > 0 && <span className="ml-0.5 text-sm font-normal text-tenue">min</span>}
+              {etiqueta !== "Ejercicios" && etiqueta !== "Series" && ejercicios > 0 && <span className="ml-1 font-mono text-xs font-normal text-tenue">min</span>}
             </dd>
           </div>
         ))}
@@ -95,7 +95,7 @@ export function ResumenRutina({
       {alcance === "dia" && dias[diaActual] && <LineaDia bloques={dias[diaActual].bloques} />}
 
       {ejercicios === 0 ? (
-        <p className="text-sm text-tenue">Cuando añadas ejercicios verás aquí qué músculos trabaja y cuántas series recibe cada uno.</p>
+        <p className="trama rounded-[var(--radius-control)] border border-dashed border-linea-fuerte/60 p-4 text-sm text-tenue">Cuando añadas ejercicios verás aquí qué músculos trabaja y cuántas series recibe cada uno.</p>
       ) : (
         <>
           <MapaCorporal musculos={catalogo.musculos} resaltados={resaltados} mostrarProfundos={false} className="mx-auto max-w-64" />
@@ -106,17 +106,17 @@ export function ResumenRutina({
             <p className="mb-3 text-xs text-tenue">Principal = 1 serie; secundario = ½.</p>
             <ul className="space-y-1.5">
               {porMusculo.slice(0, todos ? undefined : VISIBLES).map(([slug, n]) => (
-                <li key={slug} className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)_2.5rem] items-center gap-2 text-sm">
+                <li key={slug} className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)_2.5rem] items-center gap-2.5 text-sm">
                   <span className="truncate">{nombre.get(slug) ?? slug}</span>
-                  <span aria-hidden className="h-2 overflow-hidden rounded-full bg-tinta/[0.08]">
-                    <span className="block h-full rounded-full bg-tinta" style={{ width: `${(n / maximo) * 100}%` }} />
+                  <span aria-hidden className="h-2 overflow-hidden rounded-[1px] bg-tinta/[0.08]">
+                    <span className="block h-full rounded-[1px] bg-tinta" style={{ width: `${(n / maximo) * 100}%` }} />
                   </span>
-                  <span className="text-right tabular-nums text-xs">{numero(n, 1)}</span>
+                  <span className="cifra text-right text-xs">{numero(n, 1)}</span>
                 </li>
               ))}
             </ul>
             {porMusculo.length > VISIBLES && (
-              <button type="button" onClick={() => setTodos(!todos)} className="mt-2 text-sm font-medium text-tenue hover:text-tinta">
+              <button type="button" onClick={() => setTodos(!todos)} className="mt-2 rounded-[var(--radius-chip)] text-sm font-medium text-tenue transition-colors duration-150 hover:text-tinta">
                 {todos ? "Ver menos" : `Ver los ${porMusculo.length} músculos`}
               </button>
             )}

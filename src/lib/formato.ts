@@ -6,8 +6,9 @@ export const espaciosSimples = (texto: string) => texto.replace(/[\u00a0\u202f]/
 /** "8 oct 2026" */
 export function fechaCorta(valor: string | null | undefined) {
   if (!valor) return "—";
-  // Las fechas sin hora (YYYY-MM-DD) se interpretan como calendario, no como UTC.
-  const fecha = /^\d{4}-\d{2}-\d{2}$/.test(valor) ? new Date(`${valor}T12:00:00`) : new Date(valor);
+  // Las fechas sin hora (YYYY-MM-DD) son de calendario: mediodía UTC cae ese mismo día en Bogotá,
+  // sin depender de la zona del equipo (en hora local, un navegador en Tokio mostraba el día anterior).
+  const fecha = /^\d{4}-\d{2}-\d{2}$/.test(valor) ? new Date(`${valor}T12:00:00Z`) : new Date(valor);
   return espaciosSimples(
     new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "short", year: "numeric", timeZone: ZONA })
       .format(fecha)

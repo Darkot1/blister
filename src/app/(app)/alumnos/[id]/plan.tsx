@@ -37,7 +37,8 @@ export async function PlanAlumno({
       .neq("estado", "archivado")
       .order("creado_en", { ascending: false })
       .limit(10),
-    supabase.from("plantillas").select("id, nombre, tipo_objetivo").eq("estado", "activo").order("nombre"),
+    // Opciones del selector «Asignar rutina»: un desplegable con buscador, no una lista que paginar.
+    supabase.from("plantillas").select("id, nombre, tipo_objetivo").eq("estado", "activo").order("nombre").limit(300),
     supabase
       .from("citas")
       .select("id, inicia_en, sesion_id")
@@ -86,16 +87,20 @@ export async function PlanAlumno({
         {activo && detalle ? (
           <div className="space-y-4 p-4">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <Link href={`/entrenamiento/planes/${activo.id}`} className="inline-flex items-center gap-1 titulo-display text-[1.375rem] leading-[1.25] hover:underline">
-                {activo.nombre}
-                <ArrowUpRight aria-hidden className="size-4 text-tenue" />
+              <Link
+                href={`/entrenamiento/planes/${activo.id}`}
+                className="group inline-flex min-w-0 items-center gap-1.5 titulo-display text-[1.75rem] leading-none underline-offset-4 hover:underline"
+              >
+                <span className="min-w-0">{activo.nombre}</span>
+                <ArrowUpRight aria-hidden className="size-4 shrink-0 text-tenue transition-[translate,color] duration-150 ease-salida group-hover:translate-x-px group-hover:-translate-y-px group-hover:text-tinta" />
               </Link>
               <InsigniaPlan estado={activo.estado} />
               <span className="text-sm text-tenue">
-                {activo.tipo_objetivo ? `${ETIQUETA_TIPO_OBJETIVO[activo.tipo_objetivo]} · ` : ""}desde el {fechaCorta(activo.fecha_inicio)}
+                {activo.tipo_objetivo ? `${ETIQUETA_TIPO_OBJETIVO[activo.tipo_objetivo]} · ` : ""}desde el <span className="cifra">{fechaCorta(activo.fecha_inicio)}</span>
               </span>
             </div>
 
+            {/* Los días como fichas de planilla; la que toca en la próxima sesión lleva la muesca. */}
             <ol className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
               {detalle.dias.map((dia, i) => {
                 const ejercicios = dia.bloques.flatMap((b) => b.ejercicios);
@@ -111,17 +116,18 @@ export async function PlanAlumno({
                 return (
                   <li
                     key={dia.id}
-                    className={`flex items-center gap-3 rounded-lg border p-3 ${toca ? "border-tinta/50 bg-tinta/[0.03]" : "border-linea"}`}
+                    className={`flex items-center gap-3 rounded-[var(--radius-tarjeta)] p-3 ring-1 ${toca ? "muesca bg-hueso/60 ring-linea-fuerte/60" : "ring-linea"}`}
                   >
-                    <MiniaturaMusculos resaltados={resaltados} className="h-14 w-12" />
+                    <MiniaturaMusculos resaltados={resaltados} className="h-14 w-12 shrink-0" />
                     <div className="min-w-0">
-                      <p className="etiqueta">
-                        Día {i + 1}
+                      <p className={`etiqueta ${toca ? "text-grafito" : ""}`}>
+                        Día <span className="cifra">{String(i + 1).padStart(2, "0")}</span>
                         {toca && " · próxima"}
                       </p>
                       <p className="truncate text-sm font-semibold">{dia.nombre}</p>
-                      <p className="tabular-nums text-xs text-tenue">
-                        {ejercicios.length} ejercicios{ejercicios.length > 0 && ` · ≈${minutosEstimados(dia.bloques)} min`}
+                      <p className="text-xs text-tenue">
+                        <span className="cifra">{ejercicios.length}</span> ejercicios
+                        {ejercicios.length > 0 && <> · <span className="cifra">≈{minutosEstimados(dia.bloques)}</span> min</>}
                       </p>
                     </div>
                   </li>
@@ -129,11 +135,11 @@ export async function PlanAlumno({
               })}
             </ol>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-hueso/50 px-3 py-2.5 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-[var(--radius-control)] bg-hueso/50 py-1.5 pr-1.5 pl-3 text-sm">
               {proxima ? (
                 <p>
-                  <span className="text-tenue">Próxima sesión: </span>
-                  <span className="font-medium">
+                  <span className="etiqueta mr-2">Próxima sesión</span>
+                  <span className="cifra font-medium">
                     {fechaSinAnio(partesLocales(proxima.inicia_en).fecha)}, {hora(proxima.inicia_en)}
                   </span>
                   <span className="text-tenue"> · {diaProxima ? `${diaProxima.dia}` : "día del plan sin elegir"}</span>
@@ -150,7 +156,7 @@ export async function PlanAlumno({
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-3 p-4">
-            <span aria-hidden className="grid size-10 place-items-center rounded-full border border-linea text-tenue">
+            <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-[var(--radius-control)] bg-superficie text-grafito ring-1 ring-linea">
               <ListChecks className="size-5" />
             </span>
             <p className="min-w-48 flex-1 text-sm text-tenue">
@@ -160,16 +166,16 @@ export async function PlanAlumno({
         )}
 
         {otros.length > 0 && (
-          <details className="border-t border-linea">
-            <summary className="cursor-pointer px-4 py-2.5 text-sm font-medium text-tenue hover:text-tinta">
-              Otros planes · {otros.length}
+          <details className="plegable border-t border-linea">
+            <summary className="etiqueta cursor-pointer px-4 py-3 transition-colors duration-150 hover:text-tinta">
+              Otros planes · <span className="cifra">{otros.length}</span>
             </summary>
             <ul className="divide-y divide-linea border-t border-linea">
               {otros.map((p) => (
                 <li key={p.id}>
-                  <Link href={`/entrenamiento/planes/${p.id}`} className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-hueso/50">
+                  <Link href={`/entrenamiento/planes/${p.id}`} className="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors duration-150 hover:bg-hueso/40">
                     <span className="min-w-0 flex-1 truncate font-medium">{p.nombre}</span>
-                    <span className="tabular-nums text-xs text-tenue">{fechaCorta(p.fecha_inicio)}</span>
+                    <span className="cifra text-xs text-tenue">{fechaCorta(p.fecha_inicio)}</span>
                     <InsigniaPlan estado={p.estado} />
                   </Link>
                 </li>

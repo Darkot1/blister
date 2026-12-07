@@ -63,7 +63,7 @@ export function MiniaturaMusculos({
   );
 
   return (
-    <svg aria-hidden viewBox={`${vb.x} ${vb.y} ${vb.ancho} ${vb.alto}`} preserveAspectRatio="xMidYMid meet" className={`shrink-0 rounded-md bg-tinta/[0.03] ${className}`}>
+    <svg aria-hidden viewBox={`${vb.x} ${vb.y} ${vb.ancho} ${vb.alto}`} preserveAspectRatio="xMidYMid meet" className={`shrink-0 rounded-[var(--radius-chip)] bg-tinta/[0.03] ring-1 ring-linea/70 ${className}`}>
       {mitad}
       <g transform={`translate(${ANCHO_FIGURA} 0) scale(-1 1)`}>{mitad}</g>
     </svg>

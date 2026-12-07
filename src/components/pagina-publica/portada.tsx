@@ -1,6 +1,5 @@
 import Image from "next/image";
 import { ArrowDown, AtSign, Clock, Gift, MessageCircle, Quote } from "lucide-react";
-import { Aparece } from "@/components/ui/movimiento";
 import { ETIQUETA_MODALIDAD, enlaceWhatsapp, textoSobre, type Diseno } from "@/lib/pagina-publica/contenido";
 import type { PaginaPublica } from "@/lib/supabase/tipos-bd";
 
@@ -11,11 +10,21 @@ import type { PaginaPublica } from "@/lib/supabase/tipos-bd";
 const TONO: Record<Diseno["fondo"], { franja: string; desde: string; velo: string; via: string; hasta: string }> = {
   suave: { franja: "bg-superficie", desde: "from-superficie", via: "via-superficie/80", hasta: "to-superficie/30", velo: "bg-superficie/80" },
   // Siempre oscura, aunque la página esté en claro: los tokens de dentro pasan al tema oscuro.
-  oscuro: { franja: "tema-oscuro bg-[#12121b]", desde: "from-[#12121b]", via: "via-[#12121b]/75", hasta: "to-[#12121b]/30", velo: "bg-[#12121b]/70" },
+  oscuro: { franja: "tema-oscuro bg-[#121110]", desde: "from-[#121110]", via: "via-[#121110]/75", hasta: "to-[#121110]/30", velo: "bg-[#121110]/70" },
   color: { franja: "bg-acento text-sobre-acento", desde: "from-acento", via: "via-acento/75", hasta: "to-acento/30", velo: "bg-acento/80" },
 };
 
 const CONTENEDOR = "relative mx-auto w-full max-w-6xl px-5 @3xl:px-10";
+
+/**
+ * Entrada de la portada, una sola vez al cargar y con CSS (globals.css): el nombre sube línea a línea
+ * desde su propia máscara, luego la promesa y los botones, y al final la prueba. La foto se abre a la vez
+ * que el nombre. Con movimiento reducido todo está quieto desde el principio.
+ */
+const ENTRADA = { rotulo: 0, nombre: 70, accion: 300, prueba: 420, foto: 0 } as const;
+const entra = (ms: number, y?: number) => ({
+  style: { "--entra-retraso": `${ms}ms`, ...(y !== undefined && { "--entra-y": `${y}px` }) } as React.CSSProperties,
+});
 
 export type Cifra = { valor: string; texto: string };
 
@@ -80,11 +89,11 @@ export function Portada({
 
   const imagen = (sizes: string, clase = "") => (
     // La foto acompaña al nombre del h1: describirla repetiría el texto.
-    <Image src={foto!} alt="" fill preload sizes={sizes} className={`object-cover ${clase}`} />
+    <Image src={foto!} alt="" fill preload sizes={sizes} style={entra(ENTRADA.foto).style} className={`entra-foto object-cover ${clase}`} />
   );
 
   const avatar = foto && (
-    <span className="relative mb-6 block size-16 shrink-0 overflow-hidden rounded-full ring-2 ring-acento/50 ring-offset-2 ring-offset-transparent @3xl:size-20">
+    <span className="relative mb-6 block size-16 shrink-0 overflow-hidden rounded-[var(--radius-tarjeta)] ring-2 ring-acento/50 ring-offset-2 ring-offset-transparent @3xl:size-20">
       {imagen("80px")}
     </span>
   );
@@ -100,16 +109,28 @@ export function Portada({
             : "text-[clamp(2.6rem,12cqi,4.6rem)] @3xl:text-[clamp(3rem,6.4cqi,5.6rem)]"
       }`}
     >
-      <span className="block">{primerNombre}</span>
-      {resto.length > 0 && <span className="block">{resto.join(" ")}</span>}
+      <span className="entra-linea">
+        <span style={{ "--entra-retraso": `${ENTRADA.nombre}ms` } as React.CSSProperties}>{primerNombre}</span>
+      </span>
+      {resto.length > 0 && (
+        <span className="entra-linea">
+          <span style={{ "--entra-retraso": `${ENTRADA.nombre + 90}ms` } as React.CSSProperties}>{resto.join(" ")}</span>
+        </span>
+      )}
     </h1>
   );
 
-  const rotuloLinea = (centro = false) => <p className={`text-sm font-medium ${rotulo} ${centro ? "text-center" : ""}`}>{rotuloTexto}</p>;
+  const rotuloLinea = (centro = false) => (
+    <p {...entra(ENTRADA.rotulo, 8)} className={`entra inline-flex items-center gap-2.5 text-sm font-medium ${rotulo} ${centro ? "justify-center self-center" : ""}`}>
+      {/* Un trazo corto del color elegido: la firma de la página. */}
+      <span aria-hidden className={`h-px w-6 shrink-0 ${enColor ? "bg-sobre-acento/70" : "bg-acento"}`} />
+      {rotuloTexto}
+    </p>
+  );
 
   /** La promesa, la oferta, los botones y lo que quita el miedo a escribir. */
   const accion = (centro = false) => (
-    <div className={`flex flex-col ${centro ? "items-center text-center" : "items-start"}`}>
+    <div {...entra(ENTRADA.accion)} className={`entra flex flex-col ${centro ? "items-center text-center" : "items-start"}`}>
       <p className={`max-w-xl text-lg leading-snug @3xl:text-xl ${texto}`}>
         {datos.titular || "Entrenamiento a tu medida, con un plan pensado para tu objetivo."}
       </p>
@@ -117,7 +138,7 @@ export function Portada({
       {/* El gancho para empezar ("Primera sesión gratis"), justo encima del botón que lo cobra. */}
       {datos.oferta_inicial && (
         <p
-          className={`mt-6 inline-flex max-w-full items-center gap-2 rounded-full px-4 py-2 text-sm font-medium ${
+          className={`mt-6 inline-flex max-w-full items-center gap-2 rounded-[var(--radius-control)] px-4 py-2 text-sm font-medium ${
             enColor ? "bg-sobre-acento/12 text-sobre-acento" : "bg-acento/12 text-tinta ring-1 ring-acento/30"
           }`}
         >
@@ -130,22 +151,22 @@ export function Portada({
         <a
           id="boton-portada"
           href="#empezar"
-          className={`inline-flex h-12 items-center gap-2 rounded-full px-6 text-[0.95rem] font-semibold transition-colors ${
+          className={`group inline-flex h-12 items-center gap-2 rounded-[var(--radius-control)] px-6 text-[0.95rem] font-semibold transition-[background-color,transform] duration-150 ease-salida active:scale-[0.97] ${
             enColor
               ? sobreBlanco
-                ? "bg-white text-[#12121b] hover:bg-white/90"
-                : "bg-[#12121b] text-white hover:bg-[#12121b]/90"
+                ? "bg-white text-[#121110] hover:bg-white/90"
+                : "bg-[#121110] text-white hover:bg-[#121110]/90"
               : "bg-acento text-sobre-acento hover:bg-acento-hover"
           }`}
         >
-          {diseno.boton} <ArrowDown aria-hidden className="size-4" />
+          {diseno.boton} <ArrowDown aria-hidden className="size-4 transition-transform duration-200 ease-salida group-hover:translate-y-0.5" />
         </a>
         {datos.whatsapp && (
           <a
             href={enlaceWhatsapp(datos.whatsapp)}
             target="_blank"
             rel="noreferrer"
-            className={`inline-flex h-12 items-center gap-2 rounded-full border px-5 text-[0.95rem] font-semibold transition-colors ${secundarioBoton}`}
+            className={`inline-flex h-12 items-center gap-2 rounded-[var(--radius-control)] border px-5 text-[0.95rem] font-semibold transition-[background-color,transform] duration-150 ease-salida active:scale-[0.97] ${secundarioBoton}`}
           >
             <MessageCircle aria-hidden className="size-4" /> WhatsApp
             <span className="sr-only">(se abre en otra pestaña)</span>
@@ -156,7 +177,7 @@ export function Portada({
             href={`https://instagram.com/${datos.instagram}`}
             target="_blank"
             rel="noreferrer"
-            className={`inline-flex h-12 items-center gap-2 rounded-full border px-5 text-[0.95rem] font-semibold transition-colors ${secundarioBoton}`}
+            className={`inline-flex h-12 items-center gap-2 rounded-[var(--radius-control)] border px-5 text-[0.95rem] font-semibold transition-[background-color,transform] duration-150 ease-salida active:scale-[0.97] ${secundarioBoton}`}
           >
             <AtSign aria-hidden className="size-4" /> Instagram
             <span className="sr-only">(se abre en otra pestaña)</span>
@@ -173,7 +194,7 @@ export function Portada({
 
   const citaBreve = (centro = false) =>
     destacado && (
-      <figure className={`mt-8 max-w-md ${centro ? "mx-auto text-center" : `border-l-2 pl-4 ${enColor ? "border-sobre-acento/40" : "border-acento"}`}`}>
+      <figure {...entra(ENTRADA.prueba)} className={`entra mt-8 max-w-md ${centro ? "mx-auto text-center" : `border-l-2 pl-4 ${enColor ? "border-sobre-acento/40" : "border-acento"}`}`}>
         <blockquote className={`line-clamp-3 text-lg leading-snug ${texto}`}>
           {/* El resultado, si lo hay, dice más en menos palabras que el testimonio entero. */}
           «{destacado.resultado.trim() || destacado.texto.trim()}»
@@ -185,7 +206,8 @@ export function Portada({
   const listaCifras = (centro = false, clase = "mt-10 max-w-xl") =>
     cifras.length > 0 && (
       <dl
-        className={`grid w-full gap-x-6 gap-y-4 border-t pt-5 ${clase} ${borde} ${
+        {...entra(ENTRADA.prueba)}
+        className={`entra grid w-full gap-x-6 gap-y-4 border-t pt-5 ${clase} ${borde} ${
           cifras.length === 1 ? "grid-cols-1" : cifras.length === 2 ? "grid-cols-2" : "grid-cols-3"
         } ${centro ? "mx-auto text-center" : ""}`}
       >
@@ -200,13 +222,13 @@ export function Portada({
 
   /** Todo el texto, de arriba abajo: la base de casi todas las composiciones. */
   const completo = (opciones: { tamano: "medio" | "grande"; centro?: boolean; clase?: string }) => (
-    <Aparece className={`flex w-full min-w-0 flex-col ${opciones.centro ? "items-center" : ""} ${opciones.clase ?? ""}`}>
+    <div className={`flex w-full min-w-0 flex-col ${opciones.centro ? "items-center" : ""} ${opciones.clase ?? ""}`}>
       {rotuloLinea(opciones.centro)}
       <div className="mt-3 w-full">{titulo(opciones.tamano, opciones.centro)}</div>
       <div className="mt-5 w-full">{accion(opciones.centro)}</div>
       {citaBreve(opciones.centro)}
       {listaCifras(opciones.centro)}
-    </Aparece>
+    </div>
   );
 
   const seccion = (clase: string, hijos: React.ReactNode, conEstilo = oscura) => (
@@ -234,17 +256,17 @@ export function Portada({
     return seccion(
       tono.franja,
       <div className={`${CONTENEDOR} pt-12 pb-12 @3xl:pt-16 @3xl:pb-20`}>
-        <Aparece>
+        <div>
           {rotuloLinea()}
           <div className={`mt-4 border-b pb-6 @3xl:pb-8 ${borde}`}>{titulo("gigante")}</div>
-        </Aparece>
+        </div>
         <div className={`mt-8 grid gap-8 @3xl:mt-12 @3xl:gap-12 ${foto ? "@3xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]" : ""}`}>
           {foto && <div className="relative aspect-[16/10] overflow-hidden rounded-[var(--radius-tarjeta)]">{imagen("(min-width: 768px) 58vw, 100vw")}</div>}
-          <Aparece retraso={0.08} className="flex min-w-0 flex-col justify-end">
+          <div className="flex min-w-0 flex-col justify-end">
             {accion()}
             {citaBreve()}
             {listaCifras(false, "mt-8")}
-          </Aparece>
+          </div>
         </div>
       </div>,
     );
@@ -261,14 +283,14 @@ export function Portada({
           <div className="relative aspect-[4/3] overflow-hidden rounded-[var(--radius-elevada)] @3xl:aspect-[4/5]">
             {imagen("(min-width: 768px) 42vw, 100vw")}
             {primera && (
-              <div className="absolute bottom-3 left-3 rounded-2xl bg-fondo/90 px-4 py-3 text-tinta backdrop-blur-md">
+              <div {...entra(ENTRADA.prueba)} className="entra absolute bottom-3 left-3 rounded-[var(--radius-tarjeta)] bg-fondo/90 px-4 py-3 text-tinta backdrop-blur-md">
                 <span className="cifra-display block text-3xl leading-none">{primera.valor}</span>
                 <span className="mt-1 block text-xs text-grafito">{primera.texto}</span>
               </div>
             )}
           </div>
         </div>
-        <Aparece className="flex min-w-0 flex-col @3xl:order-1">
+        <div className="flex min-w-0 flex-col @3xl:order-1">
           {rotuloLinea()}
           <div className="mt-3">{titulo("medio")}</div>
           <div className="mt-5">{accion()}</div>
@@ -283,7 +305,7 @@ export function Portada({
               ))}
             </dl>
           )}
-        </Aparece>
+        </div>
       </div>,
     );
   }
@@ -315,16 +337,16 @@ export function Portada({
     return seccion(
       tono.franja,
       <div className={`${CONTENEDOR} grid gap-10 py-12 @3xl:grid-cols-2 @3xl:items-center @3xl:gap-14 @3xl:py-20`}>
-        <Aparece className="flex min-w-0 flex-col">
+        <div className="flex min-w-0 flex-col">
           {/* Sin testimonio la foto va grande al lado: el avatar la repetiría. */}
           {destacado && avatar}
           {rotuloLinea()}
           <div className="mt-3">{titulo("medio")}</div>
           <div className="mt-5">{accion()}</div>
-        </Aparece>
-        <Aparece retraso={0.1} className="min-w-0">
+        </div>
+        <div className="min-w-0">
           {destacado ? (
-            <figure className={`rounded-[var(--radius-elevada)] p-7 @xl:p-9 ${relieve}`}>
+            <figure {...entra(ENTRADA.accion, 20)} className={`entra rounded-[var(--radius-elevada)] p-7 @xl:p-9 ${relieve}`}>
               <Quote aria-hidden className={`size-8 ${enColor ? "" : "text-acento"}`} />
               {destacado.resultado.trim() && (
                 <p className="titulo-display mt-5 text-[clamp(1.8rem,7cqi,2.8rem)] leading-[1.05] @3xl:text-[clamp(1.8rem,3.6cqi,2.8rem)]">
@@ -340,7 +362,7 @@ export function Portada({
           ) : (
             listaCifras(false, "mt-0")
           )}
-        </Aparece>
+        </div>
       </div>,
     );
   }

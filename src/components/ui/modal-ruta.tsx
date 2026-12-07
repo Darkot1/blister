@@ -10,6 +10,16 @@ const CerrarModal = createContext<(() => void) | null>(null);
 export const useCerrarModal = () => useContext(CerrarModal);
 
 /**
+ * Fila de botones (guardar + cancelar) de un formulario: dentro de un modal queda pegada al pie
+ * del diálogo, así no hay que bajar hasta el final de un formulario largo para guardar.
+ * El diálogo tiene px-6: la franja se extiende a todo su ancho.
+ */
+export const claseAccionesFormulario = (enModal: boolean) =>
+  enModal
+    ? "sticky bottom-0 z-10 -mx-6 mt-2 flex gap-3 border-t border-linea bg-superficie px-6 py-3"
+    : "flex flex-wrap gap-3 pt-2";
+
+/**
  * Página mostrada como modal sobre la actual (ruta interceptada en el slot `@modal` de la app).
  * Cerrar anima la salida y luego vuelve atrás en el historial, así la URL vuelve a la página de fondo.
  * Entrando por URL directa o al recargar, la ruta se ve como página completa y esto no interviene.

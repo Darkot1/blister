@@ -2,16 +2,18 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { m, useReducedMotion } from "motion/react";
+import { CURVA_MOVIMIENTO, CURVA_SALIDA } from "@/components/ui/movimiento";
 import { fechaCorta, fechaSinAnio, numero } from "@/lib/formato";
 
 export type Punto = { fecha: string; valor: number; nota?: string };
 
 /**
  * Una serie en el tiempo (peso, 1RM estimado…): línea de 2 px en tinta sobre una escala de
- * fechas real (las mediciones no son regulares), ejes y cuadrícula discretos, el último punto
- * resaltado. La cruz se ajusta al punto más cercano (ratón, toque o flechas del teclado) y
- * muestra fecha y valor. Los mismos datos están en la tabla de "Ver datos".
- * Al montarse, la línea se dibuja de izquierda a derecha y luego aparecen los puntos.
+ * fechas real (las mediciones no son regulares), reglas de planilla y rótulos en mono, el último
+ * punto en el acento. Una `referencia` opcional (la meta) va como regla discontinua con su rótulo.
+ * La cruz se ajusta al punto más cercano (ratón, toque o flechas del teclado) y muestra fecha y
+ * valor. Los mismos datos están en la tabla de "Ver datos".
+ * Al montarse, la línea se traza de izquierda a derecha (una vez) y el último punto se asienta al final.
  */
 export function GraficaLinea({
   puntos,
@@ -19,6 +21,7 @@ export function GraficaLinea({
   titulo,
   decimales = 1,
   alto = 220,
+  referencia,
 }: {
   puntos: Punto[];
   unidad: string;
@@ -26,6 +29,8 @@ export function GraficaLinea({
   titulo: string;
   decimales?: number;
   alto?: number;
+  /** Valor de referencia (la meta): regla discontinua con su rótulo. */
+  referencia?: { valor: number; etiqueta: string };
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [ancho, setAncho] = useState(600);
@@ -52,7 +57,7 @@ export function GraficaLinea({
   const tiempos = datos.map((p) => new Date(p.fecha).getTime());
   const t0 = tiempos[0];
   const t1 = tiempos.at(-1)!;
-  const valores = datos.map((p) => p.valor);
+  const valores = [...datos.map((p) => p.valor), ...(referencia ? [referencia.valor] : [])];
   const [min, max] = rango(Math.min(...valores), Math.max(...valores));
   const x = (t: number) => margen.izquierda + (t1 === t0 ? anchoUtil / 2 : ((t - t0) / (t1 - t0)) * anchoUtil);
   const y = (v: number) => margen.arriba + altoUtil - ((v - min) / (max - min)) * altoUtil;
@@ -78,7 +83,7 @@ export function GraficaLinea({
           aria-label={`${titulo}: de ${numero(datos[0].valor, decimales)} a ${numero(datos[ultimo].valor, decimales)} ${unidad} entre el ${fechaCorta(datos[0].fecha)} y el ${fechaCorta(datos[ultimo].fecha)}`}
           aria-describedby={idTabla}
           tabIndex={0}
-          className="block touch-pan-y rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="block touch-pan-y rounded-[var(--radius-control)] focus-visible:outline-2 focus-visible:outline-offset-2"
           onPointerMove={(e) => setActivo(masCercano(e.clientX - e.currentTarget.getBoundingClientRect().left))}
           onPointerLeave={() => setActivo(null)}
           onFocus={() => setActivo(ultimo)}
@@ -94,7 +99,7 @@ export function GraficaLinea({
           {marcas.map((v) => (
             <g key={v}>
               <line x1={margen.izquierda} x2={ancho - margen.derecha} y1={y(v)} y2={y(v)} className="stroke-linea" strokeWidth="1" />
-              <text x={margen.izquierda - 8} y={y(v)} dy="0.32em" textAnchor="end" className="fill-tenue text-[11px] tabular-nums">
+              <text x={margen.izquierda - 8} y={y(v)} dy="0.32em" textAnchor="end" className="cifra fill-tenue text-[10.5px]">
                 {numero(v, max - min < 10 ? 1 : 0)}
               </text>
             </g>
@@ -105,11 +110,28 @@ export function GraficaLinea({
               x={xs[i]}
               y={alto - 8}
               textAnchor={i === 0 ? "start" : i === ultimo ? "end" : "middle"}
-              className="fill-tenue text-[11px] tabular-nums"
+              className="cifra fill-tenue text-[10.5px] uppercase"
             >
               {fechaSinAnio(datos[i].fecha)}
             </text>
           ))}
+
+          {referencia && (
+            <g aria-hidden>
+              <line
+                x1={margen.izquierda}
+                x2={ancho - margen.derecha}
+                y1={y(referencia.valor)}
+                y2={y(referencia.valor)}
+                className="stroke-linea-fuerte"
+                strokeWidth="1"
+                strokeDasharray="4 4"
+              />
+              <text x={ancho - margen.derecha} y={y(referencia.valor) - 6} textAnchor="end" className="etiqueta fill-grafito text-[10px]">
+                {referencia.etiqueta}
+              </text>
+            </g>
+          )}
 
           <m.path
             d={ruta}
@@ -120,10 +142,10 @@ export function GraficaLinea({
             strokeLinecap="round"
             initial={quieto ? false : { pathLength: 0 }}
             animate={{ pathLength: 1 }}
-            transition={{ duration: 0.9, ease: [0.65, 0, 0.35, 1] }}
+            transition={{ duration: 0.6, ease: CURVA_MOVIMIENTO }}
           />
-          {/* Puntos pequeños solo si son pocos; el último siempre, en cobalto con anillo del fondo. */}
-          <m.g initial={quieto ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7, duration: 0.3 }}>
+          {/* Puntos pequeños solo si son pocos; el último siempre, en el acento con anillo del fondo. */}
+          <m.g initial={quieto ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.45, duration: 0.2 }}>
             {datos.length <= 24 &&
               datos.slice(0, -1).map((p, i) => <circle key={p.fecha + i} cx={xs[i]} cy={y(p.valor)} r="3" className="fill-tinta" />)}
           </m.g>
@@ -134,14 +156,14 @@ export function GraficaLinea({
             className="fill-acento stroke-superficie"
             strokeWidth="2"
             style={{ transformBox: "fill-box", originX: 0.5, originY: 0.5 }}
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ delay: 0.85, type: "spring", stiffness: 500, damping: 22 }}
+            initial={quieto ? false : { scale: 0.5, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ delay: 0.55, duration: 0.2, ease: CURVA_SALIDA }}
           />
 
           {actual && activo !== null && (
             <g aria-hidden>
-              <line x1={xs[activo]} x2={xs[activo]} y1={margen.arriba} y2={margen.arriba + altoUtil} className="stroke-linea-fuerte" strokeWidth="1" />
+              <line x1={xs[activo]} x2={xs[activo]} y1={margen.arriba} y2={margen.arriba + altoUtil} className="stroke-linea-fuerte" strokeWidth="1" strokeDasharray="2 3" />
               <circle cx={xs[activo]} cy={y(actual.valor)} r="5" className="fill-tinta stroke-superficie" strokeWidth="2" />
             </g>
           )}
@@ -150,33 +172,36 @@ export function GraficaLinea({
         {actual && activo !== null && (
           <div
             role="status"
-            className="pointer-events-none absolute top-1 rounded-lg border border-linea bg-superficie px-2.5 py-1.5 text-xs shadow-suave"
-            style={{ left: Math.min(Math.max(xs[activo] - 60, 0), ancho - 130), width: 120 }}
+            className="pointer-events-none absolute top-1 rounded-[var(--radius-control)] bg-superficie px-2.5 py-1.5 text-xs shadow-flotante"
+            style={{ left: Math.min(Math.max(xs[activo] - 68, 0), ancho - 140), width: 136 }}
           >
-            <p className="tabular-nums text-sm font-semibold text-tinta">
-              {numero(actual.valor, decimales)} {unidad}
+            <p className="leading-none text-tinta">
+              <span className="cifra-display text-[1.375rem]">{numero(actual.valor, decimales)}</span>
+              <span className="ml-1 font-mono text-[0.7rem] text-tenue">{unidad}</span>
             </p>
-            <p className="text-tenue">{fechaCorta(actual.fecha)}</p>
+            <p className="cifra mt-1 text-tenue">{fechaCorta(actual.fecha)}</p>
             {actual.nota && <p className="truncate text-tenue">{actual.nota}</p>}
           </div>
         )}
       </div>
 
-      <details className="mt-2 text-sm">
-        <summary className="cursor-pointer text-xs font-medium text-tenue hover:text-tinta">Ver datos</summary>
+      <details className="plegable mt-2 text-sm">
+        <summary className="etiqueta inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-chip)] transition-colors duration-150 hover:text-tinta">
+          Ver datos <span className="cifra normal-case">· {datos.length}</span>
+        </summary>
         <table id={idTabla} className="mt-2 w-full text-left text-sm">
           <caption className="sr-only">{titulo}</caption>
           <thead>
-            <tr className="text-xs text-tenue">
-              <th scope="col" className="py-1 font-medium">Fecha</th>
-              <th scope="col" className="py-1 text-right font-medium">{unidad}</th>
+            <tr className="border-b border-linea">
+              <th scope="col" className="etiqueta py-1.5 font-medium">Fecha</th>
+              <th scope="col" className="etiqueta py-1.5 text-right font-medium">{unidad}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-linea">
             {[...datos].reverse().map((p, i) => (
               <tr key={p.fecha + i}>
-                <td className="py-1">{fechaCorta(p.fecha)}</td>
-                <td className="py-1 text-right tabular-nums">{numero(p.valor, decimales)}</td>
+                <td className="cifra py-1.5 text-grafito">{fechaCorta(p.fecha)}</td>
+                <td className="cifra py-1.5 text-right">{numero(p.valor, decimales)}</td>
               </tr>
             ))}
           </tbody>
