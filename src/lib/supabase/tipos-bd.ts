@@ -421,6 +421,58 @@ export type PrescripcionFila = {
   notas: string | null;
 };
 
+export type IngresoAlumnoFila = {
+  id: string;
+  organizacion_id: string;
+  alumno_id: string;
+  token_hash: string;
+  estado: "pendiente" | "completado" | "anulado";
+  creado_por: string | null;
+  creado_en: string;
+  vence_en: string;
+  completado_en: string | null;
+};
+
+export type TipoAceptacion = "datos_salud" | "riesgos_ejercicio" | "fotos_progreso";
+
+/** Constancia de aceptación (solo se inserta, por completar_ingreso_web). */
+export type AceptacionAlumnoFila = {
+  id: string;
+  organizacion_id: string;
+  alumno_id: string;
+  ingreso_id: string | null;
+  tipo: TipoAceptacion;
+  aceptado: boolean;
+  version_texto: string;
+  medio: "enlace_ingreso";
+  otorgada_por: "alumno" | "acudiente";
+  acudiente_nombre: string | null;
+  acudiente_parentesco: string | null;
+  origen: string | null;
+  creado_en: string;
+};
+
+export type CuestionarioSaludFila = {
+  id: string;
+  organizacion_id: string;
+  alumno_id: string;
+  ingreso_id: string | null;
+  version: string;
+  respuestas: Record<string, boolean>;
+  detalle: string | null;
+  requiere_revision: boolean;
+  creado_en: string;
+};
+
+/** Lo que ve quien abre /ingreso/<token> (ver_ingreso_web). */
+export type IngresoPublico = {
+  estado: "pendiente" | "completado" | "anulado" | "vencido";
+  nombre: string;
+  espacio: string;
+  pide_fecha_nacimiento: boolean;
+  menor_de_edad: boolean;
+};
+
 type Opcional<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
 
 export type Database = {
@@ -446,6 +498,13 @@ export type Database = {
       >;
       perfiles: Tabla<PerfilFila, Opcional<PerfilFila, "nombres" | "apellidos" | "avatar_url" | "telefono" | "acento" | "creado_en" | "actualizado_en">>;
       organizaciones: Tabla<OrganizacionFila, Opcional<OrganizacionFila, "id" | "zona_horaria" | "estado" | "pagina_publica" | "presentacion" | "titular" | "foto_ruta" | "metodos" | "modalidad" | "ubicacion" | "experiencia_anos" | "certificaciones" | "instagram" | "whatsapp" | "diseno" | "testimonios" | "respuesta_horas" | "oferta_inicial" | "creado_en" | "actualizado_en">>;
+      /** Se escriben solo por las funciones de la ficha de ingreso (la API solo las lee). */
+      ingresos_alumno: Tabla<IngresoAlumnoFila, Opcional<IngresoAlumnoFila, "id" | "estado" | "creado_por" | "creado_en" | "vence_en" | "completado_en">>;
+      aceptaciones_alumno: Tabla<
+        AceptacionAlumnoFila,
+        Opcional<AceptacionAlumnoFila, "id" | "ingreso_id" | "medio" | "acudiente_nombre" | "acudiente_parentesco" | "origen" | "creado_en">
+      >;
+      cuestionarios_salud: Tabla<CuestionarioSaludFila, Opcional<CuestionarioSaludFila, "id" | "ingreso_id" | "detalle" | "creado_en">>;
       solicitudes: Tabla<
         SolicitudFila,
         Opcional<SolicitudFila, "id" | "apellidos" | "correo" | "telefono" | "objetivo" | "mensaje" | "fecha_nacimiento" | "lesiones" | "origen" | "estado" | "alumno_id" | "autoriza_datos_en" | "creado_en" | "actualizado_en">
@@ -600,6 +659,26 @@ export type Database = {
         Returns: string;
       };
       aceptar_solicitud: { Args: { p_solicitud_id: string }; Returns: string };
+      crear_enlace_ingreso: { Args: { p_alumno_id: string }; Returns: string };
+      ver_ingreso_web: { Args: { p_secreto: string; p_token: string }; Returns: IngresoPublico | null };
+      completar_ingreso_web: {
+        Args: {
+          p_secreto: string;
+          p_origen: string;
+          p_token: string;
+          p_version_cuestionario: string;
+          p_respuestas: Record<string, boolean>;
+          p_detalle: string;
+          p_version_textos: string;
+          p_acepta_datos_salud: boolean;
+          p_acepta_riesgos: boolean;
+          p_acepta_fotos: boolean;
+          p_fecha_nacimiento: string | null;
+          p_acudiente_nombre: string;
+          p_acudiente_parentesco: string;
+        };
+        Returns: undefined;
+      };
       paginas_publicas: { Args: Record<string, never>; Returns: { slug: string; actualizado_en: string }[] };
       preparar_vinculo_telegram: { Args: Record<string, never>; Returns: string };
       desvincular_telegram: { Args: Record<string, never>; Returns: undefined };

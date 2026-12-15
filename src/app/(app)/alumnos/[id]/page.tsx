@@ -20,6 +20,7 @@ import { ContactoOculto } from "./contacto";
 import { FotosProgreso } from "./fotos";
 import { PlanAlumno } from "./plan";
 import { CondicionesAlumno } from "./condiciones";
+import { FichaIngreso } from "./ficha-ingreso";
 
 export const metadata: Metadata = { title: "Alumno" };
 
@@ -209,6 +210,13 @@ async function PerfilAlumno({
               : archivado ? undefined : "Defínelo en Editar"
           } />
       </section>
+
+      {/* La ficha de ingreso (cuestionario de salud y autorizaciones) va primero: sin ella no se sabe si puede entrenar. */}
+      {!archivado && (
+        <Suspense fallback={<Esqueleto className="mb-4 h-28 w-full" />}>
+          <FichaIngreso supabase={supabase} alumnoId={alumno.id} nombre={alumno.nombres} />
+        </Suspense>
+      )}
 
       {/* Lesiones antes que el plan: es lo primero que hay que tener presente al entrenarlo. */}
       <Suspense fallback={<Esqueleto className="mb-4 h-32 w-full" />}>
