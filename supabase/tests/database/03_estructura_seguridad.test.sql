@@ -67,7 +67,7 @@ select is_empty(
      where n.nspname = 'public' and p.prosecdef
        and has_function_privilege('anon', p.oid, 'execute')
        and p.proname not in ('pagina_publica', 'paginas_publicas', 'enviar_solicitud_web',
-                             'vincular_telegram', 'telegram_procesar', 'telegram_preparar_archivo',
+                             'telegram_procesar', 'telegram_preparar_archivo',
                              'telegram_confirmar_foto', 'subida_telegram_valida') $$,
   'anon no puede ejecutar funciones security definer fuera de la lista pública'
 );

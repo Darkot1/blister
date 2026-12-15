@@ -155,7 +155,8 @@ select throws_ok(
 select throws_ok('select 1 from public.solicitudes', '42501', null, 'anon sigue sin poder leer las solicitudes que creó');
 
 -- ---------- Webhook de Telegram sin secreto ----------
-select is(public.vincular_telegram('adivinado', 'codigo', 123), 'no_autorizado', 'vincular_telegram no hace nada sin el secreto');
+select throws_ok($$select public.vincular_telegram('adivinado', 'codigo', 123)$$,
+  '42501', null, 'anon no puede llamar vincular_telegram (solo la usa telegram_procesar)');
 select is(public.telegram_procesar('adivinado', '{"message": {"chat": {"id": 1, "type": "private"}, "text": "/hoy"}}'),
   'no_autorizado', 'telegram_procesar no hace nada sin el secreto');
 select is(public.telegram_preparar_archivo('adivinado', '{}'), '{}'::jsonb, 'telegram_preparar_archivo no hace nada sin el secreto');
