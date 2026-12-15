@@ -61,14 +61,15 @@ select is_empty(
 );
 
 -- 5. anon solo puede ejecutar las funciones security definer pensadas para visitantes sin sesión
---    (página pública, formulario con secreto y webhook de Telegram con secreto).
+--    (página pública, formulario y ficha de ingreso con secreto, webhook de Telegram con secreto).
 select is_empty(
   $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public' and p.prosecdef
        and has_function_privilege('anon', p.oid, 'execute')
        and p.proname not in ('pagina_publica', 'paginas_publicas', 'enviar_solicitud_web',
                              'telegram_procesar', 'telegram_preparar_archivo',
-                             'telegram_confirmar_foto', 'subida_telegram_valida') $$,
+                             'telegram_confirmar_foto', 'subida_telegram_valida',
+                             'ver_ingreso_web', 'completar_ingreso_web') $$,
   'anon no puede ejecutar funciones security definer fuera de la lista pública'
 );
 
@@ -77,7 +78,8 @@ select is_empty(
   $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public'
        and p.proname in ('registrar_solicitud', 'secreto_vault', 'enviar_telegram', 'telegram_api',
-                         'auditar_cambio', 'crear_perfil_nuevo_usuario', 'procesar_avisos_telegram')
+                         'auditar_cambio', 'crear_perfil_nuevo_usuario', 'procesar_avisos_telegram',
+                         'ingreso_por_token', 'fotos_rechazadas', 'fotos_respetan_autorizacion')
        and (has_function_privilege('anon', p.oid, 'execute')
             or has_function_privilege('authenticated', p.oid, 'execute')) $$,
   'Las funciones internas no las puede llamar ni anon ni authenticated'
