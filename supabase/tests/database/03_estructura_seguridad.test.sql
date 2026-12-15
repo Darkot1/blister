@@ -77,7 +77,8 @@ select is_empty(
   $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public'
        and p.proname in ('registrar_solicitud', 'secreto_vault', 'enviar_telegram', 'telegram_api',
-                         'auditar_cambio', 'crear_perfil_nuevo_usuario', 'procesar_avisos_telegram')
+                         'auditar_cambio', 'crear_perfil_nuevo_usuario', 'procesar_avisos_telegram',
+                         'alumno_usuario_solo_por_enlace')
        and (has_function_privilege('anon', p.oid, 'execute')
             or has_function_privilege('authenticated', p.oid, 'execute')) $$,
   'Las funciones internas no las puede llamar ni anon ni authenticated'

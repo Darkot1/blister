@@ -423,9 +423,59 @@ export type PrescripcionFila = {
 
 type Opcional<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
 
+/** Enlace de acceso del alumno a la app (el token no se guarda, solo su hash). */
+export type AccesoAlumnoFila = {
+  id: string;
+  organizacion_id: string;
+  alumno_id: string;
+  token_hash: string;
+  estado: "pendiente" | "usado" | "anulado";
+  creado_por: string | null;
+  creado_en: string;
+  vence_en: string;
+  usado_en: string | null;
+  usado_por: string | null;
+};
+
+/** Lo que ve el alumno en /alumno: una entrada por cada espacio donde está conectado. */
+export type EjercicioDelDia = {
+  nombre: string;
+  instrucciones: string | null;
+  video_url: string | null;
+  series: number | null;
+  repeticiones: string | null;
+  peso: number | null;
+  unidad_peso: "kg" | "lb";
+  descanso_segundos: number | null;
+  tempo: string | null;
+  rir: number | null;
+  rpe: number | null;
+  notas: string | null;
+};
+export type BloqueDelDia = {
+  nombre: string;
+  tipo: string;
+  rondas: number | null;
+  descanso_segundos: number | null;
+  notas: string | null;
+  ejercicios: EjercicioDelDia[];
+};
+export type MiPlanHoy = {
+  alumno_id: string;
+  nombres: string;
+  espacio: string;
+  plan: {
+    nombre: string;
+    descripcion: string | null;
+    dias: { id: string; nombre: string; hoy: boolean }[];
+    hoy: { nombre: string; descripcion: string | null; bloques: BloqueDelDia[] } | null;
+  } | null;
+};
+
 export type Database = {
   public: {
     Tables: {
+      accesos_alumno: Tabla<AccesoAlumnoFila, Opcional<AccesoAlumnoFila, "id" | "estado" | "creado_por" | "creado_en" | "vence_en" | "usado_en" | "usado_por">>;
       alumnos: Tabla<
         AlumnoFila,
         Opcional<AlumnoFila, "id" | "usuario_id" | "fecha_nacimiento" | "correo" | "telefono" | "foto_url" | "estado" | "fecha_inicio" | "creado_en" | "actualizado_en">
@@ -611,6 +661,9 @@ export type Database = {
         Args: { p_ejercicio_id: string; p_musculos: { id: string; rol: string }[]; p_equipos: string[] };
         Returns: undefined;
       };
+      crear_enlace_acceso_alumno: { Args: { p_alumno_id: string }; Returns: string };
+      vincular_alumno: { Args: { p_token: string }; Returns: string };
+      mi_plan_de_hoy: { Args: Record<string, never>; Returns: MiPlanHoy[] };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };

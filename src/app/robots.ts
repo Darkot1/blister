@@ -7,7 +7,7 @@ import { URL_SITIO } from "@/lib/sitio";
  */
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: { userAgent: "*", allow: "/", disallow: ["/api/", "/auth/", "/recuperar", "/actualizar-clave", "/suspendido"] },
+    rules: { userAgent: "*", allow: "/", disallow: ["/api/", "/auth/", "/recuperar", "/actualizar-clave", "/suspendido", "/alumno/"] },
     sitemap: `${URL_SITIO}/sitemap.xml`,
     host: URL_SITIO,
   };

@@ -35,6 +35,9 @@ export const obtenerContexto = cache(async (): Promise<Contexto> => {
   const membresia = data as unknown as { organizacion_id: string; organizaciones: { estado: string } | null } | null;
 
   if (!membresia) {
+    // Las cuentas de alumno no tienen espacio de trabajo: su lugar es /alumno.
+    const metadatos = sesion?.claims?.user_metadata as { rol?: unknown } | undefined;
+    if (metadatos?.rol === "alumno") redirect("/alumno");
     throw new Error("Tu cuenta no tiene un espacio de trabajo activo.");
   }
   // Suspendido: la RLS ya no deja ver el espacio (llega null) o llega con su estado.

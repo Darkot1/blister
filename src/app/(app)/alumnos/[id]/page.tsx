@@ -20,6 +20,7 @@ import { ContactoOculto } from "./contacto";
 import { FotosProgreso } from "./fotos";
 import { PlanAlumno } from "./plan";
 import { CondicionesAlumno } from "./condiciones";
+import { AccesoApp } from "./acceso-app";
 
 export const metadata: Metadata = { title: "Alumno" };
 
@@ -214,6 +215,12 @@ async function PerfilAlumno({
       <Suspense fallback={<Esqueleto className="mb-4 h-32 w-full" />}>
         <CondicionesAlumno supabase={supabase} alumnoId={alumno.id} nombre={alumno.nombres} />
       </Suspense>
+
+      {!archivado && (
+        <Suspense fallback={<Esqueleto className="mb-4 h-16 w-full" />}>
+          <AccesoApp supabase={supabase} alumnoId={alumno.id} nombre={alumno.nombres} conectado={Boolean(alumno.usuario_id)} />
+        </Suspense>
+      )}
 
       <Suspense fallback={<Esqueleto className="mb-4 h-48 w-full" />}>
         <PlanAlumno supabase={supabase} alumnoId={alumno.id} nombre={alumno.nombres} archivado={archivado} />

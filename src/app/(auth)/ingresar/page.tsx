@@ -18,6 +18,10 @@ export default function PaginaIngresar({ searchParams }: PageProps<"/ingresar">)
         ¿Aún no tienes cuenta?{" "}
         <Link href="/registro" className="font-medium text-tinta underline underline-offset-2 hover:no-underline">Crea una</Link>
       </p>
+      <p className="mt-2 text-center text-sm text-tenue">
+        ¿Entrenas con alguien en Blister?{" "}
+        <Link href="/alumno/ingresar" className="font-medium text-tinta underline underline-offset-2 hover:no-underline">Ver mi plan</Link>
+      </p>
     </>
   );
 }
