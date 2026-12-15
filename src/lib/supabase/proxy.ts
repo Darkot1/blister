@@ -6,7 +6,7 @@ import { NextResponse, type NextRequest } from "next/server";
 // "/api/telegram": webhook del bot (lo llama Telegram, con su propio secreto).
 // "/alumno/acceso": enlace que el entrenador manda al alumno; "/alumno/ingresar": su ingreso por correo.
 const RUTAS_PUBLICAS = [
-  "/ingresar", "/registro", "/recuperar", "/auth", "/e", "/api/telegram",
+  "/ingresar", "/registro", "/recuperar", "/auth", "/e", "/ingreso", "/api/telegram",
   "/alumno/acceso", "/alumno/ingresar",
   "/privacidad", "/terminos", "/cookies",
   "/robots.txt", "/sitemap.xml", "/opengraph-image",

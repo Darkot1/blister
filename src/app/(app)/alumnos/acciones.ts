@@ -302,3 +302,20 @@ export async function desconectarCuentaAlumno(alumnoId: string): Promise<{ error
   if (error) return { error: ERROR_GENERICO };
   refresh();
 }
+
+// ---------- Ficha de ingreso ----------
+
+/**
+ * Genera el enlace de la ficha de ingreso (cuestionario de salud y autorizaciones) para mandárselo al
+ * alumno. Anula el anterior si seguía pendiente. El token solo existe en esta respuesta.
+ */
+export async function crearEnlaceIngreso(alumnoId: string): Promise<{ enlace?: string; error?: string }> {
+  if (!esId(alumnoId)) return { error: "Alumno no válido." };
+  const { supabase } = await obtenerContexto();
+  const { data, error } = await supabase.rpc("crear_enlace_ingreso", { p_alumno_id: alumnoId });
+  if (error || !data) {
+    return { error: error?.code === "P0002" ? error.message : "No se pudo generar el enlace. Inténtalo de nuevo." };
+  }
+  refresh();
+  return { enlace: `${URL_SITIO}/ingreso/${data}` };
+}
