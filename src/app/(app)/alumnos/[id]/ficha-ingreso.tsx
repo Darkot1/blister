@@ -14,16 +14,19 @@ const ETIQUETA_ACEPTACION: Record<TipoAceptacion, string> = {
 
 /**
  * Ficha de ingreso: si el alumno ya llenó el cuestionario de salud y dio las autorizaciones, con qué
- * respuestas; si no, el enlace para mandárselo.
+ * respuestas; si no, el enlace para mandárselo. Recién agregado desde una solicitud, el enlace sale de una vez.
  */
 export async function FichaIngreso({
   supabase,
   alumnoId,
   nombre,
+  recienAgregado = false,
 }: {
   supabase: Contexto["supabase"];
   alumnoId: string;
   nombre: string;
+  /** Viene de aceptar una solicitud: se genera el enlace sin esperar el clic. */
+  recienAgregado?: boolean;
 }) {
   const [{ data: ingreso }, { data: cuestionario }, { data: aceptaciones }] = await Promise.all([
     supabase
@@ -117,11 +120,13 @@ export async function FichaIngreso({
           <div className="space-y-3 px-5 py-4">
             <p className="flex items-start gap-2.5 text-sm text-grafito">
               <ClipboardList aria-hidden className="mt-0.5 size-4 shrink-0 text-tenue" />
-              {pendienteVigente
+              {recienAgregado && !pendienteVigente
+                ? `Listo, ${nombre} ya es tu alumno. Antes de empezar, mándale su ficha de ingreso: un cuestionario corto de salud y las autorizaciones para tratar sus datos.`
+                : pendienteVigente
                 ? `Le mandaste el enlace el ${fechaCorta(ingreso?.creado_en)}; aún no lo llena. Vence el ${fechaCorta(ingreso?.vence_en)}.`
                 : `${nombre} aún no llena su ficha de ingreso: un cuestionario corto de salud y las autorizaciones para tratar sus datos.`}
             </p>
-            <EnlaceIngreso alumnoId={alumnoId} nombre={nombre} hayPendiente={pendienteVigente} />
+            <EnlaceIngreso alumnoId={alumnoId} nombre={nombre} hayPendiente={pendienteVigente} generarAlAbrir={recienAgregado} />
           </div>
         )}
       </section>

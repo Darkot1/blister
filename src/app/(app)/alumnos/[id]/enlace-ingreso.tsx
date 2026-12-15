@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Check, Copy, Link2, MessageCircle } from "lucide-react";
 import { clasesBoton } from "@/components/ui/boton";
 import { crearEnlaceIngreso } from "../acciones";
@@ -8,8 +8,19 @@ import { crearEnlaceIngreso } from "../acciones";
 /**
  * Genera el enlace de la ficha de ingreso y lo deja listo para copiar o mandar por WhatsApp.
  * El enlace solo se ve aquí, una vez: si se pierde, se genera otro (y el anterior deja de servir).
+ * Con `generarAlAbrir` (alumno recién agregado) se genera solo, si no hay otro vigente: así recargar no invalida el que ya se mandó.
  */
-export function EnlaceIngreso({ alumnoId, nombre, hayPendiente }: { alumnoId: string; nombre: string; hayPendiente: boolean }) {
+export function EnlaceIngreso({
+  alumnoId,
+  nombre,
+  hayPendiente,
+  generarAlAbrir = false,
+}: {
+  alumnoId: string;
+  nombre: string;
+  hayPendiente: boolean;
+  generarAlAbrir?: boolean;
+}) {
   const [enlace, setEnlace] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
@@ -24,6 +35,17 @@ export function EnlaceIngreso({ alumnoId, nombre, hayPendiente }: { alumnoId: st
       else setError(r.error ?? "No se pudo generar el enlace.");
     });
 
+  const raiz = useRef<HTMLDivElement>(null);
+  const yaGenerado = useRef(false);
+  useEffect(() => {
+    if (!generarAlAbrir || hayPendiente || yaGenerado.current) return;
+    yaGenerado.current = true;
+    raiz.current?.scrollIntoView({ block: "center" });
+    generar();
+    // Solo al abrir: después manda el botón.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const copiar = async () => {
     if (!enlace) return;
     try {
@@ -37,7 +59,7 @@ export function EnlaceIngreso({ alumnoId, nombre, hayPendiente }: { alumnoId: st
   if (enlace) {
     const mensaje = `Hola ${nombre}, antes de empezar llena tu ficha de ingreso aquí: ${enlace}`;
     return (
-      <div className="space-y-2">
+      <div ref={raiz} className="space-y-2">
         <p className="text-sm text-grafito">Mándale este enlace. Sirve una vez y vence en 7 días.</p>
         <input
           readOnly
@@ -66,7 +88,7 @@ export function EnlaceIngreso({ alumnoId, nombre, hayPendiente }: { alumnoId: st
   }
 
   return (
-    <div className="space-y-2">
+    <div ref={raiz} className="space-y-2">
       <button type="button" disabled={pendiente} onClick={generar} className={clasesBoton(hayPendiente ? "secundario" : "primario", "h-9 text-sm")}>
         <Link2 aria-hidden className="size-4" />
         {pendiente ? "Generando…" : hayPendiente ? "Generar un enlace nuevo" : "Generar enlace"}

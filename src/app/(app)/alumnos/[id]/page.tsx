@@ -215,7 +215,7 @@ async function PerfilAlumno({
       {/* La ficha de ingreso (cuestionario de salud y autorizaciones) va primero: sin ella no se sabe si puede entrenar. */}
       {!archivado && (
         <Suspense fallback={<Esqueleto className="mb-4 h-28 w-full" />}>
-          <FichaIngreso supabase={supabase} alumnoId={alumno.id} nombre={alumno.nombres} />
+          <FichaIngreso supabase={supabase} alumnoId={alumno.id} nombre={alumno.nombres} recienAgregado={parametros.nuevo === "1"} />
         </Suspense>
       )}
 
