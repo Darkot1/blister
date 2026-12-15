@@ -4,12 +4,14 @@ import { NextResponse, type NextRequest } from "next/server";
 // "/e": página pública de cada espacio (/e/<slug>), para quien aún no es alumno.
 // Textos legales y archivos para buscadores: los ve cualquiera, con o sin sesión.
 // "/api/telegram": webhook del bot (lo llama Telegram, con su propio secreto).
+// "/alumno/acceso": enlace que el entrenador manda al alumno; "/alumno/ingresar": su ingreso por correo.
 const RUTAS_PUBLICAS = [
   "/ingresar", "/registro", "/recuperar", "/auth", "/e", "/ingreso", "/api/telegram",
+  "/alumno/acceso", "/alumno/ingresar",
   "/privacidad", "/terminos", "/cookies",
   "/robots.txt", "/sitemap.xml", "/opengraph-image",
 ];
-const RUTAS_SOLO_INVITADOS = ["/ingresar", "/registro", "/recuperar"];
+const RUTAS_SOLO_INVITADOS = ["/ingresar", "/registro", "/recuperar", "/alumno/ingresar"];
 
 const empiezaCon = (ruta: string, prefijos: string[]) =>
   prefijos.some((p) => ruta === p || ruta.startsWith(`${p}/`));
@@ -44,14 +46,17 @@ export async function actualizarSesion(request: NextRequest) {
   // "/" es la portada pública para quien no ha iniciado sesión (con sesión, va al panel; ver abajo).
   if (!hayUsuario && ruta !== "/" && !empiezaCon(ruta, RUTAS_PUBLICAS)) {
     const url = request.nextUrl.clone();
-    url.pathname = "/ingresar";
+    url.pathname = empiezaCon(ruta, ["/alumno"]) ? "/alumno/ingresar" : "/ingresar";
     url.search = `?siguiente=${encodeURIComponent(ruta)}`;
     return redirigirConCookies(url, respuesta);
   }
 
   if (hayUsuario && (ruta === "/" || empiezaCon(ruta, RUTAS_SOLO_INVITADOS))) {
     const url = request.nextUrl.clone();
-    url.pathname = "/inicio";
+    // Una cuenta creada desde el enlace de un alumno va a su vista, no al panel del entrenador.
+    // El metadato solo decide a dónde se redirige: lo que ve cada uno lo decide la base de datos.
+    const metadatos = data?.claims?.user_metadata as { rol?: unknown } | undefined;
+    url.pathname = metadatos?.rol === "alumno" ? "/alumno" : "/inicio";
     url.search = "";
     return redirigirConCookies(url, respuesta);
   }

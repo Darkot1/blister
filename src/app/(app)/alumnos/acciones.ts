@@ -282,6 +282,27 @@ export async function borrarCondicion(alumnoId: string, condicionId: string): Pr
   return {};
 }
 
+/** Genera el enlace para que el alumno vea su plan en la app. El token solo se ve esta vez. */
+export async function crearEnlaceAccesoAlumno(alumnoId: string): Promise<{ enlace?: string; error?: string }> {
+  if (!esId(alumnoId)) return { error: "Alumno no válido." };
+  const { supabase } = await obtenerContexto();
+  const { data, error } = await supabase.rpc("crear_enlace_acceso_alumno", { p_alumno_id: alumnoId });
+  if (error || !data) {
+    return { error: error?.code === "P0002" ? error.message : "No se pudo generar el enlace. Inténtalo de nuevo." };
+  }
+  refresh();
+  return { enlace: `${URL_SITIO}/alumno/acceso/${data}` };
+}
+
+/** Desconecta la cuenta del alumno: deja de ver su plan. Para volver, necesita un enlace nuevo. */
+export async function desconectarCuentaAlumno(alumnoId: string): Promise<{ error?: string } | void> {
+  if (!esId(alumnoId)) return { error: "Alumno no válido." };
+  const { supabase } = await obtenerContexto();
+  const { error } = await supabase.from("alumnos").update({ usuario_id: null }).eq("id", alumnoId);
+  if (error) return { error: ERROR_GENERICO };
+  refresh();
+}
+
 // ---------- Ficha de ingreso ----------
 
 /**
