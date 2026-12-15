@@ -297,3 +297,109 @@ $$;
 
 revoke execute on function public.completar_ingreso_web(text, text, text, text, jsonb, text, text, boolean, boolean, boolean, date, text, text) from public;
 grant execute on function public.completar_ingreso_web(text, text, text, text, jsonb, text, text, boolean, boolean, boolean, date, text, text) to anon, authenticated;
+
+-- ============================================================
+-- Fotos de progreso: si el alumno dijo que no, no se guardan
+-- ============================================================
+
+/** La aceptación más reciente de fotos del alumno es un «no». Sin ficha de ingreso, no hay rechazo. */
+create or replace function public.fotos_rechazadas(p_alumno_id uuid)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select coalesce((
+    select not a.aceptado from public.aceptaciones_alumno a
+     where a.alumno_id = p_alumno_id and a.tipo = 'fotos_progreso'
+     order by a.creado_en desc limit 1
+  ), false);
+$$;
+revoke execute on function public.fotos_rechazadas(uuid) from public, anon, authenticated;
+
+/** Freno en la tabla: cubre el bot de Telegram y cualquier inserción directa desde la API. */
+create or replace function public.fotos_respetan_autorizacion()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if public.fotos_rechazadas(new.alumno_id) then
+    raise exception 'Este alumno no autorizó guardar fotos de progreso.' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function public.fotos_respetan_autorizacion() from public, anon, authenticated;
+
+create trigger fotos_respetan_autorizacion before insert on public.fotos_progreso
+  for each row execute function public.fotos_respetan_autorizacion();
+
+-- El bot no prepara la subida si el alumno no autorizó fotos (y le explica por qué al entrenador).
+-- Igual que en 20261030200000, con una sola comprobación nueva antes de reservar la ruta.
+create or replace function public.telegram_preparar_archivo(p_secreto text, p_update jsonb)
+returns jsonb language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_mensaje jsonb := p_update -> 'message';
+  v_chat    bigint := (v_mensaje -> 'chat' ->> 'id')::bigint;
+  v_con     public.conexiones_telegram;
+  v_org     uuid;
+  v_alumno  public.alumnos;
+  v_eleccion record;
+  v_texto   text := trim(coalesce(v_mensaje ->> 'caption', ''));
+  v_ruta    text;
+begin
+  if public.secreto_vault('telegram_webhook_secreto') is null or p_secreto is distinct from public.secreto_vault('telegram_webhook_secreto') then
+    return '{}'::jsonb;
+  end if;
+  if v_chat is null or (v_mensaje -> 'chat' ->> 'type') is distinct from 'private' then return '{}'::jsonb; end if;
+
+  select * into v_con from public.conexiones_telegram t where t.chat_id = v_chat;
+  if v_con.usuario_id is null then
+    perform public.enviar_telegram(v_chat, '🔌 <b>Este chat no está conectado</b>' || chr(10) || chr(10) || 'Conéctalo desde <b>Ajustes → Avisos en Telegram</b> en Blister.');
+    return '{}'::jsonb;
+  end if;
+  select m.organizacion_id into v_org
+  from public.miembros_organizacion m join public.organizaciones o on o.id = m.organizacion_id and o.estado = 'activo'
+  where m.usuario_id = v_con.usuario_id and m.estado = 'activo' and m.rol in ('propietario', 'admin', 'entrenador')
+  order by m.creado_en limit 1;
+  if v_org is null then return '{}'::jsonb; end if;
+
+  if v_mensaje ? 'voice' or v_mensaje ? 'audio' then
+    return jsonb_build_object('accion', 'voz', 'token', public.secreto_vault('telegram_bot_token'),
+      'archivo', coalesce(v_mensaje #>> '{voice,file_id}', v_mensaje #>> '{audio,file_id}'));
+  end if;
+
+  if v_mensaje ? 'photo' then
+    -- ¿De quién? Del nombre en el texto de la foto o de «📸 Foto» en una ficha.
+    if v_texto <> '' then
+      select * into v_eleccion from public.elegir_alumno_telegram(v_org, split_part(split_part(v_texto, ':', 1), chr(10), 1));
+      v_alumno := v_eleccion.alumno;
+      if v_alumno.id is null then
+        select * into v_alumno from public.alumnos_mencionados_tg(v_org, v_texto) limit 1;
+      end if;
+    end if;
+    if v_alumno.id is null and v_con.esperando ->> 'tipo' = 'foto' and v_con.esperando_hasta > now() then
+      select * into v_alumno from public.alumnos a where a.id = (v_con.esperando ->> 'alumno')::uuid and a.organizacion_id = v_org;
+    end if;
+    if v_alumno.id is null then
+      perform public.enviar_telegram(v_chat, '📸 <b>¿De quién es la foto?</b>' || chr(10) || chr(10)
+        || 'Mándala otra vez con el <b>nombre del alumno</b> en el texto de la foto, o toca <b>📸 Foto</b> en su ficha.');
+      return '{}'::jsonb;
+    end if;
+
+    -- Si en su ficha de ingreso dijo que no a las fotos de progreso, no se guarda ninguna.
+    if public.fotos_rechazadas(v_alumno.id) then
+      perform public.enviar_telegram(v_chat, '📸 <b>No guardé la foto</b>' || chr(10) || chr(10)
+        || public.html_telegram(v_alumno.nombres || ' ' || v_alumno.apellidos)
+        || ' no autorizó guardar fotos de progreso en su ficha de ingreso.');
+      return '{}'::jsonb;
+    end if;
+
+    v_ruta := v_org || '/' || v_alumno.id || '/telegram-' || gen_random_uuid() || '.jpg';
+    insert into public.subidas_telegram (ruta, usuario_id, alumno_id, chat_id, nota)
+    values (v_ruta, v_con.usuario_id, v_alumno.id, v_chat, nullif(left(v_texto, 500), ''));
+    return jsonb_build_object('accion', 'foto', 'token', public.secreto_vault('telegram_bot_token'),
+      'archivo', (v_mensaje -> 'photo' -> -1) ->> 'file_id', 'ruta', v_ruta);
+  end if;
+  return '{}'::jsonb;
+end;
+$$;

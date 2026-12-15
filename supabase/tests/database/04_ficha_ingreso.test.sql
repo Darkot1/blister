@@ -7,7 +7,7 @@
 -- ============================================================
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(26);
+select plan(29);
 
 create schema pruebas;
 grant usage on schema pruebas to anon, authenticated;
@@ -131,6 +131,20 @@ select is(
   'Quedan las tres constancias del menor, dadas por el acudiente');
 select throws_ok($$update public.aceptaciones_alumno set aceptado = false$$, '42501', null, 'La constancia no se edita');
 select throws_ok($$delete from public.cuestionarios_salud$$, '42501', null, 'El cuestionario no se borra');
+
+-- Fotos de progreso: el adulto dijo que no, el acudiente del menor dijo que sí.
+select throws_ok(
+  $$insert into public.fotos_progreso (alumno_id, ruta_storage, categoria) values ('aaaaaaaa-0000-4000-8000-000000000001', 'x/a.jpg', 'frente')$$,
+  '42501', null, 'No se guarda una foto de un alumno que no autorizó fotos');
+select lives_ok(
+  $$insert into public.fotos_progreso (alumno_id, ruta_storage, categoria) values ('aaaaaaaa-0000-4000-8000-000000000002', 'x/b.jpg', 'frente')$$,
+  'Sí se guarda la foto de un alumno que autorizó fotos');
+
+-- Sin ficha de ingreso no hay rechazo: los alumnos de antes siguen como estaban.
+reset role;
+insert into public.alumnos (id, organizacion_id, nombres, apellidos)
+select 'aaaaaaaa-0000-4000-8000-000000000003', organizacion_id, 'Antiguo', 'Prueba' from public.alumnos where id = 'aaaaaaaa-0000-4000-8000-000000000001';
+select ok(not public.fotos_rechazadas('aaaaaaaa-0000-4000-8000-000000000003'), 'Sin ficha de ingreso las fotos no quedan bloqueadas');
 
 select * from finish();
 rollback;
