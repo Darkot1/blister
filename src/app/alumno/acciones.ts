@@ -66,8 +66,9 @@ export async function conectarAlumno(token: string): Promise<{ error?: string } 
   const supabase = await crearClienteServidor();
   const { error } = await supabase.rpc("vincular_alumno", { p_token: token });
   if (error) {
-    // Los mensajes de P0002 y 23505 ya están escritos para el alumno.
-    return { error: error.code === "P0002" || error.code === "23505" ? error.message : "No se pudo conectar tu cuenta. Inténtalo de nuevo." };
+    // Los mensajes de P0001, P0002 y 23505 ya están escritos para quien abrió el enlace.
+    const legible = error.code === "P0001" || error.code === "P0002" || error.code === "23505";
+    return { error: legible ? error.message : "No se pudo conectar tu cuenta. Inténtalo de nuevo." };
   }
   redirect("/alumno");
 }
