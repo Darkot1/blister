@@ -166,6 +166,7 @@ async function PerfilAlumno({
           <CambiarFoto
             de={`la foto de ${alumno.nombres}`}
             hayFoto={Boolean(alumno.foto_url)}
+            camara="environment"
             pedirEnlace={enlaceSubidaFotoAlumno.bind(null, alumno.id)}
             guardar={guardarFotoAlumno.bind(null, alumno.id)}
             quitar={quitarFotoAlumno.bind(null, alumno.id)}

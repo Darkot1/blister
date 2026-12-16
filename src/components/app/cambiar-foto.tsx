@@ -14,7 +14,8 @@ const TIPOS = ["image/jpeg", "image/png", "image/webp"];
 type Resultado = { error?: string };
 
 /**
- * Botón de cámara sobre una foto de perfil: abre un diálogo para elegir otra foto (se encuadra cuadrada,
+ * Botón de cámara sobre una foto de perfil: abre un diálogo para elegir otra foto o, en el celular,
+ * tomarla con la cámara (se encuadra cuadrada,
  * se sube directo a Storage con un enlace firmado y luego se guarda) o para quitar la actual.
  * Las acciones de servidor deciden la ruta y vuelven a comprobar que es de quien la sube.
  */
@@ -22,6 +23,7 @@ export function CambiarFoto({
   children,
   de,
   hayFoto,
+  camara = "user",
   pedirEnlace,
   guardar,
   quitar,
@@ -31,12 +33,15 @@ export function CambiarFoto({
   /** «tu foto», «la foto de Caro»: para los textos y el lector de pantalla. */
   de: string;
   hayFoto: boolean;
+  /** Qué cámara abre «Tomar foto» en el celular: la frontal para uno mismo, la trasera para fotografiar a otro. */
+  camara?: "user" | "environment";
   pedirEnlace: () => Promise<{ ruta: string; url: string } | { error: string }>;
   guardar: (ruta: string) => Promise<Resultado>;
   quitar: () => Promise<Resultado>;
 }) {
   const router = useRouter();
   const entrada = useRef<HTMLInputElement>(null);
+  const entradaCamara = useRef<HTMLInputElement>(null);
   const [abierto, setAbierto] = useState(false);
   const [porAjustar, setPorAjustar] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -45,6 +50,7 @@ export function CambiarFoto({
 
   const elegir = (archivo: File | undefined) => {
     if (entrada.current) entrada.current.value = "";
+    if (entradaCamara.current) entradaCamara.current.value = "";
     if (!archivo) return;
     if (!TIPOS.includes(archivo.type)) return setError("Elige una foto en JPG, PNG o WebP.");
     if (archivo.size > MAXIMO_ORIGINAL) return setError("Esa foto pesa demasiado. Prueba con una de menos de 15 MB.");
@@ -92,7 +98,11 @@ export function CambiarFoto({
       </div>
 
       <Dialogo abierto={abierto} alCerrar={() => setAbierto(false)} titulo={hayFoto ? `Cambiar ${de}` : `Poner ${de}`}>
-        <p className="text-sm text-tenue">Elige una foto en JPG, PNG o WebP. Antes de guardarla podrás encuadrarla.</p>
+        <p className="text-sm text-tenue">
+          <span className="pointer-coarse:hidden">Elige una foto</span>
+          <span className="hidden pointer-coarse:inline">Toma una foto o elige una</span> en JPG, PNG o WebP. Antes de
+          guardarla podrás encuadrarla.
+        </p>
         {error && (
           <p role="alert" className="mt-3 text-sm text-peligro">
             {error}
@@ -102,6 +112,17 @@ export function CambiarFoto({
           ref={entrada}
           type="file"
           accept={TIPOS.join(",")}
+          className="sr-only"
+          tabIndex={-1}
+          aria-hidden
+          onChange={(e) => elegir(e.target.files?.[0])}
+        />
+        {/* En el celular, capture abre la cámara directamente; la foto que toma llega en JPG. */}
+        <input
+          ref={entradaCamara}
+          type="file"
+          accept="image/*"
+          capture={camara}
           className="sr-only"
           tabIndex={-1}
           aria-hidden
@@ -129,6 +150,11 @@ export function CambiarFoto({
           <Boton type="button" variante="secundario" onClick={() => setAbierto(false)}>
             Cancelar
           </Boton>
+          <div className="hidden pointer-coarse:flex">
+            <Boton type="button" variante="secundario" className="w-full" onClick={() => entradaCamara.current?.click()}>
+              <Camera aria-hidden className="size-4" /> Tomar foto
+            </Boton>
+          </div>
           <Boton type="button" onClick={() => entrada.current?.click()}>
             <ImageUp aria-hidden className="size-4" /> Elegir foto
           </Boton>
