@@ -1,10 +1,12 @@
 import { LogOut } from "lucide-react";
+import { CambiarFoto } from "@/components/app/cambiar-foto";
 import { FotoPerfil } from "@/components/app/foto-perfil";
 import { clasesBoton } from "@/components/ui/boton";
 import { CabeceraTarjeta, Tarjeta } from "@/components/ui/tarjeta";
 import { salir } from "@/app/(auth)/acciones";
+import { enlaceSubidaFotoPerfil, guardarFotoPerfil, quitarFotoPerfil } from "./acciones";
 
-/** La cuenta del entrenador en Ajustes: foto, nombre, datos de acceso y cerrar sesión. */
+/** La cuenta del entrenador en Ajustes: foto (se puede cambiar), nombre, datos de acceso y cerrar sesión. */
 export function TarjetaPerfil({
   nombre,
   correo,
@@ -21,11 +23,19 @@ export function TarjetaPerfil({
       <section aria-labelledby="titulo-perfil">
         <CabeceraTarjeta id="titulo-perfil" titulo="Mi perfil" />
         <div className="flex items-center gap-4 p-5">
-          <FotoPerfil url={perfil?.avatar_url} nombres={perfil?.nombres ?? ""} apellidos={perfil?.apellidos ?? ""} tamano="xl" />
+          <CambiarFoto
+            de="tu foto"
+            hayFoto={Boolean(perfil?.avatar_url)}
+            pedirEnlace={enlaceSubidaFotoPerfil}
+            guardar={guardarFotoPerfil}
+            quitar={quitarFotoPerfil}
+          >
+            <FotoPerfil url={perfil?.avatar_url} nombres={perfil?.nombres ?? ""} apellidos={perfil?.apellidos ?? ""} tamano="xl" />
+          </CambiarFoto>
           <div className="min-w-0">
             <p className="titulo-display truncate text-[1.75rem] leading-none sm:text-[2rem]">{nombre || "Sin nombre"}</p>
             <p className="mt-1.5 truncate text-sm text-tenue">{correo}</p>
-            {!perfil?.avatar_url && <p className="mt-1.5 text-xs text-tenue">Si ingresas con Google, tu foto aparecerá aquí.</p>}
+            {!perfil?.avatar_url && <p className="mt-1.5 text-xs text-tenue">Toca la cámara para poner tu foto.</p>}
           </div>
         </div>
         {/* Ficha de planilla: rótulo mono a la izquierda, dato a la derecha, una regla por renglón. */}

@@ -365,3 +365,60 @@ export async function crearEnlaceIngreso(alumnoId: string): Promise<{ enlace?: s
   refresh();
   return { enlace: `${URL_SITIO}/ingreso/${data}` };
 }
+
+/** La foto de perfil del alumno vive junto a sus fotos de progreso: al eliminarlo se borra con la carpeta. */
+const NOMBRE_FOTO_ALUMNO = /^perfil-[0-9a-f-]{36}\.webp$/;
+
+async function carpetaAlumno(supabase: Supabase, alumnoId: string): Promise<string | null> {
+  if (!esId(alumnoId)) return null;
+  const { data } = await supabase.from("alumnos").select("organizacion_id").eq("id", alumnoId).maybeSingle();
+  return data ? `${data.organizacion_id}/${alumnoId}` : null;
+}
+
+/** Borra las fotos de perfil viejas del alumno (las que se cambiaron o quitaron); las de progreso no se tocan. */
+async function limpiarFotosAlumno(supabase: Supabase, carpeta: string, conservar: string | null) {
+  const { data } = await supabase.storage.from(BUCKET_FOTOS).list(carpeta, { limit: 100, search: "perfil-" });
+  const sobrantes = (data ?? [])
+    .filter((a) => NOMBRE_FOTO_ALUMNO.test(a.name))
+    .map((a) => `${carpeta}/${a.name}`)
+    .filter((ruta) => ruta !== conservar);
+  if (sobrantes.length) await supabase.storage.from(BUCKET_FOTOS).remove(sobrantes);
+}
+
+/** Enlace firmado para subir la foto de perfil del alumno directo a Storage. La ruta la decide el servidor. */
+export async function enlaceSubidaFotoAlumno(alumnoId: string): Promise<{ ruta: string; url: string } | { error: string }> {
+  const { supabase } = await obtenerContexto();
+  const carpeta = await carpetaAlumno(supabase, alumnoId);
+  if (!carpeta) return { error: "Alumno no válido." };
+  const ruta = `${carpeta}/perfil-${crypto.randomUUID()}.webp`;
+  const { data, error } = await supabase.storage.from(BUCKET_FOTOS).createSignedUploadUrl(ruta);
+  if (error || !data) return { error: "No se pudo preparar la subida de la foto. Inténtalo de nuevo." };
+  return { ruta, url: data.signedUrl };
+}
+
+/** Deja la foto ya subida como foto de perfil del alumno (`alumnos.foto_url` guarda la ruta privada). */
+export async function guardarFotoAlumno(alumnoId: string, ruta: string): Promise<{ error?: string }> {
+  const { supabase } = await obtenerContexto();
+  const carpeta = await carpetaAlumno(supabase, alumnoId);
+  const nombre = ruta.slice((carpeta?.length ?? 0) + 1);
+  if (!carpeta || !ruta.startsWith(`${carpeta}/`) || !NOMBRE_FOTO_ALUMNO.test(nombre)) return { error: "La foto no es de este alumno." };
+  const { data: subida } = await supabase.storage.from(BUCKET_FOTOS).list(carpeta, { limit: 1, search: nombre });
+  if (!subida?.some((a) => a.name === nombre)) return { error: "La foto no terminó de subir. Inténtalo de nuevo." };
+
+  const { data, error } = await supabase.from("alumnos").update({ foto_url: ruta }).eq("id", alumnoId).select("id");
+  if (error || !data?.length) return { error: "No se pudo guardar la foto. Inténtalo de nuevo." };
+  await limpiarFotosAlumno(supabase, carpeta, ruta);
+  refresh();
+  return {};
+}
+
+export async function quitarFotoAlumno(alumnoId: string): Promise<{ error?: string }> {
+  const { supabase } = await obtenerContexto();
+  const carpeta = await carpetaAlumno(supabase, alumnoId);
+  if (!carpeta) return { error: "Alumno no válido." };
+  const { data, error } = await supabase.from("alumnos").update({ foto_url: null }).eq("id", alumnoId).select("id");
+  if (error || !data?.length) return { error: "No se pudo quitar la foto. Inténtalo de nuevo." };
+  await limpiarFotosAlumno(supabase, carpeta, null);
+  refresh();
+  return {};
+}

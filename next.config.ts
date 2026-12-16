@@ -12,6 +12,7 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       { protocol: "https", hostname: "**.googleusercontent.com" },
       { protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/paginas-publicas/**" },
+      { protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/avatares/**" },
     ],
   },
   turbopack: {
