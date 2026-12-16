@@ -35,6 +35,7 @@ import { FichaIngreso } from "./ficha-ingreso";
 import { EliminarAlumno } from "./eliminar-alumno";
 import { LoQueCuenta } from "./lo-que-cuenta";
 import { CuotasAlumno } from "./cuotas";
+import { SiguienteCarga } from "./siguiente-carga";
 
 export const metadata: Metadata = { title: "Alumno" };
 
