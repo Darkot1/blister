@@ -7,6 +7,8 @@ import { Encabezado } from "@/components/app/encabezado";
 import { LineaTendencia } from "@/components/datos/linea-tendencia";
 import { EnlaceBoton } from "@/components/ui/boton";
 import { Avatar } from "@/components/ui/avatar";
+import { CambiarFoto } from "@/components/app/cambiar-foto";
+import { firmarFotosPerfil } from "@/lib/alumno/fotos-perfil";
 import { POR_PAGINA, Paginacion, conParametros, consultarPagina, paginaPedida } from "@/components/ui/paginacion";
 import { InsigniaEstado } from "@/components/ui/insignia-estado";
 import { CabeceraTarjeta, Lista, Tarjeta, Vacio } from "@/components/ui/tarjeta";
@@ -14,7 +16,15 @@ import { Esqueleto, EsqueletoLista } from "@/components/ui/esqueleto";
 import { obtenerContexto } from "@/lib/sesion";
 import { ETIQUETA_TIPO_OBJETIVO, edad, fechaCorta, fechaHora, numero } from "@/lib/formato";
 import type { MedicionFila } from "@/lib/supabase/tipos-bd";
-import { agregarNota, cambiarEstadoAlumno, eliminarAlumno, registrarMedicion } from "../acciones";
+import {
+  agregarNota,
+  cambiarEstadoAlumno,
+  eliminarAlumno,
+  enlaceSubidaFotoAlumno,
+  guardarFotoAlumno,
+  quitarFotoAlumno,
+  registrarMedicion,
+} from "../acciones";
 import { BotonCambioEstado, FormularioMedicion, FormularioNota } from "./componentes";
 import { ContactoOculto } from "./contacto";
 import { FotosProgreso } from "./fotos";
@@ -145,12 +155,23 @@ async function PerfilAlumno({
   const columnas = COLUMNAS.filter((c) => historial.some((m) => m[c.clave] !== null));
   const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date());
   const archivado = alumno.estado === "archivado";
+  const foto = alumno.foto_url ? (await firmarFotosPerfil(supabase, [alumno.foto_url])).get(alumno.foto_url) : null;
 
   return (
     <>
       <Encabezado
         volver={{ href: "/alumnos", texto: "Alumnos" }}
-        figura={<Avatar id={alumno.id} nombres={alumno.nombres} apellidos={alumno.apellidos} tamano="xl" />}
+        figura={
+          <CambiarFoto
+            de={`la foto de ${alumno.nombres}`}
+            hayFoto={Boolean(alumno.foto_url)}
+            pedirEnlace={enlaceSubidaFotoAlumno.bind(null, alumno.id)}
+            guardar={guardarFotoAlumno.bind(null, alumno.id)}
+            quitar={quitarFotoAlumno.bind(null, alumno.id)}
+          >
+            <Avatar id={alumno.id} nombres={alumno.nombres} apellidos={alumno.apellidos} tamano="xl" foto={foto} />
+          </CambiarFoto>
+        }
         titulo={`${alumno.nombres} ${alumno.apellidos}`}
         descripcion={
           <span className="flex flex-wrap items-center gap-2 text-sm">
