@@ -10,18 +10,26 @@ const TAMANOS = {
   xl: "size-16 text-[1.75rem] rounded-[var(--radius-tarjeta)]",
 };
 
-/** Avatar con iniciales; el fondo sale del id, así cada alumno conserva siempre el suyo. */
+/** Avatar del alumno: su foto si tiene, o sus iniciales; el fondo sale del id, así cada alumno conserva siempre el suyo. */
 export function Avatar({
   id,
   nombres,
   apellidos,
   tamano = "md",
+  foto,
 }: {
   id: string;
   nombres: string;
   apellidos: string;
   tamano?: keyof typeof TAMANOS;
+  /** URL (firmada) de su foto de perfil; sin ella, las iniciales. */
+  foto?: string | null;
 }) {
+  if (foto) {
+    // URL firmada y temporal del bucket privado: next/image no la puede optimizar ni cachear.
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={foto} alt="" className={`shrink-0 object-cover ${TAMANOS[tamano]}`} />;
+  }
   let suma = 0;
   for (const c of id) suma = (suma * 31 + c.charCodeAt(0)) >>> 0;
   return (

@@ -35,6 +35,34 @@ export type CondicionFila = {
 };
 
 /** Fila de la RPC admin_usuarios (superadministrador). */
+/** Cuota de un alumno: monto, vencimiento y, si ya se pagó, cuándo y cómo. */
+export type CuotaFila = {
+  id: string;
+  organizacion_id: string;
+  alumno_id: string;
+  concepto: string;
+  monto: number;
+  moneda: string;
+  vence_el: string;
+  pagada_en: string | null;
+  metodo: "efectivo" | "transferencia" | "tarjeta" | "otro" | null;
+  notas: string | null;
+  creado_por: string | null;
+  creado_en: string;
+  actualizado_en: string;
+};
+
+/** Cuota pendiente que ve el alumno en su app (mis_cuotas). */
+export type MiCuota = {
+  id: string;
+  espacio: string;
+  concepto: string;
+  monto: number;
+  moneda: string;
+  vence_el: string;
+  vencida: boolean;
+};
+
 export type UsuarioAdmin = {
   id: string;
   nombres: string;
@@ -579,7 +607,7 @@ export type MiEntreno = {
     video_url: string | null;
     instrucciones: string | null;
     prescripcion: Pick<EjercicioDelDia, "series" | "repeticiones" | "peso" | "unidad_peso" | "descanso_segundos" | "tempo" | "rir" | "rpe" | "notas"> | null;
-    series: { id: string; numero_serie: number; peso: number | null; unidad_peso: "kg" | "lb"; repeticiones: number | null; completada: boolean }[];
+    series: { id: string; numero_serie: number; peso: number | null; unidad_peso: "kg" | "lb"; repeticiones: number | null; completada: boolean; rpe: number | null }[];
   }[];
 };
 
@@ -647,6 +675,7 @@ export type Database = {
         Opcional<ConexionTelegramFila, "chat_id" | "codigo" | "codigo_expira_en" | "vinculado_en" | "ultimo_resumen" | "ultimo_resumen_semanal" | "creado_en" | "actualizado_en">
       >;
       fotos_progreso: Tabla<FotoProgresoFila, Opcional<FotoProgresoFila, "id" | "subida_por" | "capturada_en" | "visibilidad" | "notas" | "creado_en">>;
+      cuotas: Tabla<CuotaFila, Opcional<CuotaFila, "id" | "moneda" | "pagada_en" | "metodo" | "notas" | "creado_por" | "creado_en" | "actualizado_en">>;
       citas: Tabla<
         CitaFila,
         Opcional<CitaFila, "id" | "sesion_id" | "tipo" | "estado" | "notas" | "google_evento_id" | "google_error" | "google_pendiente" | "google_avisar" | "reservada_por_alumno" | "creado_en" | "actualizado_en">
@@ -830,7 +859,7 @@ export type Database = {
       empezar_mi_entreno: { Args: { p_alumno_id: string }; Returns: string };
       mi_entreno: { Args: { p_sesion_id: string }; Returns: MiEntreno };
       guardar_mi_entreno: {
-        Args: { p_sesion_id: string; p_series: { id: string; peso: number | null; repeticiones: number | null; completada: boolean }[]; p_terminar?: boolean; p_rpe?: number | null; p_comentario?: string | null };
+        Args: { p_sesion_id: string; p_series: { id: string; peso: number | null; repeticiones: number | null; completada: boolean; rpe?: number | null }[]; p_terminar?: boolean; p_rpe?: number | null; p_comentario?: string | null };
         Returns: undefined;
       };
       mi_revision_semanal: { Args: { p_alumno_id: string }; Returns: MiRevisionSemanal };

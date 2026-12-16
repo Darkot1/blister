@@ -2,13 +2,16 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { CheckCircle2, LogOut, MessageSquareText, PlayCircle } from "lucide-react";
+import { CheckCircle2, LogOut, MessageSquareText, PlayCircle, Wallet } from "lucide-react";
 import { Pulso } from "@/components/ui/movimiento";
 import { clasesBoton, EnlaceBoton } from "@/components/ui/boton";
 import { Aviso } from "@/components/ui/aviso";
 import { prescripcion, videoSeguro, descanso } from "@/lib/alumno/plan-hoy";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
-import type { BloqueDelDia, MiPlanHoy } from "@/lib/supabase/tipos-bd";
+import type { BloqueDelDia, MiCuota, MiPlanHoy } from "@/lib/supabase/tipos-bd";
+import { hoyLocal } from "@/lib/calendario";
+import { montoTexto, textoVencimiento } from "@/lib/cuotas";
+import { fechaCorta } from "@/lib/formato";
 import { salirAlumno } from "./acciones";
 import { BotonEmpezarEntreno } from "./formularios";
 import { ProximaReserva } from "./proxima-reserva";
@@ -37,7 +40,7 @@ async function Contenido({ searchParams }: { searchParams: PageProps<"/alumno">[
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims?.claims?.sub) redirect("/alumno/ingresar");
 
-  const { data, error } = await supabase.rpc("mi_plan_de_hoy");
+  const [{ data, error }, { data: cuotas }] = await Promise.all([supabase.rpc("mi_plan_de_hoy"), supabase.rpc("mis_cuotas")]);
   if (error) throw new Error("No se pudo cargar tu plan.");
   const entradas = (data ?? []) as MiPlanHoy[];
 
@@ -56,6 +59,7 @@ async function Contenido({ searchParams }: { searchParams: PageProps<"/alumno">[
       {entradas.map((e) => (
         <PlanDeUnEspacio key={e.alumno_id} entrada={e} varios={entradas.length > 1} />
       ))}
+      {cuotas && cuotas.length > 0 && <MisCuotas cuotas={cuotas} varios={entradas.length > 1} />}
     </div>
   );
 }
@@ -211,5 +215,41 @@ function Caja({ titulo, children }: { titulo: string; children: React.ReactNode 
       <h1 className="titulo-display text-[1.75rem] leading-tight">{titulo}</h1>
       <p className="mt-2 text-grafito">{children}</p>
     </div>
+  );
+}
+
+/** Lo que tiene por pagar, la más próxima primero; las vencidas se marcan. Se paga al entrenador, no aquí. */
+function MisCuotas({ cuotas, varios }: { cuotas: MiCuota[]; varios: boolean }) {
+  const hoy = hoyLocal();
+  return (
+    <section aria-labelledby="mis-cuotas" className="rounded-[var(--radius-tarjeta)] bg-superficie ring-1 ring-linea">
+      <div className="flex items-center gap-3 border-b border-linea p-5">
+        <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-[var(--radius-control)] bg-hueso text-grafito">
+          <Wallet className="size-4" />
+        </span>
+        <div>
+          <h2 id="mis-cuotas" className="text-sm font-semibold">
+            Tus pagos
+          </h2>
+          <p className="text-sm text-tenue">Lo que tienes por pagarle a tu entrenador.</p>
+        </div>
+      </div>
+      <ul className="divide-y divide-linea">
+        {cuotas.map((c) => (
+          <li key={c.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-5 py-3">
+            <div className="min-w-0">
+              <p className="text-sm font-medium">
+                {c.concepto}
+                {varios && <span className="text-tenue"> · {c.espacio}</span>}
+              </p>
+              <p className={`text-xs ${c.vencida ? "text-peligro" : "text-tenue"}`}>
+                {textoVencimiento(c.vence_el, hoy)} · {fechaCorta(c.vence_el)}
+              </p>
+            </div>
+            <p className="cifra text-sm">{montoTexto(c.monto, c.moneda)}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

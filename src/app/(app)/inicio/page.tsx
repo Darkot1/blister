@@ -13,6 +13,7 @@ import {
   sumarDias,
 } from "@/lib/calendario";
 import { VistaPanel } from "./vista";
+import { PorCobrar, type CuotaPorCobrar } from "./por-cobrar";
 
 export const metadata: Metadata = { title: "Panel" };
 
@@ -46,6 +47,41 @@ function saludo(minutos: number) {
 
 const PENDIENTES = ["programada", "confirmada"];
 
+type Supabase = Awaited<ReturnType<typeof obtenerContexto>>["supabase"];
+
+/**
+ * Cuotas sin pagar que vencen hasta `hasta`, de las que vencen primero, solo de alumnos no
+ * archivados (esas no se cobran desde el panel). Lee por tandas para que las de archivados no
+ * ocupen el cupo.
+ */
+async function cuotasSinPagar(supabase: Supabase, hasta: string, cupo: number) {
+  const TANDA = 50;
+  const lista: CuotaPorCobrar[] = [];
+  for (let desde = 0; lista.length < cupo && desde < TANDA * 10; desde += TANDA) {
+    const { data } = await supabase
+      .from("cuotas")
+      .select("id, alumno_id, concepto, monto, moneda, vence_el")
+      .is("pagada_en", null)
+      .lte("vence_el", hasta)
+      .order("vence_el")
+      .order("id")
+      .range(desde, desde + TANDA - 1);
+    if (!data?.length) break;
+    const { data: alumnos } = await supabase
+      .from("alumnos")
+      .select("id, nombres, apellidos")
+      .in("id", [...new Set(data.map((c) => c.alumno_id))])
+      .neq("estado", "archivado");
+    const activo = new Map((alumnos ?? []).map((a) => [a.id, a]));
+    for (const c of data) {
+      const alumno = activo.get(c.alumno_id);
+      if (alumno) lista.push({ ...c, alumno });
+    }
+    if (data.length < TANDA) break;
+  }
+  return lista.slice(0, cupo);
+}
+
 async function Panel() {
   const { supabase, organizacionId } = await obtenerContexto();
   // La hora actual se lee después de un acceso dinámico (Cache Components).
@@ -63,6 +99,7 @@ async function Panel() {
     { data: citas },
     { data: solicitudes, count: solicitudesNuevas },
     { data: espacio },
+    cuotasPorCobrar,
   ] = await Promise.all([
       obtenerPerfil(),
       supabase.from("alumnos").select("id", { count: "exact", head: true }).eq("estado", "activo"),
@@ -93,6 +130,8 @@ async function Panel() {
         .order("creado_en", { ascending: false })
         .limit(4),
       supabase.from("organizaciones").select("pagina_publica").eq("id", organizacionId).maybeSingle(),
+      // Cuotas sin pagar, vencidas o que vencen en la próxima semana.
+      cuotasSinPagar(supabase, sumarDias(hoy, 7), 8),
     ]);
 
   const conFecha = (citas ?? []).map((c) => ({ ...c, ...partesLocales(c.inicia_en) }));
@@ -122,22 +161,25 @@ async function Panel() {
   }));
 
   return (
-    <VistaPanel
-      hoy={hoy}
-      titulo={`${saludo(ahora.minutos)}${perfil?.nombres ? `, ${perfil.nombres.split(" ")[0]}` : ""}`}
-      deHoy={deHoy}
-      ahora={ahora.minutos}
-      siguienteId={siguiente?.id}
-      nombre={nombre}
-      semana={semana}
-      proximas={proximas}
-      recientes={recientes ?? []}
-      activos={activos ?? 0}
-      inactivos={inactivos ?? 0}
-      solicitudes={solicitudes ?? []}
-      solicitudesNuevas={solicitudesNuevas ?? 0}
-      paginaActiva={espacio?.pagina_publica ?? false}
-      porAtender={porAtender ?? 0}
-    />
+    <>
+      <VistaPanel
+        hoy={hoy}
+        titulo={`${saludo(ahora.minutos)}${perfil?.nombres ? `, ${perfil.nombres.split(" ")[0]}` : ""}`}
+        deHoy={deHoy}
+        ahora={ahora.minutos}
+        siguienteId={siguiente?.id}
+        nombre={nombre}
+        semana={semana}
+        proximas={proximas}
+        recientes={recientes ?? []}
+        activos={activos ?? 0}
+        inactivos={inactivos ?? 0}
+        solicitudes={solicitudes ?? []}
+        solicitudesNuevas={solicitudesNuevas ?? 0}
+        paginaActiva={espacio?.pagina_publica ?? false}
+        porAtender={porAtender ?? 0}
+      />
+      <PorCobrar cuotas={cuotasPorCobrar} hoy={hoy} />
+    </>
   );
 }

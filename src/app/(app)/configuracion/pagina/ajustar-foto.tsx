@@ -5,27 +5,37 @@ import { Minus, Move, Plus, RotateCcw } from "lucide-react";
 import { Boton } from "@/components/ui/boton";
 import { Dialogo } from "@/components/ui/dialogo";
 
-/** Proporción del recorte: ancha, como la portada en escritorio (en móvil se ve el centro). */
-const PROPORCION = 16 / 9;
 const ZOOM_MAX = 3;
-/** Lado mayor de la imagen final: nítida en pantallas grandes y ligera de cargar. */
-const ANCHO_SALIDA = 1600;
 
 type Punto = { x: number; y: number };
 
 /**
- * Ajustar la portada antes de subirla: se arrastra para encuadrar (o flechas del teclado) y se acerca
+ * Ajustar una foto antes de subirla: se arrastra para encuadrar (o flechas del teclado) y se acerca
  * con el zoom. Al confirmar se recorta en el navegador y se entrega como WebP listo para subir.
+ * Por defecto es la portada (ancha, 16:9); la foto de perfil la usa cuadrada.
  */
 export function AjustarFoto({
   archivo,
   alCancelar,
   alConfirmar,
+  proporcion = 16 / 9,
+  anchoSalida = 1600,
+  titulo = "Ajustar la portada",
+  texto = "Arrastra la foto para encuadrarla y usa el zoom para acercarla. Lo que ves en el recuadro es lo que se publicará.",
+  queEs = "la portada",
 }: {
   /** La imagen elegida; con null el diálogo está cerrado. */
   archivo: File | null;
   alCancelar: () => void;
   alConfirmar: (recorte: Blob) => void;
+  /** Ancho / alto del recorte. */
+  proporcion?: number;
+  /** Ancho máximo de la imagen final: nítida y ligera de cargar. */
+  anchoSalida?: number;
+  titulo?: string;
+  texto?: string;
+  /** Para el lector de pantalla: «Encuadre de …». */
+  queEs?: string;
 }) {
   const marco = useRef<HTMLDivElement>(null);
   const [imagen, setImagen] = useState<HTMLImageElement | null>(null);
@@ -65,7 +75,7 @@ export function AjustarFoto({
     return () => observador.disconnect();
   }, [imagen]);
 
-  const altoMarco = anchoMarco / PROPORCION;
+  const altoMarco = anchoMarco / proporcion;
   // Escala para que la imagen cubra el marco con zoom 1; el zoom multiplica sobre eso.
   const base = imagen ? Math.max(anchoMarco / imagen.naturalWidth, altoMarco / imagen.naturalHeight) : 1;
   const escala = base * zoom;
@@ -103,10 +113,10 @@ export function AjustarFoto({
     const sy = -posicion.y / escala;
     const sw = anchoMarco / escala;
     const sh = altoMarco / escala;
-    const salidaAncho = Math.round(Math.min(ANCHO_SALIDA, sw));
+    const salidaAncho = Math.round(Math.min(anchoSalida, sw));
     const lienzo = document.createElement("canvas");
     lienzo.width = salidaAncho;
-    lienzo.height = Math.round(salidaAncho / PROPORCION);
+    lienzo.height = Math.round(salidaAncho / proporcion);
     const ctx = lienzo.getContext("2d")!;
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(imagen, sx, sy, sw, sh, 0, 0, lienzo.width, lienzo.height);
@@ -121,13 +131,13 @@ export function AjustarFoto({
   };
 
   return (
-    <Dialogo abierto={archivo !== null} alCerrar={alCancelar} titulo="Ajustar la portada" amplio>
-      <p className="mb-3 text-sm text-tenue">Arrastra la foto para encuadrarla y usa el zoom para acercarla. Lo que ves en el recuadro es lo que se publicará.</p>
+    <Dialogo abierto={archivo !== null} alCerrar={alCancelar} titulo={titulo} amplio>
+      <p className="mb-3 text-sm text-tenue">{texto}</p>
 
       <div
         ref={marco}
         role="application"
-        aria-label="Encuadre de la portada. Usa las flechas para mover la foto y + o − para el zoom."
+        aria-label={`Encuadre de ${queEs}. Usa las flechas para mover la foto y + o − para el zoom.`}
         tabIndex={0}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -165,7 +175,8 @@ export function AjustarFoto({
           }
         }}
         // Ancho limitado para que el alto no pase de ~52 % de la pantalla: los botones siempre quedan a la vista.
-        className={`relative mx-auto aspect-video w-full max-w-[calc(52dvh*16/9)] touch-none overflow-hidden rounded-2xl bg-hueso outline-none select-none focus-visible:ring-2 focus-visible:ring-acento ${
+        style={{ aspectRatio: proporcion, maxWidth: `calc(52dvh * ${proporcion})` }}
+        className={`relative mx-auto w-full touch-none overflow-hidden rounded-2xl bg-hueso outline-none select-none focus-visible:ring-2 focus-visible:ring-acento ${
           arrastrando ? "cursor-grabbing" : "cursor-grab"
         }`}
       >
