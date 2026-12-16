@@ -12,6 +12,7 @@ import { TarjetaGoogle } from "./google";
 import { TarjetaNombreEspacio } from "./nombre-espacio";
 import { TarjetaPaginaPublica } from "./pagina-publica";
 import { TarjetaPerfil } from "./perfil";
+import { TarjetaReservas } from "./reservas";
 import { TarjetaTelegram } from "./telegram";
 import { telegramConfigurado } from "@/lib/telegram/config";
 
@@ -29,7 +30,7 @@ const PROVEEDOR: Record<string, string> = { email: "Correo y contraseña", googl
 export default function PaginaAjustes({ searchParams }: PageProps<"/configuracion">) {
   return (
     <>
-      <Encabezado titulo="Ajustes" miga="Cuenta" descripcion="El nombre de tu espacio, tu perfil, tu página pública, las conexiones con Google y Telegram, y cómo se ve la app." />
+      <Encabezado titulo="Ajustes" miga="Cuenta" descripcion="El nombre de tu espacio, tu perfil, tu página pública, las conexiones con Google y Telegram, tus horas para reservas y cómo se ve la app." />
       {/* Columnas en minmax(0,…): sin eso, un correo largo ensancha la tarjeta y la página se desplaza de lado en el celular. */}
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="min-w-0 space-y-4">
@@ -65,6 +66,9 @@ export default function PaginaAjustes({ searchParams }: PageProps<"/configuracio
           <Suspense fallback={<Esqueleto className="h-48" />}>
             <Telegram />
           </Suspense>
+          <Suspense fallback={<Esqueleto className="h-64" />}>
+            <Reservas />
+          </Suspense>
         </div>
       </div>
     </>
@@ -85,6 +89,22 @@ async function Telegram() {
   const { supabase, usuarioId } = await obtenerContexto();
   const { data } = await supabase.from("conexiones_telegram").select("chat_id, vinculado_en").eq("usuario_id", usuarioId).maybeSingle();
   return <TarjetaTelegram vinculadoEn={data?.chat_id ? data.vinculado_en : null} configurado={telegramConfigurado()} />;
+}
+
+/** Horas libres para reservas: solo quien entrena (propietario, admin o entrenador) abre las suyas. */
+async function Reservas() {
+  const { supabase, usuarioId, organizacionId } = await obtenerContexto();
+  const [{ data: membresia }, { data: franjas, error }] = await Promise.all([
+    supabase.from("miembros_organizacion").select("rol").eq("organizacion_id", organizacionId).eq("usuario_id", usuarioId).maybeSingle(),
+    supabase
+      .from("horarios_reserva")
+      .select("id, dia_semana, desde, hasta, duracion_minutos")
+      .eq("organizacion_id", organizacionId)
+      .eq("entrenador_id", usuarioId),
+  ]);
+  // Sin la tabla (migración aún no aplicada) o sin rol de entrenador, la tarjeta no aparece.
+  if (error || !membresia || membresia.rol === "asistente") return null;
+  return <TarjetaReservas franjas={franjas ?? []} />;
 }
 
 async function NombreEspacio() {

@@ -11,6 +11,7 @@ import { crearClienteServidor } from "@/lib/supabase/servidor";
 import type { BloqueDelDia, MiPlanHoy } from "@/lib/supabase/tipos-bd";
 import { salirAlumno } from "./acciones";
 import { BotonEmpezarEntreno } from "./formularios";
+import { ProximaReserva } from "./proxima-reserva";
 
 export const metadata: Metadata = { title: "Mi plan" };
 
@@ -130,6 +131,9 @@ function PlanDeUnEspacio({ entrada, varios }: { entrada: MiPlanHoy; varios: bool
       )}
 
       <RevisionSemana entrada={entrada} varios={varios} />
+      <Suspense fallback={null}>
+        <ProximaReserva alumnoId={entrada.alumno_id} varios={varios} />
+      </Suspense>
     </section>
   );
 }
