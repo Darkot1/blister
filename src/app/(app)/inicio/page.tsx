@@ -13,7 +13,7 @@ import {
   sumarDias,
 } from "@/lib/calendario";
 import { VistaPanel } from "./vista";
-import { PorCobrar } from "./por-cobrar";
+import { PorCobrar, type CuotaPorCobrar } from "./por-cobrar";
 
 export const metadata: Metadata = { title: "Panel" };
 
@@ -47,6 +47,41 @@ function saludo(minutos: number) {
 
 const PENDIENTES = ["programada", "confirmada"];
 
+type Supabase = Awaited<ReturnType<typeof obtenerContexto>>["supabase"];
+
+/**
+ * Cuotas sin pagar que vencen hasta `hasta`, de las que vencen primero, solo de alumnos no
+ * archivados (esas no se cobran desde el panel). Lee por tandas para que las de archivados no
+ * ocupen el cupo.
+ */
+async function cuotasSinPagar(supabase: Supabase, hasta: string, cupo: number) {
+  const TANDA = 50;
+  const lista: CuotaPorCobrar[] = [];
+  for (let desde = 0; lista.length < cupo && desde < TANDA * 10; desde += TANDA) {
+    const { data } = await supabase
+      .from("cuotas")
+      .select("id, alumno_id, concepto, monto, moneda, vence_el")
+      .is("pagada_en", null)
+      .lte("vence_el", hasta)
+      .order("vence_el")
+      .order("id")
+      .range(desde, desde + TANDA - 1);
+    if (!data?.length) break;
+    const { data: alumnos } = await supabase
+      .from("alumnos")
+      .select("id, nombres, apellidos")
+      .in("id", [...new Set(data.map((c) => c.alumno_id))])
+      .neq("estado", "archivado");
+    const activo = new Map((alumnos ?? []).map((a) => [a.id, a]));
+    for (const c of data) {
+      const alumno = activo.get(c.alumno_id);
+      if (alumno) lista.push({ ...c, alumno });
+    }
+    if (data.length < TANDA) break;
+  }
+  return lista.slice(0, cupo);
+}
+
 async function Panel() {
   const { supabase, organizacionId } = await obtenerContexto();
   // La hora actual se lee después de un acceso dinámico (Cache Components).
@@ -64,7 +99,7 @@ async function Panel() {
     { data: citas },
     { data: solicitudes, count: solicitudesNuevas },
     { data: espacio },
-    { data: porCobrar },
+    cuotasPorCobrar,
   ] = await Promise.all([
       obtenerPerfil(),
       supabase.from("alumnos").select("id", { count: "exact", head: true }).eq("estado", "activo"),
@@ -96,13 +131,7 @@ async function Panel() {
         .limit(4),
       supabase.from("organizaciones").select("pagina_publica").eq("id", organizacionId).maybeSingle(),
       // Cuotas sin pagar, vencidas o que vencen en la próxima semana.
-      supabase
-        .from("cuotas")
-        .select("id, alumno_id, concepto, monto, moneda, vence_el")
-        .is("pagada_en", null)
-        .lte("vence_el", sumarDias(hoy, 7))
-        .order("vence_el")
-        .limit(20),
+      cuotasSinPagar(supabase, sumarDias(hoy, 7), 8),
     ]);
 
   const conFecha = (citas ?? []).map((c) => ({ ...c, ...partesLocales(c.inicia_en) }));
@@ -117,18 +146,6 @@ async function Panel() {
     planesActivos(supabase, [...new Set(deHoyBase.map((c) => c.alumno_id))]),
   ]);
   const nombre = new Map((alumnos ?? []).map((a) => [a.id, `${a.nombres} ${a.apellidos}`]));
-  // Las de alumnos archivados no se cobran desde el panel.
-  const idsPorCobrar = [...new Set((porCobrar ?? []).map((c) => c.alumno_id))];
-  const { data: deudores } = idsPorCobrar.length
-    ? await supabase.from("alumnos").select("id, nombres, apellidos").in("id", idsPorCobrar).neq("estado", "archivado")
-    : { data: [] as { id: string; nombres: string; apellidos: string }[] };
-  const deudor = new Map((deudores ?? []).map((a) => [a.id, a]));
-  const cuotasPorCobrar = (porCobrar ?? [])
-    .flatMap((c) => {
-      const alumno = deudor.get(c.alumno_id);
-      return alumno ? [{ ...c, alumno }] : [];
-    })
-    .slice(0, 8);
   const deHoy = deHoyBase.map((c) => ({
     ...c,
     fin: partesLocales(c.termina_en).minutos,

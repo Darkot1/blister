@@ -169,6 +169,9 @@ declare
   v_chat    bigint;
   v_enviados integer := 0;
   v_ids     uuid[];
+  v_cuota   record;
+  v_largo   integer;
+  v_mas     boolean;
 begin
   for v_org in
     select o.id, o.zona_horaria from public.organizaciones o
@@ -178,32 +181,44 @@ begin
   loop
     v_hoy := (now() at time zone v_org.zona_horaria)::date;
 
-    select string_agg('• ' || public.html_telegram(a.nombres || ' ' || a.apellidos) || ' · '
-                      || public.html_telegram(c.concepto) || ' · ' || public.monto_telegram(c.monto, c.moneda),
-                      chr(10) order by a.apellidos, a.nombres),
-           array_agg(c.id)
-      into v_hoy_txt, v_ids
-      from public.cuotas c join public.alumnos a on a.id = c.alumno_id
-     where c.organizacion_id = v_org.id and c.pagada_en is null and a.estado <> 'archivado'
-       and c.vence_el = v_hoy
-       and not exists (select 1 from public.avisos_telegram_cuotas v where v.cuota_id = c.id and v.tipo = 'hoy');
-
-    select string_agg('• ' || public.html_telegram(a.nombres || ' ' || a.apellidos) || ' · '
-                      || public.html_telegram(c.concepto) || ' · ' || public.monto_telegram(c.monto, c.moneda)
-                      || ' (' || to_char(c.vence_el, 'DD/MM') || ')',
-                      chr(10) order by c.vence_el, a.apellidos, a.nombres),
-           v_ids || array_agg(c.id)
-      into v_pronto, v_ids
-      from public.cuotas c join public.alumnos a on a.id = c.alumno_id
-     where c.organizacion_id = v_org.id and c.pagada_en is null and a.estado <> 'archivado'
-       and c.vence_el between v_hoy + 1 and v_hoy + 3
-       and not exists (select 1 from public.avisos_telegram_cuotas v where v.cuota_id = c.id and v.tipo = 'antes');
+    -- Se arma línea a línea y se corta antes del límite de Telegram: solo se anotan como avisadas
+    -- las que entraron en el mensaje; las demás salen en el aviso de la hora siguiente.
+    v_hoy_txt := null;
+    v_pronto := null;
+    v_ids := '{}';
+    v_largo := 0;
+    v_mas := false;
+    for v_cuota in
+      select c.id, c.vence_el,
+             '• ' || public.html_telegram(a.nombres || ' ' || a.apellidos) || ' · '
+               || public.html_telegram(c.concepto) || ' · ' || public.monto_telegram(c.monto, c.moneda)
+               || case when c.vence_el = v_hoy then '' else ' (' || to_char(c.vence_el, 'DD/MM') || ')' end as linea
+        from public.cuotas c join public.alumnos a on a.id = c.alumno_id
+       where c.organizacion_id = v_org.id and c.pagada_en is null and a.estado <> 'archivado'
+         and c.vence_el between v_hoy and v_hoy + 3
+         and not exists (select 1 from public.avisos_telegram_cuotas v
+                          where v.cuota_id = c.id and v.tipo = case when c.vence_el = v_hoy then 'hoy' else 'antes' end)
+       order by c.vence_el, a.apellidos, a.nombres, c.id
+    loop
+      if cardinality(v_ids) > 0 and v_largo + length(v_cuota.linea) > 3300 then
+        v_mas := true;
+        exit;
+      end if;
+      if v_cuota.vence_el = v_hoy then
+        v_hoy_txt := concat_ws(chr(10), v_hoy_txt, v_cuota.linea);
+      else
+        v_pronto := concat_ws(chr(10), v_pronto, v_cuota.linea);
+      end if;
+      v_largo := v_largo + length(v_cuota.linea) + 1;
+      v_ids := v_ids || v_cuota.id;
+    end loop;
 
     continue when v_hoy_txt is null and v_pronto is null;
 
     v_lineas := '💸 <b>Cuotas por cobrar</b>'
       || coalesce(chr(10) || chr(10) || '<b>Vencen hoy</b>' || chr(10) || v_hoy_txt, '')
       || coalesce(chr(10) || chr(10) || '<b>Vencen pronto</b>' || chr(10) || v_pronto, '')
+      || case when v_mas then chr(10) || chr(10) || 'Hay más: te llegan en el próximo aviso.' else '' end
       || chr(10) || chr(10) || 'Cuando te paguen, márcalas como pagadas en la ficha de cada alumno.';
 
     for v_chat in

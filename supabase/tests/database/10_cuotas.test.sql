@@ -3,11 +3,12 @@
 --   * Solo el equipo del espacio ve y anota las cuotas de sus alumnos.
 --   * Registrar un pago puede dejar creada la del mes siguiente; no se paga dos veces.
 --   * El alumno con la app ve sus cuotas pendientes.
---   * El recordatorio por Telegram llega una sola vez por cuota.
+--   * El recordatorio por Telegram llega una sola vez por cuota y no pasa del largo que acepta
+--     Telegram: las que no caben salen en el aviso siguiente.
 -- ============================================================
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(20);
 
 create schema pruebas;
 grant usage on schema pruebas to anon, authenticated;
@@ -81,6 +82,22 @@ select is(public.avisar_cuotas_telegram(), 1, 'Sale un recordatorio para la entr
 select is((select array_agg(tipo order by tipo) from public.avisos_telegram_cuotas), array['antes', 'hoy'],
   'Quedan anotadas la de hoy y la de mañana');
 select is(public.avisar_cuotas_telegram(), 0, 'El recordatorio no se repite');
+
+-- Muchas cuotas para mañana: el mensaje se corta antes del límite, solo se anotan las que
+-- entraron y las demás salen en el aviso siguiente.
+insert into public.cuotas (organizacion_id, alumno_id, concepto, monto, vence_el)
+select a.organizacion_id, a.id, 'Mensualidad ' || lpad(g::text, 2, '0') || ' ' || repeat('x', 60), 120000,
+       (now() at time zone o.zona_horaria)::date + 1
+  from public.alumnos a join public.organizaciones o on o.id = a.organizacion_id,
+       generate_series(1, 60) g
+ where a.id = 'aaaaaaaa-0000-4000-8000-000000000001';
+select is(public.avisar_cuotas_telegram(), 1, 'Sale un aviso con las que caben');
+select ok((select count(*) from public.avisos_telegram_cuotas) between 3 and 61,
+  'Solo se anotan las que entraron en el mensaje');
+select is(public.avisar_cuotas_telegram(), 1, 'El aviso siguiente trae más');
+select is(public.avisar_cuotas_telegram(), 1, 'Y el siguiente, las que faltaban');
+select is((select count(*)::int from public.avisos_telegram_cuotas), 62, 'Al final todas quedan avisadas');
+select is(public.avisar_cuotas_telegram(), 0, 'Y no se repiten');
 
 select * from finish();
 rollback;
