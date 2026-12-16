@@ -62,6 +62,55 @@ export async function enlaceSubidaPortada(): Promise<{ ruta: string; url: string
   return { ruta, url: data.signedUrl };
 }
 
+const BUCKET_AVATARES = "avatares";
+/** Nombre de las fotos de perfil que sube el entrenador en su carpeta de avatares. */
+const NOMBRE_FOTO_PERFIL = /^perfil-[0-9a-f-]{36}\.webp$/;
+
+/** Enlace firmado para subir la foto de perfil a avatares/{usuario}/ (solo su carpeta, política avatares_gestionar). */
+export async function enlaceSubidaFotoPerfil(): Promise<{ ruta: string; url: string } | { error: string }> {
+  const { supabase, usuarioId } = await obtenerContexto();
+  const ruta = `${usuarioId}/perfil-${crypto.randomUUID()}.webp`;
+  const { data, error } = await supabase.storage.from(BUCKET_AVATARES).createSignedUploadUrl(ruta);
+  if (error || !data) return { error: "No se pudo preparar la subida de la foto. Inténtalo de nuevo." };
+  return { ruta, url: data.signedUrl };
+}
+
+/** Borra de su carpeta las fotos de perfil que ya no usa. */
+async function limpiarAvatares(supabase: Supabase, usuarioId: string, conservar: string | null) {
+  const { data } = await supabase.storage.from(BUCKET_AVATARES).list(usuarioId, { limit: 100 });
+  const sobrantes = (data ?? [])
+    .filter((a) => NOMBRE_FOTO_PERFIL.test(a.name))
+    .map((a) => `${usuarioId}/${a.name}`)
+    .filter((ruta) => ruta !== conservar);
+  if (sobrantes.length) await supabase.storage.from(BUCKET_AVATARES).remove(sobrantes);
+}
+
+/** Deja la foto ya subida como foto de perfil (perfiles.avatar_url guarda su URL pública). */
+export async function guardarFotoPerfil(ruta: string): Promise<{ error?: string }> {
+  const { supabase, usuarioId } = await obtenerContexto();
+  const nombre = ruta.slice(usuarioId.length + 1);
+  if (!ruta.startsWith(`${usuarioId}/`) || !NOMBRE_FOTO_PERFIL.test(nombre)) return { error: "La foto no es tuya." };
+  const { data: subida } = await supabase.storage.from(BUCKET_AVATARES).list(usuarioId, { limit: 1, search: nombre });
+  if (!subida?.some((a) => a.name === nombre)) return { error: "La foto no terminó de subir. Inténtalo de nuevo." };
+
+  const url = supabase.storage.from(BUCKET_AVATARES).getPublicUrl(ruta).data.publicUrl;
+  const { data, error } = await supabase.from("perfiles").update({ avatar_url: url }).eq("id", usuarioId).select("id");
+  if (error || !data?.length) return { error: "No se pudo guardar la foto. Inténtalo de nuevo." };
+  await limpiarAvatares(supabase, usuarioId, ruta);
+  refresh();
+  return {};
+}
+
+/** Quita la foto de perfil. Si la cuenta es de Google, la de Google vuelve cuando ingrese de nuevo con Google. */
+export async function quitarFotoPerfil(): Promise<{ error?: string }> {
+  const { supabase, usuarioId } = await obtenerContexto();
+  const { data, error } = await supabase.from("perfiles").update({ avatar_url: null }).eq("id", usuarioId).select("id");
+  if (error || !data?.length) return { error: "No se pudo quitar la foto. Inténtalo de nuevo." };
+  await limpiarAvatares(supabase, usuarioId, null);
+  refresh();
+  return {};
+}
+
 export type EstadoPagina = { ok?: boolean; error?: string; errores?: Record<string, string[] | undefined> };
 
 /** Borra de la carpeta del espacio las fotos que ya no usa la página (subidas y luego cambiadas o quitadas). */

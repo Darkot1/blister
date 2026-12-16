@@ -592,7 +592,7 @@ export type MiEntreno = {
     video_url: string | null;
     instrucciones: string | null;
     prescripcion: Pick<EjercicioDelDia, "series" | "repeticiones" | "peso" | "unidad_peso" | "descanso_segundos" | "tempo" | "rir" | "rpe" | "notas"> | null;
-    series: { id: string; numero_serie: number; peso: number | null; unidad_peso: "kg" | "lb"; repeticiones: number | null; completada: boolean }[];
+    series: { id: string; numero_serie: number; peso: number | null; unidad_peso: "kg" | "lb"; repeticiones: number | null; completada: boolean; rpe: number | null }[];
   }[];
 };
 
@@ -832,7 +832,7 @@ export type Database = {
       empezar_mi_entreno: { Args: { p_alumno_id: string }; Returns: string };
       mi_entreno: { Args: { p_sesion_id: string }; Returns: MiEntreno };
       guardar_mi_entreno: {
-        Args: { p_sesion_id: string; p_series: { id: string; peso: number | null; repeticiones: number | null; completada: boolean }[]; p_terminar?: boolean; p_rpe?: number | null; p_comentario?: string | null };
+        Args: { p_sesion_id: string; p_series: { id: string; peso: number | null; repeticiones: number | null; completada: boolean; rpe?: number | null }[]; p_terminar?: boolean; p_rpe?: number | null; p_comentario?: string | null };
         Returns: undefined;
       };
       mi_revision_semanal: { Args: { p_alumno_id: string }; Returns: MiRevisionSemanal };

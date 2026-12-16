@@ -18,6 +18,17 @@ const OPCIONES_RPE = [
   ...Array.from({ length: 10 }, (_, i) => ({ valor: String(i + 1), texto: `${i + 1}${i === 0 ? " · muy fácil" : i === 9 ? " · al máximo" : ""}` })),
 ];
 
+/** Repeticiones que le sobraban (0 a 4 o más); se guarda como esfuerzo 10 − eso. */
+const OPCIONES_MAS = [
+  { valor: "", texto: "–" },
+  { valor: "0", texto: "0" },
+  { valor: "1", texto: "1" },
+  { valor: "2", texto: "2" },
+  { valor: "3", texto: "3" },
+  { valor: "4", texto: "4+" },
+];
+const masDe = (rpe: number | null) => (rpe === null ? "" : String(Math.min(4, Math.max(0, Math.round(10 - rpe)))));
+
 /** Series del entreno: peso, repeticiones y si la hizo. "Guardar" deja seguir; "Terminar" lo cierra. */
 export function FormularioEntreno({ entreno }: { entreno: MiEntreno }) {
   const [estado, accion] = useActionState(guardarMiEntreno.bind(null, entreno.id), inicial);
@@ -27,6 +38,13 @@ export function FormularioEntreno({ entreno }: { entreno: MiEntreno }) {
     <form action={accion} className="mt-4 space-y-3" noValidate>
       {estado.error && <Aviso>{estado.error}</Aviso>}
       {estado.ok && <Aviso tipo="exito">Guardado. Puedes seguir apuntando.</Aviso>}
+
+      {entreno.ejercicios.length > 0 && (
+        <p className="text-xs text-tenue">
+          En «¿Más?» marca cuántas repeticiones más podías hacer en esa serie (0 si no podías ni una). Con eso tu entrenador
+          sabe cuándo subirte el peso.
+        </p>
+      )}
 
       {entreno.ejercicios.length === 0 && (
         <p className="rounded-[var(--radius-tarjeta)] bg-superficie p-5 text-sm text-tenue ring-1 ring-linea">Este día no tiene ejercicios.</p>
@@ -50,10 +68,11 @@ export function FormularioEntreno({ entreno }: { entreno: MiEntreno }) {
             {linea && <p className="cifra mt-0.5 text-sm text-tinta">Plan: {linea}</p>}
             {e.prescripcion?.notas && <p className="mt-1 text-sm whitespace-pre-line text-grafito">{e.prescripcion.notas}</p>}
 
-            <div className="mt-3 grid grid-cols-[auto_1fr_1fr_auto] items-center gap-x-2 gap-y-2 text-sm">
+            <div className="mt-3 grid grid-cols-[auto_1fr_1fr_4.25rem_auto] items-center gap-x-2 gap-y-2 text-sm">
               <span aria-hidden className="text-xs text-tenue">Serie</span>
               <span aria-hidden className="text-xs text-tenue">Peso ({e.series[0]?.unidad_peso ?? "kg"})</span>
               <span aria-hidden className="text-xs text-tenue">Reps</span>
+              <span aria-hidden className="text-xs text-tenue">¿Más?</span>
               <span aria-hidden className="text-xs text-tenue">Hecha</span>
               {e.series.map((s) => (
                 <Fila key={s.id} serie={s} ejercicio={e.nombre} repsPlan={repsPlan} valores={v} />
@@ -99,6 +118,12 @@ function Fila({
         defaultValue={valores ? valores[`peso-${serie.id}`] ?? "" : decimal(serie.peso)} />
       <input name={`reps-${serie.id}`} inputMode="numeric" aria-label={`Repeticiones, ${nombre}`} className={`${claseControl} cifra`}
         placeholder={repsPlan} defaultValue={valores ? valores[`reps-${serie.id}`] ?? "" : serie.repeticiones ?? ""} />
+      <select name={`mas-${serie.id}`} aria-label={`Repeticiones que te sobraban, ${nombre}`} className={`${claseControl} cifra px-2`}
+        defaultValue={valores ? valores[`mas-${serie.id}`] ?? "" : masDe(serie.rpe)}>
+        {OPCIONES_MAS.map((o) => (
+          <option key={o.valor} value={o.valor}>{o.texto}</option>
+        ))}
+      </select>
       <input type="checkbox" name={`hecha-${serie.id}`} aria-label={`Hecha, ${nombre}`} className="mx-auto size-5 accent-[var(--color-acento)]"
         defaultChecked={valores ? valores[`hecha-${serie.id}`] === "on" : serie.completada} />
     </>

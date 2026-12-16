@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { ChevronRight, Inbox, ListChecks, Plus, RotateCcw, Search, Users } from "lucide-react";
 import { Encabezado } from "@/components/app/encabezado";
 import { Avatar } from "@/components/ui/avatar";
+import { firmarFotosPerfil } from "@/lib/alumno/fotos-perfil";
 import { EnlaceBoton } from "@/components/ui/boton";
 import { Paginacion, conParametros } from "@/components/ui/paginacion";
 import { claseControl } from "@/components/ui/campo";
@@ -79,7 +80,7 @@ async function ListaAlumnos({ searchParams }: { searchParams: Busqueda }) {
   const consultar = (pagina: number) => {
     let consulta = supabase
       .from("alumnos")
-      .select("id, nombres, apellidos, fecha_nacimiento, telefono, fecha_inicio, estado", { count: "exact" })
+      .select("id, nombres, apellidos, fecha_nacimiento, telefono, fecha_inicio, estado, foto_url", { count: "exact" })
       .order("apellidos")
       .order("nombres")
       .order("id")
@@ -109,6 +110,7 @@ async function ListaAlumnos({ searchParams }: { searchParams: Busqueda }) {
     ? await supabase.from("planes").select("id, alumno_id, nombre").eq("estado", "activo").in("alumno_id", ids)
     : { data: [] };
   const planDe = new Map((planes ?? []).map((p) => [p.alumno_id, p]));
+  const fotoDe = await firmarFotosPerfil(supabase, (alumnos ?? []).map((a) => a.foto_url));
 
   return (
     <>
@@ -172,7 +174,7 @@ async function ListaAlumnos({ searchParams }: { searchParams: Busqueda }) {
                       className="group grid grid-cols-[minmax(0,1fr)_auto_1rem] items-center gap-x-4 px-4 py-2.5 transition-colors duration-150 hover:bg-hueso/40 md:grid-cols-[minmax(0,2fr)_minmax(0,1.6fr)_5rem_minmax(0,1fr)_7rem_1rem]"
                     >
                       <span className="flex min-w-0 items-center gap-3">
-                        <Avatar id={a.id} nombres={a.nombres} apellidos={a.apellidos} />
+                        <Avatar id={a.id} nombres={a.nombres} apellidos={a.apellidos} foto={a.foto_url ? fotoDe.get(a.foto_url) : null} />
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-medium">{a.nombres} {a.apellidos}</span>
                           {/* En móvil, el plan va bajo el nombre. */}
