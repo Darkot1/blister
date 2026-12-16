@@ -49,12 +49,14 @@ export function sugerirCarga(
   const minReps = Math.min(...deTrabajo.map((s) => s.reps));
   const reservas = deTrabajo.flatMap((s) => (s.rpe !== null ? [reservaDe(s.rpe)] : []));
   const reserva = reservas.length ? reservas.reduce((a, b) => a + b, 0) / reservas.length : null;
+  // Para subir cuenta la serie más justa: todas deben dejar el margen del plan.
+  const reservaMin = reservas.length ? Math.min(...reservas) : null;
   const objetivo = plan.rir ?? 2;
   const paso = pasoDe(carga, plan.unidad);
   const u = plan.unidad;
 
   if (minReps >= rango.max) {
-    if (reserva !== null && reserva < objetivo) {
+    if (reservaMin !== null && reservaMin < objetivo) {
       return {
         accion: "mantener",
         desde: carga,
@@ -62,9 +64,9 @@ export function sugerirCarga(
         motivo: `Llegó a ${rango.max} repeticiones, pero muy al límite: que las repita con más margen antes de subir.`,
       };
     }
-    const saltos = reserva !== null && reserva >= objetivo + 2 ? 2 : 1;
+    const saltos = reservaMin !== null && reservaMin >= objetivo + 2 ? 2 : 1;
     const peso = redondear(carga, paso) + paso * saltos;
-    const margen = reserva !== null ? ` y le sobraban unas ${fmt(Math.round(reserva))}` : "";
+    const margen = reservaMin !== null ? ` y le sobraban al menos ${fmt(Math.round(reservaMin))}` : "";
     return {
       accion: "subir",
       desde: carga,

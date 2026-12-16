@@ -46,6 +46,11 @@ describe("sugerirCarga", () => {
     expect(sugerirCarga(plan, series(60, [12, 12, 12], 10))).toMatchObject({ accion: "mantener", peso: 60 });
   });
 
+  it("mantiene si una serie quedó al fallo aunque el promedio deje margen", () => {
+    const hechas = [...series(60, [12], 10), ...series(60, [12, 12], 6)];
+    expect(sugerirCarga(plan, hechas)).toMatchObject({ accion: "mantener", peso: 60 });
+  });
+
   it("mantiene dentro del rango", () => {
     expect(sugerirCarga(plan, series(60, [10, 9, 9], 8))).toMatchObject({ accion: "mantener", peso: 60 });
   });
