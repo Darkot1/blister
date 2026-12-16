@@ -32,6 +32,17 @@ const DIA_AJENO = "Ese día no es del plan de este alumno. Elige uno de su plan 
 /** La cita se guardó pero su sesión no: se avisa en vez de dejar el calendario y la sesión desfasados. */
 const SESION_DESFASADA = "La cita se actualizó, pero su sesión no. Vuelve a intentarlo.";
 
+/**
+ * 23P01: la cita choca con otra. citas_sin_cruce_alumno es del alumno (aunque sea con otro
+ * entrenador); citas_sin_cruce_entrenador, de quien agenda.
+ */
+function mensajeCruce(error: { code: string; message: string }, delEntrenador: string): string | null {
+  if (error.code !== "23P01") return null;
+  return error.message.includes("citas_sin_cruce_alumno")
+    ? "El alumno ya tiene otra cita que se cruza con ese horario."
+    : delEntrenador;
+}
+
 /** Crea la sesión prescrita de un día del plan (ejercicios y series listos para registrar). */
 async function crearSesion(supabase: Supabase, planDiaId: string, programadaPara: string) {
   const { data, error } = await supabase.rpc("iniciar_sesion_desde_plan", {
@@ -78,8 +89,7 @@ export async function crearCita(_: EstadoFormulario, formData: FormData): Promis
 
   if (error || !creada) {
     if (sesionId) await supabase.from("sesiones").delete().eq("id", sesionId);
-    // 23P01: viola la restricción de exclusión citas_sin_cruce_entrenador.
-    const mensaje = error?.code === "23P01" ? "Ya tienes otra cita que se cruza con ese horario." : ERROR_GENERICO;
+    const mensaje = (error && mensajeCruce(error, "Ya tienes otra cita que se cruza con ese horario.")) ?? ERROR_GENERICO;
     return { error: mensaje, valores: valoresDe(formData) };
   }
 
@@ -110,9 +120,9 @@ export async function cambiarEstadoCita(citaId: string, estado: EstadoCita): Pro
     .maybeSingle();
   if (!error && !cita) return { error: AJENA };
   if (error) {
-    // 23P01: al deshacer una cancelación, el horario ya lo ocupa otra cita.
+    // Al deshacer una cancelación, el horario ya lo ocupa otra cita.
     return {
-      error: error.code === "23P01" ? "Ese horario ya lo ocupa otra cita." : "No se pudo guardar el cambio. Inténtalo de nuevo.",
+      error: mensajeCruce(error, "Ese horario ya lo ocupa otra cita.") ?? "No se pudo guardar el cambio. Inténtalo de nuevo.",
     };
   }
   if (cita?.sesion_id) {
@@ -185,7 +195,7 @@ export async function reprogramarCita(citaId: string, _: EstadoFormulario, formD
     .select("sesion_id")
     .maybeSingle();
   if (error) {
-    const mensaje = error.code === "23P01" ? "Ya tienes otra cita que se cruza con ese horario." : ERROR_GENERICO;
+    const mensaje = mensajeCruce(error, "Ya tienes otra cita que se cruza con ese horario.") ?? ERROR_GENERICO;
     return { error: mensaje, valores: valoresDe(formData) };
   }
   if (!cita) return { error: "Solo puedes mover tus citas pendientes.", valores: valoresDe(formData) };
