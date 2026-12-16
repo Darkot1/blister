@@ -863,6 +863,8 @@ export type Database = {
         Returns: undefined;
       };
       mi_revision_semanal: { Args: { p_alumno_id: string }; Returns: MiRevisionSemanal };
+      mis_cuotas: { Args: Record<string, never>; Returns: MiCuota[] };
+      registrar_pago_cuota: { Args: { p_cuota_id: string; p_metodo?: string | null; p_siguiente?: boolean }; Returns: string | null };
       mis_turnos: { Args: { p_alumno_id: string }; Returns: MisTurnos };
       reservar_turno: { Args: { p_alumno_id: string; p_entrenador_id: string; p_inicia_en: string }; Returns: string };
       cancelar_mi_reserva: { Args: { p_cita_id: string }; Returns: undefined };
