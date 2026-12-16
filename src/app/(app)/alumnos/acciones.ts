@@ -130,53 +130,49 @@ export async function cambiarEstadoAlumno(alumnoId: string, estado: (typeof ESTA
   return {};
 }
 
-const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+const BUCKET_FOTOS = "fotos-progreso";
+const ERRORES_ELIMINAR = new Set(["P0001", "P0002", "42501"]);
+const mensajeEliminar = (error: { code?: string; message: string }) =>
+  error.code && ERRORES_ELIMINAR.has(error.code) ? error.message : "No se pudo eliminar al alumno. Inténtalo de nuevo.";
+
+/** Archivos en la carpeta de fotos del alumno (fotos-progreso/{espacio}/{alumno}/). null si no se pudo listar. */
+async function fotosEnCarpeta(supabase: Supabase, carpeta: string): Promise<string[] | null> {
+  const rutas: string[] = [];
+  for (let desde = 0; ; desde += 100) {
+    const { data, error } = await supabase.storage.from(BUCKET_FOTOS).list(carpeta, { limit: 100, offset: desde });
+    if (error) return null;
+    for (const archivo of data ?? []) if (archivo.id) rutas.push(`${carpeta}/${archivo.name}`);
+    if (!data || data.length < 100) return rutas;
+  }
+}
 
 /**
  * Elimina para siempre a un alumno archivado, con su ficha de ingreso, sus planes, mediciones, notas y fotos.
- * Solo propietario o admin (RLS alumnos_eliminar). Si tiene sesiones o citas no se borra: son historial del
- * espacio (y la base las protege con `on delete restrict`), así que se le dice que lo deje archivado.
+ * La base (`eliminar_alumno`) decide quién puede y cuándo: propietario o admin, alumno archivado y sin sesiones
+ * ni citas, que son historial del espacio. Va en tres pasos para que un fallo no deje cosas a medias:
+ *   1. Comprueba sin borrar.
+ *   2. Borra sus fotos del almacenamiento; si falla, para ahí y el alumno sigue intacto.
+ *   3. Borra al alumno y sus planes en una transacción que bloquea su fila y repite las comprobaciones.
  */
 export async function eliminarAlumno(alumnoId: string): Promise<{ error?: string }> {
   if (!esId(alumnoId)) return { error: "Alumno no válido." };
-  const { supabase, usuarioId, organizacionId } = await obtenerContexto();
-  const [{ data: membresia }, { data: alumno }, sesiones, citas] = await Promise.all([
-    supabase.from("miembros_organizacion").select("rol").eq("organizacion_id", organizacionId).eq("usuario_id", usuarioId).maybeSingle(),
-    supabase.from("alumnos").select("nombres, estado").eq("id", alumnoId).maybeSingle(),
-    supabase.from("sesiones").select("id", { count: "exact", head: true }).eq("alumno_id", alumnoId),
-    supabase.from("citas").select("id", { count: "exact", head: true }).eq("alumno_id", alumnoId),
-  ]);
-  if (membresia?.rol !== "propietario" && membresia?.rol !== "admin") {
-    return { error: "Solo el propietario o un administrador puede eliminar alumnos." };
-  }
-  if (!alumno) return { error: "No se encontró el alumno." };
-  if (alumno.estado !== "archivado") return { error: "Archívalo primero: solo se eliminan alumnos archivados." };
-  if (sesiones.error || citas.error) return { error: "No se pudo comprobar su historial. Inténtalo de nuevo." };
+  const { supabase } = await obtenerContexto();
 
-  const historial = [
-    sesiones.count ? plural(sesiones.count, "sesión registrada", "sesiones registradas") : null,
-    citas.count ? plural(citas.count, "cita", "citas") : null,
-  ].filter(Boolean);
-  if (historial.length) {
-    return {
-      error: `No se puede eliminar a ${alumno.nombres}: tiene ${historial.join(" y ")}. Déjalo archivado para conservar ese historial.`,
-    };
+  const comprobacion = await supabase.rpc("eliminar_alumno", { p_alumno_id: alumnoId, p_solo_comprobar: true });
+  if (comprobacion.error) return { error: mensajeEliminar(comprobacion.error) };
+  const { organizacion_id, rutas } = comprobacion.data;
+
+  // La carpeta también tiene fotos que pudieron quedar sin fila (por ejemplo, una subida que no terminó).
+  const enCarpeta = await fotosEnCarpeta(supabase, `${organizacion_id}/${alumnoId}`);
+  if (!enCarpeta) return { error: "No se pudieron borrar sus fotos, así que no se eliminó. Inténtalo de nuevo." };
+  const todas = [...new Set([...rutas, ...enCarpeta])];
+  for (let i = 0; i < todas.length; i += 100) {
+    const { error } = await supabase.storage.from(BUCKET_FOTOS).remove(todas.slice(i, i + 100));
+    if (error) return { error: "No se pudieron borrar sus fotos, así que no se eliminó. Inténtalo de nuevo." };
   }
 
-  // Las rutas de las fotos se leen antes: al borrar el alumno se van sus filas (cascade), no los archivos.
-  const { data: fotos } = await supabase.from("fotos_progreso").select("ruta_storage").eq("alumno_id", alumnoId);
-  // Sus planes son solo suyos y la base no deja borrar al alumno mientras existan.
-  const { error: errorPlanes } = await supabase.from("planes").delete().eq("alumno_id", alumnoId);
-  if (errorPlanes) return { error: "No se pudo eliminar al alumno. Inténtalo de nuevo." };
-
-  const { data, error } = await supabase.from("alumnos").delete().eq("id", alumnoId).select("id");
-  if (error?.code === "23503") {
-    return { error: `No se puede eliminar a ${alumno.nombres}: todavía tiene registros asociados. Déjalo archivado.` };
-  }
-  if (error || !data?.length) return { error: "No se pudo eliminar al alumno. Inténtalo de nuevo." };
-
-  const rutas = (fotos ?? []).map((f) => f.ruta_storage).filter(Boolean);
-  if (rutas.length) await supabase.storage.from("fotos-progreso").remove(rutas);
+  const { error } = await supabase.rpc("eliminar_alumno", { p_alumno_id: alumnoId });
+  if (error) return { error: mensajeEliminar(error) };
   redirect("/alumnos?estado=archivado");
 }
 
