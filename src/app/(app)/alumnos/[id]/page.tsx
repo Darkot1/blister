@@ -14,7 +14,7 @@ import { Esqueleto, EsqueletoLista } from "@/components/ui/esqueleto";
 import { obtenerContexto } from "@/lib/sesion";
 import { ETIQUETA_TIPO_OBJETIVO, edad, fechaCorta, fechaHora, numero } from "@/lib/formato";
 import type { MedicionFila } from "@/lib/supabase/tipos-bd";
-import { agregarNota, cambiarEstadoAlumno, registrarMedicion } from "../acciones";
+import { agregarNota, cambiarEstadoAlumno, eliminarAlumno, registrarMedicion } from "../acciones";
 import { BotonCambioEstado, FormularioMedicion, FormularioNota } from "./componentes";
 import { ContactoOculto } from "./contacto";
 import { FotosProgreso } from "./fotos";
@@ -22,6 +22,7 @@ import { PlanAlumno } from "./plan";
 import { CondicionesAlumno } from "./condiciones";
 import { AccesoApp } from "./acceso-app";
 import { FichaIngreso } from "./ficha-ingreso";
+import { EliminarAlumno } from "./eliminar-alumno";
 
 export const metadata: Metadata = { title: "Alumno" };
 
@@ -334,11 +335,18 @@ async function PerfilAlumno({
         <div>
           <p className="text-sm font-semibold">{archivado ? "Alumno archivado" : "Archivar alumno"}</p>
           <p className="text-sm text-tenue">
-            {archivado ? "Reactívalo para volver a agendar y registrar mediciones." : "Deja de aparecer en tus listas; su historial se conserva."}
+            {archivado
+              ? "Reactívalo para volver a agendar y registrar mediciones, o elimínalo para siempre si no tiene sesiones ni citas."
+              : "Deja de aparecer en tus listas; su historial se conserva."}
           </p>
         </div>
         {archivado ? (
-          <BotonCambioEstado accion={cambiarEstadoAlumno.bind(null, alumno.id, "activo")} texto="Reactivar" />
+          <div className="flex flex-wrap items-start gap-2">
+            <BotonCambioEstado accion={cambiarEstadoAlumno.bind(null, alumno.id, "activo")} texto="Reactivar" />
+            <Suspense fallback={null}>
+              <EliminarSiPuede alumnoId={alumno.id} nombre={alumno.nombres} />
+            </Suspense>
+          </div>
         ) : (
           <BotonCambioEstado
             accion={cambiarEstadoAlumno.bind(null, alumno.id, "archivado")}
@@ -350,6 +358,19 @@ async function PerfilAlumno({
       </Tarjeta>
     </>
   );
+}
+
+/** Eliminar solo lo ve el propietario o un administrador (la base tampoco deja a otros). */
+async function EliminarSiPuede({ alumnoId, nombre }: { alumnoId: string; nombre: string }) {
+  const { supabase, usuarioId, organizacionId } = await obtenerContexto();
+  const { data: membresia } = await supabase
+    .from("miembros_organizacion")
+    .select("rol")
+    .eq("organizacion_id", organizacionId)
+    .eq("usuario_id", usuarioId)
+    .maybeSingle();
+  if (membresia?.rol !== "propietario" && membresia?.rol !== "admin") return null;
+  return <EliminarAlumno nombre={nombre} accion={eliminarAlumno.bind(null, alumnoId)} />;
 }
 
 function Cifra({

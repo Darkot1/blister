@@ -9,6 +9,7 @@ import { fechaCorta } from "@/lib/formato";
 import { obtenerContexto, obtenerCuenta } from "@/lib/sesion";
 import { googleConfigurado } from "@/lib/google/calendario";
 import { TarjetaGoogle } from "./google";
+import { TarjetaNombreEspacio } from "./nombre-espacio";
 import { TarjetaPaginaPublica } from "./pagina-publica";
 import { TarjetaPerfil } from "./perfil";
 import { TarjetaTelegram } from "./telegram";
@@ -28,10 +29,13 @@ const PROVEEDOR: Record<string, string> = { email: "Correo y contraseña", googl
 export default function PaginaAjustes({ searchParams }: PageProps<"/configuracion">) {
   return (
     <>
-      <Encabezado titulo="Ajustes" miga="Cuenta" descripcion="Tu perfil, tu página pública, las conexiones con Google y Telegram, y cómo se ve la app." />
+      <Encabezado titulo="Ajustes" miga="Cuenta" descripcion="El nombre de tu espacio, tu perfil, tu página pública, las conexiones con Google y Telegram, y cómo se ve la app." />
       {/* Columnas en minmax(0,…): sin eso, un correo largo ensancha la tarjeta y la página se desplaza de lado en el celular. */}
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="min-w-0 space-y-4">
+          <Suspense fallback={<Esqueleto className="h-40" />}>
+            <NombreEspacio />
+          </Suspense>
           <Suspense fallback={<Esqueleto className="h-48" />}>
             <PaginaPublica />
           </Suspense>
@@ -81,6 +85,16 @@ async function Telegram() {
   const { supabase, usuarioId } = await obtenerContexto();
   const { data } = await supabase.from("conexiones_telegram").select("chat_id, vinculado_en").eq("usuario_id", usuarioId).maybeSingle();
   return <TarjetaTelegram vinculadoEn={data?.chat_id ? data.vinculado_en : null} configurado={telegramConfigurado()} />;
+}
+
+async function NombreEspacio() {
+  const { supabase, usuarioId, organizacionId } = await obtenerContexto();
+  const [{ data: espacio }, { data: membresia }] = await Promise.all([
+    supabase.from("organizaciones").select("nombre").eq("id", organizacionId).single(),
+    supabase.from("miembros_organizacion").select("rol").eq("organizacion_id", organizacionId).eq("usuario_id", usuarioId).maybeSingle(),
+  ]);
+  if (!espacio) return null;
+  return <TarjetaNombreEspacio nombre={espacio.nombre} editable={membresia?.rol === "propietario" || membresia?.rol === "admin"} />;
 }
 
 async function PaginaPublica() {

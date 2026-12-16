@@ -130,6 +130,56 @@ export async function cambiarEstadoAlumno(alumnoId: string, estado: (typeof ESTA
   return {};
 }
 
+const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+
+/**
+ * Elimina para siempre a un alumno archivado, con su ficha de ingreso, sus planes, mediciones, notas y fotos.
+ * Solo propietario o admin (RLS alumnos_eliminar). Si tiene sesiones o citas no se borra: son historial del
+ * espacio (y la base las protege con `on delete restrict`), así que se le dice que lo deje archivado.
+ */
+export async function eliminarAlumno(alumnoId: string): Promise<{ error?: string }> {
+  if (!esId(alumnoId)) return { error: "Alumno no válido." };
+  const { supabase, usuarioId, organizacionId } = await obtenerContexto();
+  const [{ data: membresia }, { data: alumno }, sesiones, citas] = await Promise.all([
+    supabase.from("miembros_organizacion").select("rol").eq("organizacion_id", organizacionId).eq("usuario_id", usuarioId).maybeSingle(),
+    supabase.from("alumnos").select("nombres, estado").eq("id", alumnoId).maybeSingle(),
+    supabase.from("sesiones").select("id", { count: "exact", head: true }).eq("alumno_id", alumnoId),
+    supabase.from("citas").select("id", { count: "exact", head: true }).eq("alumno_id", alumnoId),
+  ]);
+  if (membresia?.rol !== "propietario" && membresia?.rol !== "admin") {
+    return { error: "Solo el propietario o un administrador puede eliminar alumnos." };
+  }
+  if (!alumno) return { error: "No se encontró el alumno." };
+  if (alumno.estado !== "archivado") return { error: "Archívalo primero: solo se eliminan alumnos archivados." };
+  if (sesiones.error || citas.error) return { error: "No se pudo comprobar su historial. Inténtalo de nuevo." };
+
+  const historial = [
+    sesiones.count ? plural(sesiones.count, "sesión registrada", "sesiones registradas") : null,
+    citas.count ? plural(citas.count, "cita", "citas") : null,
+  ].filter(Boolean);
+  if (historial.length) {
+    return {
+      error: `No se puede eliminar a ${alumno.nombres}: tiene ${historial.join(" y ")}. Déjalo archivado para conservar ese historial.`,
+    };
+  }
+
+  // Las rutas de las fotos se leen antes: al borrar el alumno se van sus filas (cascade), no los archivos.
+  const { data: fotos } = await supabase.from("fotos_progreso").select("ruta_storage").eq("alumno_id", alumnoId);
+  // Sus planes son solo suyos y la base no deja borrar al alumno mientras existan.
+  const { error: errorPlanes } = await supabase.from("planes").delete().eq("alumno_id", alumnoId);
+  if (errorPlanes) return { error: "No se pudo eliminar al alumno. Inténtalo de nuevo." };
+
+  const { data, error } = await supabase.from("alumnos").delete().eq("id", alumnoId).select("id");
+  if (error?.code === "23503") {
+    return { error: `No se puede eliminar a ${alumno.nombres}: todavía tiene registros asociados. Déjalo archivado.` };
+  }
+  if (error || !data?.length) return { error: "No se pudo eliminar al alumno. Inténtalo de nuevo." };
+
+  const rutas = (fotos ?? []).map((f) => f.ruta_storage).filter(Boolean);
+  if (rutas.length) await supabase.storage.from("fotos-progreso").remove(rutas);
+  redirect("/alumnos?estado=archivado");
+}
+
 export async function agregarNota(alumnoId: string, _: EstadoFormulario, formData: FormData): Promise<EstadoFormulario> {
   const contenido = String(formData.get("contenido") ?? "").trim();
   if (!contenido) return { errores: { contenido: ["Escribe la nota"] } };
