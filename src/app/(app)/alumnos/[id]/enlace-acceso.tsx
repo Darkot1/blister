@@ -7,7 +7,8 @@ import { crearEnlaceAccesoAlumno } from "../acciones";
 
 /**
  * Genera el enlace de acceso a la app y lo deja listo para copiar o mandar por WhatsApp.
- * El enlace solo se ve aquí, una vez: si se pierde, se genera otro (y el anterior deja de servir).
+ * El enlace solo se ve aquí, una vez (en la base solo queda su huella): si se pierde o se recarga la
+ * página, se genera otro y el anterior deja de servir.
  */
 export function EnlaceAcceso({ alumnoId, nombre, hayPendiente }: { alumnoId: string; nombre: string; hayPendiente: boolean }) {
   const [enlace, setEnlace] = useState<string | null>(null);
@@ -38,7 +39,9 @@ export function EnlaceAcceso({ alumnoId, nombre, hayPendiente }: { alumnoId: str
     const mensaje = `Hola ${nombre}, aquí puedes ver tu plan de entrenamiento de cada día: ${enlace}`;
     return (
       <div className="space-y-2">
-        <p className="text-sm text-grafito">Mándale este enlace. Sirve una vez y vence en 7 días.</p>
+        <p className="text-sm text-grafito">
+          Mándale este enlace a {nombre}. Sirve una vez y vence en 7 días. No lo abras tú: es para su celular.
+        </p>
         <input
           readOnly
           value={enlace}
@@ -71,7 +74,11 @@ export function EnlaceAcceso({ alumnoId, nombre, hayPendiente }: { alumnoId: str
         <Link2 aria-hidden className="size-4" />
         {pendiente ? "Generando…" : hayPendiente ? "Generar un enlace nuevo" : "Invitar a la app"}
       </button>
-      {hayPendiente && <p className="text-xs text-tenue">Ya hay un enlace sin usar. Si generas otro, el anterior deja de servir.</p>}
+      {hayPendiente && (
+        <p className="text-xs text-tenue">
+          Ya hay un enlace sin usar, pero solo se muestra al generarlo. Si no lo guardaste, genera otro: el anterior deja de servir.
+        </p>
+      )}
       {error && <p className="text-sm text-peligro">{error}</p>}
     </div>
   );

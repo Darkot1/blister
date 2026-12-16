@@ -228,7 +228,7 @@ async function PerfilAlumno({
 
       {!archivado && (
         <Suspense fallback={<Esqueleto className="mb-4 h-16 w-full" />}>
-          <AccesoApp supabase={supabase} alumnoId={alumno.id} nombre={alumno.nombres} conectado={Boolean(alumno.usuario_id)} />
+          <AccesoApp supabase={supabase} alumnoId={alumno.id} nombre={alumno.nombres} usuarioId={alumno.usuario_id} />
         </Suspense>
       )}
 

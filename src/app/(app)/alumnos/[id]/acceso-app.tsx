@@ -10,13 +10,22 @@ export async function AccesoApp({
   supabase,
   alumnoId,
   nombre,
-  conectado,
+  usuarioId,
 }: {
   supabase: Contexto["supabase"];
   alumnoId: string;
   nombre: string;
-  conectado: boolean;
+  usuarioId: string | null;
 }) {
+  const conectado = Boolean(usuarioId);
+  // Si la cuenta conectada es de alguien del equipo, el enlace lo abrió el entrenador y no el alumno.
+  const { count: delEquipo } = usuarioId
+    ? await supabase
+        .from("miembros_organizacion")
+        .select("usuario_id", { count: "exact", head: true })
+        .eq("usuario_id", usuarioId)
+    : { count: 0 };
+
   const { data: pendiente } = conectado
     ? { data: null }
     : await supabase
@@ -36,9 +45,11 @@ export async function AccesoApp({
         <div>
           <p className="text-sm font-semibold">App del alumno</p>
           <p className="text-sm text-tenue">
-            {conectado
-              ? `${nombre} ve su plan de cada día, apunta sus entrenos y te cuenta cómo le fue cada semana.`
-              : `Invita a ${nombre} para que vea su plan de cada día desde su celular.`}
+            {delEquipo
+              ? `Quedó conectada una cuenta de tu equipo, no la de ${nombre}. Desconéctala y mándale un enlace nuevo.`
+              : conectado
+                ? `${nombre} ve su plan de cada día, apunta sus entrenos y te cuenta cómo le fue cada semana.`
+                : `Invita a ${nombre} para que vea su plan de cada día desde su celular.`}
           </p>
         </div>
       </div>

@@ -42,8 +42,20 @@ async function Contenido({ params }: { params: PageProps<"/alumno/acceso/[token]
     );
   }
 
+  // Si quien abre el enlace tiene un espacio de trabajo, probablemente es el entrenador probándolo.
+  const { count: espacios } = await supabase
+    .from("miembros_organizacion")
+    .select("usuario_id", { count: "exact", head: true })
+    .eq("usuario_id", data.claims.sub);
+
   return (
     <Caja titulo="Conecta tu cuenta">
+      {Boolean(espacios) && (
+        <p className="mb-4 rounded-[var(--radius-control)] bg-hueso p-3 text-sm text-tinta">
+          Tienes abierta una cuenta de entrenador. Si este enlace es para tu alumno, no lo conectes tú: mándaselo para que lo abra
+          en su celular.
+        </p>
+      )}
       Vas a conectar {correo ? <strong className="font-semibold text-tinta">{correo}</strong> : "esta cuenta"} con tu entrenador. Desde ahí
       verás tu plan de cada día.
       <div className="mt-6 space-y-3">
