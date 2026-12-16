@@ -742,6 +742,10 @@ export type Database = {
       };
       crear_enlace_acceso_alumno: { Args: { p_alumno_id: string }; Returns: string };
       vincular_alumno: { Args: { p_token: string }; Returns: string };
+      eliminar_alumno: {
+        Args: { p_alumno_id: string; p_solo_comprobar?: boolean };
+        Returns: { organizacion_id: string; rutas: string[] };
+      };
       mi_plan_de_hoy: { Args: Record<string, never>; Returns: MiPlanHoy[] };
     };
     Enums: { [_ in never]: never };

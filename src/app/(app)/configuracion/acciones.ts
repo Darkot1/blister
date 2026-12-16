@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { z } from "zod";
 import { esAcento } from "@/lib/acentos";
 import { obtenerContexto } from "@/lib/sesion";
 import { desconectarGoogle } from "@/lib/google/calendario";
@@ -20,6 +21,25 @@ export async function guardarAcento(acento: string): Promise<{ error?: string }>
   const { data, error } = await supabase.from("perfiles").update({ acento }).eq("id", usuarioId).select("id");
   if (error || !data?.length) return { error: "No se pudo guardar el color en tu cuenta. Se usará solo en este dispositivo." };
   return {};
+}
+
+export type EstadoNombreEspacio = { ok?: boolean; error?: string; errores?: { nombre?: string[] }; valores?: { nombre: string } };
+
+const esquemaNombreEspacio = z.string().trim().min(2, "Escribe al menos 2 caracteres.").max(80, "Máximo 80 caracteres.");
+
+/**
+ * Nombre del espacio (el gimnasio, estudio o marca del entrenador). Lo ve el alumno en su ficha de ingreso,
+ * donde autoriza a ese nombre a tratar sus datos, y en su app. Solo propietario o admin (RLS organizaciones_editar).
+ */
+export async function guardarNombreEspacio(_: EstadoNombreEspacio, formData: FormData): Promise<EstadoNombreEspacio> {
+  const valores = { nombre: String(formData.get("nombre") ?? "") };
+  const nombre = esquemaNombreEspacio.safeParse(valores.nombre);
+  if (!nombre.success) return { errores: { nombre: nombre.error.issues.map((i) => i.message) }, valores };
+  const { supabase, organizacionId } = await obtenerContexto();
+  const { data, error } = await supabase.from("organizaciones").update({ nombre: nombre.data }).eq("id", organizacionId).select("id");
+  if (error || !data?.length) return { error: "No se pudo guardar. Solo el propietario o un administrador puede cambiar el nombre.", valores };
+  refresh();
+  return { ok: true, valores: { nombre: nombre.data } };
 }
 
 /** Quita el permiso de Google Calendar. Los eventos ya creados se quedan en el calendario. */
