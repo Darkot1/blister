@@ -7,7 +7,7 @@
 -- ============================================================
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(31);
+select plan(32);
 
 create schema pruebas;
 grant usage on schema pruebas to anon, authenticated;
@@ -118,10 +118,20 @@ select is((public.mi_entreno((select id from pruebas.ids where nombre = 'caro'))
 -- ============================================================
 -- Caro termina
 -- ============================================================
+-- Su entreno de hoy tiene cita en el calendario de Ana.
+reset role;
+insert into public.citas (organizacion_id, entrenador_id, alumno_id, sesion_id, inicia_en, termina_en)
+select organizacion_id, 'aaaaaaaa-0000-4000-8000-0000000000ff', alumno_id, id, now(), now() + interval '1 hour'
+  from public.sesiones where id = (select id from pruebas.ids where nombre = 'caro');
+set local role authenticated;
 select lives_ok($$select public.guardar_mi_entreno((select id from pruebas.ids where nombre = 'caro'), '[]'::jsonb, true, 8, 'Bien')$$,
   'Termina el entreno');
 select is(public.mi_entreno((select id from pruebas.ids where nombre = 'caro')) ->> 'estado', 'completada', 'Queda completada');
 select is(public.mi_entreno((select id from pruebas.ids where nombre = 'caro')) ->> 'comentario', 'Bien', 'Con su comentario');
+reset role;
+select is((select estado from public.citas where sesion_id = (select id from pruebas.ids where nombre = 'caro')), 'completada',
+  'Su cita también queda completada');
+set local role authenticated;
 select throws_ok($$select public.guardar_mi_entreno((select id from pruebas.ids where nombre = 'caro'), '[]'::jsonb)$$,
   'P0001', null, 'Un entreno cerrado ya no se edita');
 select is(public.empezar_mi_entreno('aaaaaaaa-0000-4000-8000-000000000001'), (select id from pruebas.ids where nombre = 'caro'),

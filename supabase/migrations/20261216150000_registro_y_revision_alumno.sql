@@ -254,6 +254,13 @@ begin
          iniciada_en = coalesce(iniciada_en, now()),
          actualizado_en = now()
    where id = v_sesion.id;
+
+  -- Como al terminar desde el panel: la cita de esta sesión también queda completada.
+  if p_terminar then
+    update public.citas
+       set estado = 'completada', actualizado_en = now()
+     where sesion_id = v_sesion.id and estado in ('programada', 'confirmada');
+  end if;
 end;
 $$;
 revoke execute on function public.guardar_mi_entreno(uuid, jsonb, boolean, numeric, text) from public, anon;

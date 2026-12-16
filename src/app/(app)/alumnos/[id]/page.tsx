@@ -23,6 +23,7 @@ import { CondicionesAlumno } from "./condiciones";
 import { AccesoApp } from "./acceso-app";
 import { FichaIngreso } from "./ficha-ingreso";
 import { EliminarAlumno } from "./eliminar-alumno";
+import { LoQueCuenta } from "./lo-que-cuenta";
 
 export const metadata: Metadata = { title: "Alumno" };
 
