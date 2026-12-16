@@ -183,15 +183,6 @@ export function FormularioSolicitud({ slug, entrenador }: { slug: string; entren
                     opciones={[{ valor: "", texto: "Elige uno (opcional)" }, ...Object.entries(ETIQUETA_TIPO_OBJETIVO).map(([valor, texto]) => ({ valor, texto }))]}
                   />
                 </div>
-                <AreaTexto
-                  etiqueta="Lesiones, dolores o condiciones de salud (opcional)"
-                  nombre="lesiones"
-                  rows={2}
-                  maxLength={500}
-                  placeholder="Ej.: me operaron la rodilla derecha hace 2 años, a veces me duele la espalda baja…"
-                  defaultValue={v("lesiones")}
-                  errores={e.lesiones}
-                />
               </m.div>
             )}
           </AnimatePresence>

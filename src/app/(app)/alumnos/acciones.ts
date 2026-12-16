@@ -130,6 +130,52 @@ export async function cambiarEstadoAlumno(alumnoId: string, estado: (typeof ESTA
   return {};
 }
 
+const BUCKET_FOTOS = "fotos-progreso";
+const ERRORES_ELIMINAR = new Set(["P0001", "P0002", "42501"]);
+const mensajeEliminar = (error: { code?: string; message: string }) =>
+  error.code && ERRORES_ELIMINAR.has(error.code) ? error.message : "No se pudo eliminar al alumno. Inténtalo de nuevo.";
+
+/** Archivos en la carpeta de fotos del alumno (fotos-progreso/{espacio}/{alumno}/). null si no se pudo listar. */
+async function fotosEnCarpeta(supabase: Supabase, carpeta: string): Promise<string[] | null> {
+  const rutas: string[] = [];
+  for (let desde = 0; ; desde += 100) {
+    const { data, error } = await supabase.storage.from(BUCKET_FOTOS).list(carpeta, { limit: 100, offset: desde });
+    if (error) return null;
+    for (const archivo of data ?? []) if (archivo.id) rutas.push(`${carpeta}/${archivo.name}`);
+    if (!data || data.length < 100) return rutas;
+  }
+}
+
+/**
+ * Elimina para siempre a un alumno archivado, con su ficha de ingreso, sus planes, mediciones, notas y fotos.
+ * La base (`eliminar_alumno`) decide quién puede y cuándo: propietario o admin, alumno archivado y sin sesiones
+ * ni citas, que son historial del espacio. Va en tres pasos para que un fallo no deje cosas a medias:
+ *   1. Comprueba sin borrar.
+ *   2. Borra sus fotos del almacenamiento; si falla, para ahí y el alumno sigue intacto.
+ *   3. Borra al alumno y sus planes en una transacción que bloquea su fila y repite las comprobaciones.
+ */
+export async function eliminarAlumno(alumnoId: string): Promise<{ error?: string }> {
+  if (!esId(alumnoId)) return { error: "Alumno no válido." };
+  const { supabase } = await obtenerContexto();
+
+  const comprobacion = await supabase.rpc("eliminar_alumno", { p_alumno_id: alumnoId, p_solo_comprobar: true });
+  if (comprobacion.error) return { error: mensajeEliminar(comprobacion.error) };
+  const { organizacion_id, rutas } = comprobacion.data;
+
+  // La carpeta también tiene fotos que pudieron quedar sin fila (por ejemplo, una subida que no terminó).
+  const enCarpeta = await fotosEnCarpeta(supabase, `${organizacion_id}/${alumnoId}`);
+  if (!enCarpeta) return { error: "No se pudieron borrar sus fotos, así que no se eliminó. Inténtalo de nuevo." };
+  const todas = [...new Set([...rutas, ...enCarpeta])];
+  for (let i = 0; i < todas.length; i += 100) {
+    const { error } = await supabase.storage.from(BUCKET_FOTOS).remove(todas.slice(i, i + 100));
+    if (error) return { error: "No se pudieron borrar sus fotos, así que no se eliminó. Inténtalo de nuevo." };
+  }
+
+  const { error } = await supabase.rpc("eliminar_alumno", { p_alumno_id: alumnoId });
+  if (error) return { error: mensajeEliminar(error) };
+  redirect("/alumnos?estado=archivado");
+}
+
 export async function agregarNota(alumnoId: string, _: EstadoFormulario, formData: FormData): Promise<EstadoFormulario> {
   const contenido = String(formData.get("contenido") ?? "").trim();
   if (!contenido) return { errores: { contenido: ["Escribe la nota"] } };

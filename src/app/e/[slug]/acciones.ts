@@ -35,7 +35,6 @@ const esquema = z
         return anios >= 5 && anios <= 100;
       }, "Revisa la fecha."),
     ]),
-    lesiones: z.string().trim().max(500, "Máximo 500 caracteres."),
     mensaje: z.string().trim().max(1000, "Máximo 1000 caracteres."),
     // Autorización de tratamiento de datos (Ley 1581 de 2012): el mensaje puede traer datos de salud.
     autoriza: z.literal("si", "Necesitamos tu autorización para tratar tus datos."),
@@ -62,7 +61,7 @@ export async function enviarSolicitud(slug: string, _: EstadoSolicitud, formData
   if (valores.sitio_web) return { enviada: true };
 
   // Los campos que solo salen al pedir entrenar pueden no venir (al escribir una pregunta).
-  const datos = esquema.safeParse({ fecha_nacimiento: "", lesiones: "", ...valores });
+  const datos = esquema.safeParse({ fecha_nacimiento: "", ...valores });
   if (!datos.success) return { errores: z.flattenError(datos.error).fieldErrors, valores };
 
   const almacen = await cookies();
@@ -86,7 +85,8 @@ export async function enviarSolicitud(slug: string, _: EstadoSolicitud, formData
     p_mensaje: datos.data.mensaje,
     p_autoriza: true,
     p_fecha_nacimiento: datos.data.fecha_nacimiento || null,
-    p_lesiones: datos.data.lesiones,
+    // Las lesiones ya no se piden aquí: se preguntan en la ficha de ingreso, con su autorización de salud.
+    p_lesiones: "",
   });
   if (error) {
     return { error: CODIGOS_CON_MENSAJE.has(error.code) ? error.message : "No se pudo enviar. Inténtalo de nuevo en un momento.", valores };
