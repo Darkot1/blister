@@ -75,6 +75,7 @@ function Resumen({ entreno }: { entreno: MiEntreno }) {
                     <Check aria-hidden className="size-3.5 text-exito" />
                     Serie {s.numero_serie}: {s.peso !== null ? `${numero(s.peso, 2)} ${s.unidad_peso}` : "sin peso"}
                     {s.repeticiones !== null && ` × ${s.repeticiones}`}
+                    {s.rpe !== null && <span className="text-tenue"> · {s.rpe >= 10 ? "al fallo" : `sobraban ${numero(10 - s.rpe)}`}</span>}
                   </li>
                 ))}
               </ol>

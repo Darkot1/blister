@@ -24,6 +24,7 @@ import { AccesoApp } from "./acceso-app";
 import { FichaIngreso } from "./ficha-ingreso";
 import { EliminarAlumno } from "./eliminar-alumno";
 import { LoQueCuenta } from "./lo-que-cuenta";
+import { SiguienteCarga } from "./siguiente-carga";
 
 export const metadata: Metadata = { title: "Alumno" };
 
@@ -234,6 +235,11 @@ async function PerfilAlumno({
 
       <Suspense fallback={<Esqueleto className="mb-4 h-48 w-full" />}>
         <PlanAlumno supabase={supabase} alumnoId={alumno.id} nombre={alumno.nombres} archivado={archivado} />
+      </Suspense>
+
+      {/* Qué peso proponer la próxima vez, según lo que hizo y cuánto le sobraba. */}
+      <Suspense fallback={null}>
+        <SiguienteCarga supabase={supabase} alumnoId={alumno.id} nombre={alumno.nombres} archivado={archivado} />
       </Suspense>
 
       {/* Lo que el alumno apunta desde su app: revisión semanal y entrenos registrados por él. */}

@@ -349,6 +349,23 @@ export async function desconectarCuentaAlumno(alumnoId: string): Promise<{ error
   refresh();
 }
 
+/**
+ * Pasa al plan el peso que sugiere «Siguiente carga». Solo cambia el peso de ese ejercicio del plan
+ * (la RLS deja tocar solo planes del propio espacio); el entrenador puede volver a editarlo cuando quiera.
+ */
+export async function usarCargaSugerida(alumnoId: string, planEjercicioId: string, peso: number): Promise<{ error?: string } | void> {
+  if (!esId(alumnoId) || !esId(planEjercicioId)) return { error: "Ejercicio no válido." };
+  if (!Number.isFinite(peso) || peso <= 0 || peso > 2000) return { error: "Peso no válido." };
+  const { supabase } = await obtenerContexto();
+  const { data, error } = await supabase
+    .from("plan_ejercicios")
+    .update({ peso: Math.round(peso * 100) / 100 })
+    .eq("id", planEjercicioId)
+    .select("id");
+  if (error || !data?.length) return { error: ERROR_GENERICO };
+  refresh();
+}
+
 // ---------- Ficha de ingreso ----------
 
 /**

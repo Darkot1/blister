@@ -82,6 +82,16 @@ export async function salirAlumno(token?: unknown) {
 
 const esUuid = (valor: unknown): valor is string => typeof valor === "string" && /^[0-9a-f-]{36}$/i.test(valor);
 
+/**
+ * "¿Cuántas más podías?" → esfuerzo de la serie (1 a 10, 10 = al fallo). "4" significa 4 o más.
+ * Vacío → null; otra cosa → NaN (para avisar).
+ */
+function esfuerzoDe(valor: FormDataEntryValue | null) {
+  const texto = typeof valor === "string" ? valor.trim() : "";
+  if (!texto) return null;
+  return /^[0-4]$/.test(texto) ? 10 - Number(texto) : Number.NaN;
+}
+
 /** "62,5" o "62.5" → 62.5; vacío → null; lo que no es número → NaN (para avisar). */
 function numeroDe(valor: FormDataEntryValue | null) {
   const texto = String(valor ?? "").trim().replace(",", ".");
@@ -114,9 +124,14 @@ export async function guardarMiEntreno(sesionId: string, _: EstadoFormulario, fo
     peso: numeroDe(formData.get(`peso-${id}`)),
     repeticiones: numeroDe(formData.get(`reps-${id}`)),
     completada: formData.get(`hecha-${id}`) === "on",
+    rpe: esfuerzoDe(formData.get(`mas-${id}`)),
   }));
   const malas = series.some(
-    (s) => Number.isNaN(s.peso) || Number.isNaN(s.repeticiones) || (s.repeticiones !== null && !Number.isInteger(s.repeticiones)),
+    (s) =>
+      Number.isNaN(s.peso) ||
+      Number.isNaN(s.repeticiones) ||
+      Number.isNaN(s.rpe) ||
+      (s.repeticiones !== null && !Number.isInteger(s.repeticiones)),
   );
   if (malas) return { error: "Revisa los números: el peso puede llevar decimales y las repeticiones van sin ellos.", valores };
 
