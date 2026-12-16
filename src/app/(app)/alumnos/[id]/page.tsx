@@ -34,6 +34,7 @@ import { AccesoApp } from "./acceso-app";
 import { FichaIngreso } from "./ficha-ingreso";
 import { EliminarAlumno } from "./eliminar-alumno";
 import { LoQueCuenta } from "./lo-que-cuenta";
+import { CuotasAlumno } from "./cuotas";
 import { SiguienteCarga } from "./siguiente-carga";
 
 export const metadata: Metadata = { title: "Alumno" };
@@ -254,6 +255,9 @@ async function PerfilAlumno({
         </Suspense>
       )}
 
+      <Suspense fallback={<Esqueleto className="mb-4 h-24 w-full" />}>
+        <CuotasAlumno supabase={supabase} alumnoId={alumno.id} nombre={alumno.nombres} archivado={archivado} />
+      </Suspense>
       <Suspense fallback={<Esqueleto className="mb-4 h-48 w-full" />}>
         <PlanAlumno supabase={supabase} alumnoId={alumno.id} nombre={alumno.nombres} archivado={archivado} />
       </Suspense>

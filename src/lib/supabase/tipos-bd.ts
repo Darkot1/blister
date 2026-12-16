@@ -35,6 +35,34 @@ export type CondicionFila = {
 };
 
 /** Fila de la RPC admin_usuarios (superadministrador). */
+/** Cuota de un alumno: monto, vencimiento y, si ya se pagó, cuándo y cómo. */
+export type CuotaFila = {
+  id: string;
+  organizacion_id: string;
+  alumno_id: string;
+  concepto: string;
+  monto: number;
+  moneda: string;
+  vence_el: string;
+  pagada_en: string | null;
+  metodo: "efectivo" | "transferencia" | "tarjeta" | "otro" | null;
+  notas: string | null;
+  creado_por: string | null;
+  creado_en: string;
+  actualizado_en: string;
+};
+
+/** Cuota pendiente que ve el alumno en su app (mis_cuotas). */
+export type MiCuota = {
+  id: string;
+  espacio: string;
+  concepto: string;
+  monto: number;
+  moneda: string;
+  vence_el: string;
+  vencida: boolean;
+};
+
 export type UsuarioAdmin = {
   id: string;
   nombres: string;
@@ -621,6 +649,7 @@ export type Database = {
         Opcional<ConexionTelegramFila, "chat_id" | "codigo" | "codigo_expira_en" | "vinculado_en" | "ultimo_resumen" | "ultimo_resumen_semanal" | "creado_en" | "actualizado_en">
       >;
       fotos_progreso: Tabla<FotoProgresoFila, Opcional<FotoProgresoFila, "id" | "subida_por" | "capturada_en" | "visibilidad" | "notas" | "creado_en">>;
+      cuotas: Tabla<CuotaFila, Opcional<CuotaFila, "id" | "moneda" | "pagada_en" | "metodo" | "notas" | "creado_por" | "creado_en" | "actualizado_en">>;
       citas: Tabla<
         CitaFila,
         Opcional<CitaFila, "id" | "sesion_id" | "tipo" | "estado" | "notas" | "google_evento_id" | "google_error" | "google_pendiente" | "google_avisar" | "creado_en" | "actualizado_en">
@@ -807,6 +836,8 @@ export type Database = {
         Returns: undefined;
       };
       mi_revision_semanal: { Args: { p_alumno_id: string }; Returns: MiRevisionSemanal };
+      mis_cuotas: { Args: Record<string, never>; Returns: MiCuota[] };
+      registrar_pago_cuota: { Args: { p_cuota_id: string; p_metodo?: string | null; p_siguiente?: boolean }; Returns: string | null };
       guardar_mi_revision: {
         Args: { p_alumno_id: string; p_sueno: number; p_alimentacion: number; p_energia: number; p_peso_kg?: number | null; p_comentario?: string | null };
         Returns: undefined;
