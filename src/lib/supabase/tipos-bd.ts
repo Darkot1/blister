@@ -332,6 +332,21 @@ export type CitaFila = {
   google_error: string | null;
   google_pendiente: boolean;
   google_avisar: boolean;
+  /** La reservó el alumno desde su app. */
+  reservada_por_alumno: boolean;
+  creado_en: string;
+  actualizado_en: string;
+};
+
+/** Horas libres de un entrenador en un día de la semana (1 = lunes, 7 = domingo). */
+export type HorarioReservaFila = {
+  id: string;
+  organizacion_id: string;
+  entrenador_id: string;
+  dia_semana: number;
+  desde: string;
+  hasta: string;
+  duracion_minutos: number;
   creado_en: string;
   actualizado_en: string;
 };
@@ -604,6 +619,17 @@ export type MiRevisionSemanal = {
   revision: Pick<RevisionSemanalFila, "sueno" | "alimentacion" | "energia" | "peso_kg" | "comentario"> | null;
 };
 
+/** Turnos libres y reservas del alumno (mis_turnos). */
+export type MisTurnos = {
+  zona_horaria: string;
+  /** El espacio tiene horas abiertas para reservar. */
+  abierto: boolean;
+  entrenadores: { id: string; nombre: string | null }[];
+  turnos: { entrenador_id: string; inicia_en: string; termina_en: string }[];
+  reservas: { id: string; inicia_en: string; termina_en: string; entrenador: string | null; mia: boolean; cancelable: boolean }[];
+  maximo: number;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -652,7 +678,7 @@ export type Database = {
       cuotas: Tabla<CuotaFila, Opcional<CuotaFila, "id" | "moneda" | "pagada_en" | "metodo" | "notas" | "creado_por" | "creado_en" | "actualizado_en">>;
       citas: Tabla<
         CitaFila,
-        Opcional<CitaFila, "id" | "sesion_id" | "tipo" | "estado" | "notas" | "google_evento_id" | "google_error" | "google_pendiente" | "google_avisar" | "creado_en" | "actualizado_en">
+        Opcional<CitaFila, "id" | "sesion_id" | "tipo" | "estado" | "notas" | "google_evento_id" | "google_error" | "google_pendiente" | "google_avisar" | "reservada_por_alumno" | "creado_en" | "actualizado_en">
       >;
       ejercicios: Tabla<
         EjercicioFila,
@@ -693,6 +719,7 @@ export type Database = {
         SesionFila,
         Opcional<SesionFila, "id" | "plan_id" | "plan_dia_id" | "programada_para" | "iniciada_en" | "completada_en" | "estado" | "rpe_sesion" | "notas" | "registrada_por_alumno" | "comentario_alumno" | "creado_en" | "actualizado_en">
       >;
+      horarios_reserva: Tabla<HorarioReservaFila, Opcional<HorarioReservaFila, "id" | "duracion_minutos" | "creado_en" | "actualizado_en">>;
       revisiones_semanales: Tabla<RevisionSemanalFila, Opcional<RevisionSemanalFila, "id" | "peso_kg" | "medicion_id" | "comentario" | "creado_en" | "actualizado_en">>;
       sesion_ejercicios: Tabla<SesionEjercicioFila, Opcional<SesionEjercicioFila, "id" | "plan_ejercicio_id" | "orden" | "notas" | "prescripcion">>;
       sesion_series: Tabla<
@@ -836,8 +863,9 @@ export type Database = {
         Returns: undefined;
       };
       mi_revision_semanal: { Args: { p_alumno_id: string }; Returns: MiRevisionSemanal };
-      mis_cuotas: { Args: Record<string, never>; Returns: MiCuota[] };
-      registrar_pago_cuota: { Args: { p_cuota_id: string; p_metodo?: string | null; p_siguiente?: boolean }; Returns: string | null };
+      mis_turnos: { Args: { p_alumno_id: string }; Returns: MisTurnos };
+      reservar_turno: { Args: { p_alumno_id: string; p_entrenador_id: string; p_inicia_en: string }; Returns: string };
+      cancelar_mi_reserva: { Args: { p_cita_id: string }; Returns: undefined };
       guardar_mi_revision: {
         Args: { p_alumno_id: string; p_sueno: number; p_alimentacion: number; p_energia: number; p_peso_kg?: number | null; p_comentario?: string | null };
         Returns: undefined;

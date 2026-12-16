@@ -14,6 +14,7 @@ import { montoTexto, textoVencimiento } from "@/lib/cuotas";
 import { fechaCorta } from "@/lib/formato";
 import { salirAlumno } from "./acciones";
 import { BotonEmpezarEntreno } from "./formularios";
+import { ProximaReserva } from "./proxima-reserva";
 
 export const metadata: Metadata = { title: "Mi plan" };
 
@@ -134,6 +135,9 @@ function PlanDeUnEspacio({ entrada, varios }: { entrada: MiPlanHoy; varios: bool
       )}
 
       <RevisionSemana entrada={entrada} varios={varios} />
+      <Suspense fallback={null}>
+        <ProximaReserva alumnoId={entrada.alumno_id} varios={varios} />
+      </Suspense>
     </section>
   );
 }
