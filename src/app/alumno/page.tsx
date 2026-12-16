@@ -1,22 +1,25 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { LogOut, PlayCircle } from "lucide-react";
+import Link from "next/link";
+import { CheckCircle2, LogOut, MessageSquareText, PlayCircle } from "lucide-react";
 import { Pulso } from "@/components/ui/movimiento";
-import { clasesBoton } from "@/components/ui/boton";
+import { clasesBoton, EnlaceBoton } from "@/components/ui/boton";
+import { Aviso } from "@/components/ui/aviso";
 import { prescripcion, videoSeguro, descanso } from "@/lib/alumno/plan-hoy";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
 import type { BloqueDelDia, MiPlanHoy } from "@/lib/supabase/tipos-bd";
 import { salirAlumno } from "./acciones";
+import { BotonEmpezarEntreno } from "./formularios";
 
 export const metadata: Metadata = { title: "Mi plan" };
 
-/** Lo que ve el alumno al entrar: su plan activo y el día que le toca hoy. Solo lectura. */
-export default function PaginaAlumno() {
+/** Lo que ve el alumno al entrar: su plan activo, el día que le toca hoy, registrar el entreno y la revisión semanal. */
+export default function PaginaAlumno({ searchParams }: PageProps<"/alumno">) {
   return (
     <>
       <Suspense fallback={<Pulso className="h-96 rounded-[var(--radius-tarjeta)] bg-tinta/[0.06]" />}>
-        <Contenido />
+        <Contenido searchParams={searchParams} />
       </Suspense>
       <form action={salirAlumno} className="mt-8 flex justify-center">
         <button type="submit" className={clasesBoton("secundario", "h-9 text-sm")}>
@@ -27,7 +30,8 @@ export default function PaginaAlumno() {
   );
 }
 
-async function Contenido() {
+async function Contenido({ searchParams }: { searchParams: PageProps<"/alumno">["searchParams"] }) {
+  const parametros = await searchParams;
   const supabase = await crearClienteServidor();
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims?.claims?.sub) redirect("/alumno/ingresar");
@@ -46,6 +50,8 @@ async function Contenido() {
 
   return (
     <div className="space-y-8">
+      {parametros.entreno === "listo" && <Aviso tipo="exito">Listo, tu entreno quedó registrado. Tu entrenador ya lo puede ver.</Aviso>}
+      {parametros.revision === "lista" && <Aviso tipo="exito">Gracias, tu entrenador ya puede ver cómo te fue esta semana.</Aviso>}
       {entradas.map((e) => (
         <PlanDeUnEspacio key={e.alumno_id} entrada={e} varios={entradas.length > 1} />
       ))}
@@ -104,13 +110,50 @@ function PlanDeUnEspacio({ entrada, varios }: { entrada: MiPlanHoy; varios: bool
               ) : (
                 <p className="p-5 text-sm text-tenue">Este día aún no tiene ejercicios.</p>
               )}
+              {plan.hoy.bloques.length > 0 && (
+                <div className="border-t border-linea p-5">
+                  {entrada.entreno?.estado === "completada" ? (
+                    <Link href={`/alumno/entreno/${entrada.entreno.id}`} className="flex items-center gap-2 text-sm font-medium text-tinta hover:underline">
+                      <CheckCircle2 aria-hidden className="size-4 text-exito" /> Ya registraste el entreno de hoy. Ver lo que hiciste
+                    </Link>
+                  ) : (
+                    <BotonEmpezarEntreno alumnoId={entrada.alumno_id}
+                      texto={entrada.entreno ? "Seguir registrando mi entreno" : "Registrar mi entreno"} />
+                  )}
+                </div>
+              )}
             </div>
           ) : (
             <p className="rounded-[var(--radius-tarjeta)] bg-superficie p-5 text-sm text-tenue ring-1 ring-linea">Tu plan aún no tiene días.</p>
           )}
         </div>
       )}
+
+      <RevisionSemana entrada={entrada} varios={varios} />
     </section>
+  );
+}
+
+/** Recordatorio de la revisión semanal: pendiente o ya enviada (se puede corregir hasta el domingo). */
+function RevisionSemana({ entrada, varios }: { entrada: MiPlanHoy; varios: boolean }) {
+  const href = varios ? `/alumno/revision?alumno=${entrada.alumno_id}` : "/alumno/revision";
+  return (
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-tarjeta)] bg-superficie p-5 ring-1 ring-linea">
+      <div className="flex min-w-0 items-start gap-3">
+        <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-[var(--radius-control)] bg-hueso text-grafito">
+          {entrada.revision_semana ? <CheckCircle2 className="size-4 text-exito" /> : <MessageSquareText className="size-4" />}
+        </span>
+        <div>
+          <p className="text-sm font-semibold">Tu semana</p>
+          <p className="text-sm text-tenue">
+            {entrada.revision_semana ? "Ya le contaste a tu entrenador cómo te fue." : "Cuéntale a tu entrenador cómo dormiste, comiste y te sentiste."}
+          </p>
+        </div>
+      </div>
+      <EnlaceBoton href={href} variante={entrada.revision_semana ? "secundario" : "placa"} className="h-9">
+        {entrada.revision_semana ? "Corregir" : "Contar mi semana"}
+      </EnlaceBoton>
+    </div>
   );
 }
 

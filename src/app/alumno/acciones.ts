@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
@@ -69,4 +70,103 @@ export async function salirAlumno(token?: unknown) {
   const supabase = await crearClienteServidor();
   await supabase.auth.signOut();
   redirect(esTokenAcceso(token) ? `/alumno/acceso/${token}` : "/alumno/ingresar");
+}
+
+const esUuid = (valor: unknown): valor is string => typeof valor === "string" && /^[0-9a-f-]{36}$/i.test(valor);
+
+/** "62,5" o "62.5" → 62.5; vacío → null; lo que no es número → NaN (para avisar). */
+function numeroDe(valor: FormDataEntryValue | null) {
+  const texto = String(valor ?? "").trim().replace(",", ".");
+  if (!texto) return null;
+  return /^\d+(\.\d+)?$/.test(texto) ? Number(texto) : Number.NaN;
+}
+
+/** Empieza (o retoma) el entreno de hoy y lleva a registrarlo. */
+export async function empezarMiEntreno(alumnoId: string): Promise<{ error?: string } | void> {
+  if (!esUuid(alumnoId)) return { error: "No se pudo empezar el entreno." };
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.rpc("empezar_mi_entreno", { p_alumno_id: alumnoId });
+  if (error || !data) {
+    // P0001: mensajes escritos para el alumno (sin plan, sin días, ya registrado por el entrenador).
+    return { error: error?.code === "P0001" ? error.message : "No se pudo empezar el entreno. Inténtalo de nuevo." };
+  }
+  redirect(`/alumno/entreno/${data}`);
+}
+
+/** Guarda las series del entreno; con el botón "Terminar", además lo cierra. */
+export async function guardarMiEntreno(sesionId: string, _: EstadoFormulario, formData: FormData): Promise<EstadoFormulario> {
+  // Si algo falla, el formulario vuelve con lo que escribió (React lo limpia al terminar la acción).
+  const valores = Object.fromEntries(
+    [...formData.entries()].flatMap(([k, v]) => (typeof v === "string" && k !== "serie" && !k.startsWith("$") ? [[k, v]] : [])),
+  );
+  if (!esUuid(sesionId)) return { error: "No se pudo guardar.", valores };
+  const ids = formData.getAll("serie").filter(esUuid);
+  const series = ids.map((id) => ({
+    id,
+    peso: numeroDe(formData.get(`peso-${id}`)),
+    repeticiones: numeroDe(formData.get(`reps-${id}`)),
+    completada: formData.get(`hecha-${id}`) === "on",
+  }));
+  const malas = series.some(
+    (s) => Number.isNaN(s.peso) || Number.isNaN(s.repeticiones) || (s.repeticiones !== null && !Number.isInteger(s.repeticiones)),
+  );
+  if (malas) return { error: "Revisa los números: el peso puede llevar decimales y las repeticiones van sin ellos.", valores };
+
+  const rpe = numeroDe(formData.get("rpe"));
+  if (Number.isNaN(rpe) || (rpe !== null && rpe > 10)) return { error: "El esfuerzo va de 0 a 10.", valores };
+  const comentario = String(formData.get("comentario") ?? "").trim();
+  if (comentario.length > 1000) return { error: "El comentario es muy largo: usa menos de 1000 caracteres.", valores };
+  const terminar = formData.get("terminar") === "1";
+
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.rpc("guardar_mi_entreno", {
+    p_sesion_id: sesionId,
+    p_series: series,
+    p_terminar: terminar,
+    p_rpe: rpe,
+    p_comentario: comentario || null,
+  });
+  if (error) {
+    return { error: error.code === "P0001" || error.code === "22023" ? error.message : "No se pudo guardar. Inténtalo de nuevo.", valores };
+  }
+  if (terminar) redirect("/alumno?entreno=listo");
+  refresh();
+  return { ok: true };
+}
+
+const esquemaRevision = z.object({
+  sueno: z.coerce.number().int().min(1, "Elige del 1 al 5").max(5, "Elige del 1 al 5"),
+  alimentacion: z.coerce.number().int().min(1, "Elige del 1 al 5").max(5, "Elige del 1 al 5"),
+  energia: z.coerce.number().int().min(1, "Elige del 1 al 5").max(5, "Elige del 1 al 5"),
+  comentario: z.string().trim().max(1000, "Usa menos de 1000 caracteres"),
+});
+
+/** Envía (o corrige) la revisión de esta semana. */
+export async function guardarMiRevision(alumnoId: string, _: EstadoFormulario, formData: FormData): Promise<EstadoFormulario> {
+  const valores = Object.fromEntries(["sueno", "alimentacion", "energia", "peso", "comentario"].map((k) => [k, String(formData.get(k) ?? "")]));
+  if (!esUuid(alumnoId)) return { error: "No se pudo enviar.", valores };
+  const datos = esquemaRevision.safeParse({
+    sueno: formData.get("sueno") ?? 0,
+    alimentacion: formData.get("alimentacion") ?? 0,
+    energia: formData.get("energia") ?? 0,
+    comentario: formData.get("comentario") ?? "",
+  });
+  const peso = numeroDe(formData.get("peso"));
+  const errores = datos.success ? {} : z.flattenError(datos.error).fieldErrors;
+  const pesoMalo = Number.isNaN(peso) || (peso !== null && (peso < 20 || peso > 400));
+  if (!datos.success || pesoMalo) {
+    return { errores: { ...errores, ...(pesoMalo ? { peso: ["Escribe tu peso en kilos, por ejemplo 72,5"] } : {}) }, valores };
+  }
+
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.rpc("guardar_mi_revision", {
+    p_alumno_id: alumnoId,
+    p_sueno: datos.data.sueno,
+    p_alimentacion: datos.data.alimentacion,
+    p_energia: datos.data.energia,
+    p_peso_kg: peso,
+    p_comentario: datos.data.comentario || null,
+  });
+  if (error) return { error: error.code === "22023" ? error.message : "No se pudo enviar. Inténtalo de nuevo.", valores };
+  redirect("/alumno?revision=lista");
 }

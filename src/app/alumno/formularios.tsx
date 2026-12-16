@@ -6,7 +6,7 @@ import { BotonEnvio } from "@/components/ui/boton-envio";
 import { BotonAccion } from "@/components/ui/boton-accion";
 import { Aviso } from "@/components/ui/aviso";
 import type { EstadoFormulario } from "@/lib/validaciones/alumno";
-import { conectarAlumno, pedirEnlaceAlumno } from "./acciones";
+import { conectarAlumno, empezarMiEntreno, pedirEnlaceAlumno } from "./acciones";
 
 const inicial: EstadoFormulario = {};
 
@@ -46,6 +46,15 @@ export function BotonConectar({ token }: { token: string }) {
   return (
     <BotonAccion accion={() => conectarAlumno(token)} variante="primario" textoPendiente="Conectando…" className="w-full">
       Conectar mi cuenta
+    </BotonAccion>
+  );
+}
+
+/** Empieza (o retoma) el entreno de hoy; si no se puede (sin plan, ya registrado), dice por qué. */
+export function BotonEmpezarEntreno({ alumnoId, texto }: { alumnoId: string; texto: string }) {
+  return (
+    <BotonAccion accion={empezarMiEntreno.bind(null, alumnoId)} variante="primario" textoPendiente="Abriendo…" className="w-full">
+      {texto}
     </BotonAccion>
   );
 }

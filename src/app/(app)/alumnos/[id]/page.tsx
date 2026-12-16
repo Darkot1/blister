@@ -22,6 +22,7 @@ import { PlanAlumno } from "./plan";
 import { CondicionesAlumno } from "./condiciones";
 import { AccesoApp } from "./acceso-app";
 import { FichaIngreso } from "./ficha-ingreso";
+import { LoQueCuenta } from "./lo-que-cuenta";
 
 export const metadata: Metadata = { title: "Alumno" };
 
@@ -232,6 +233,11 @@ async function PerfilAlumno({
 
       <Suspense fallback={<Esqueleto className="mb-4 h-48 w-full" />}>
         <PlanAlumno supabase={supabase} alumnoId={alumno.id} nombre={alumno.nombres} archivado={archivado} />
+      </Suspense>
+
+      {/* Lo que el alumno apunta desde su app: revisión semanal y entrenos registrados por él. */}
+      <Suspense fallback={<Esqueleto className="mb-4 h-32 w-full" />}>
+        <LoQueCuenta supabase={supabase} alumnoId={alumno.id} nombre={alumno.nombres} conectado={Boolean(alumno.usuario_id)} />
       </Suspense>
 
       <div className="grid items-start gap-3 sm:gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">

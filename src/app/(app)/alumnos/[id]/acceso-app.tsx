@@ -37,7 +37,7 @@ export async function AccesoApp({
           <p className="text-sm font-semibold">App del alumno</p>
           <p className="text-sm text-tenue">
             {conectado
-              ? `${nombre} ve su plan de cada día desde su celular.`
+              ? `${nombre} ve su plan de cada día, apunta sus entrenos y te cuenta cómo le fue cada semana.`
               : `Invita a ${nombre} para que vea su plan de cada día desde su celular.`}
           </p>
         </div>
