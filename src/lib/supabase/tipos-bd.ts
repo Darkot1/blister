@@ -348,6 +348,27 @@ export type SesionFila = {
   estado: string;
   rpe_sesion: number | null;
   notas: string | null;
+  /** true si el alumno la registró desde su vista. */
+  registrada_por_alumno: boolean;
+  /** Lo que escribió el alumno al terminar (aparte de las notas del equipo). */
+  comentario_alumno: string | null;
+  creado_en: string;
+  actualizado_en: string;
+};
+
+/** Revisión semanal que envía el alumno: del 1 al 5, peso opcional. Solo lectura para el equipo. */
+export type RevisionSemanalFila = {
+  id: string;
+  organizacion_id: string;
+  alumno_id: string;
+  /** El lunes de esa semana (YYYY-MM-DD). */
+  semana: string;
+  sueno: number;
+  alimentacion: number;
+  energia: number;
+  peso_kg: number | null;
+  medicion_id: string | null;
+  comentario: string | null;
   creado_en: string;
   actualizado_en: string;
 };
@@ -516,12 +537,43 @@ export type MiPlanHoy = {
   alumno_id: string;
   nombres: string;
   espacio: string;
+  /** El entreno de hoy que registró él, si lo hay. */
+  entreno: { id: string; estado: "en_curso" | "completada" } | null;
+  /** Si ya envió la revisión de esta semana. */
+  revision_semana: boolean;
   plan: {
     nombre: string;
     descripcion: string | null;
     dias: { id: string; nombre: string; hoy: boolean }[];
     hoy: { nombre: string; descripcion: string | null; bloques: BloqueDelDia[] } | null;
   } | null;
+};
+
+/** Un entreno que el alumno registra (mi_entreno). */
+export type MiEntreno = {
+  id: string;
+  alumno_id: string;
+  estado: "en_curso" | "completada";
+  completada_en: string | null;
+  rpe: number | null;
+  comentario: string | null;
+  dia: string | null;
+  ejercicios: {
+    id: string;
+    nombre: string;
+    video_url: string | null;
+    instrucciones: string | null;
+    prescripcion: Pick<EjercicioDelDia, "series" | "repeticiones" | "peso" | "unidad_peso" | "descanso_segundos" | "tempo" | "rir" | "rpe" | "notas"> | null;
+    series: { id: string; numero_serie: number; peso: number | null; unidad_peso: "kg" | "lb"; repeticiones: number | null; completada: boolean }[];
+  }[];
+};
+
+/** La revisión de esta semana del alumno (mi_revision_semanal). */
+export type MiRevisionSemanal = {
+  alumno_id: string;
+  nombres: string;
+  semana: string;
+  revision: Pick<RevisionSemanalFila, "sueno" | "alimentacion" | "energia" | "peso_kg" | "comentario"> | null;
 };
 
 export type Database = {
@@ -610,8 +662,9 @@ export type Database = {
       >;
       sesiones: Tabla<
         SesionFila,
-        Opcional<SesionFila, "id" | "plan_id" | "plan_dia_id" | "programada_para" | "iniciada_en" | "completada_en" | "estado" | "rpe_sesion" | "notas" | "creado_en" | "actualizado_en">
+        Opcional<SesionFila, "id" | "plan_id" | "plan_dia_id" | "programada_para" | "iniciada_en" | "completada_en" | "estado" | "rpe_sesion" | "notas" | "registrada_por_alumno" | "comentario_alumno" | "creado_en" | "actualizado_en">
       >;
+      revisiones_semanales: Tabla<RevisionSemanalFila, Opcional<RevisionSemanalFila, "id" | "peso_kg" | "medicion_id" | "comentario" | "creado_en" | "actualizado_en">>;
       sesion_ejercicios: Tabla<SesionEjercicioFila, Opcional<SesionEjercicioFila, "id" | "plan_ejercicio_id" | "orden" | "notas" | "prescripcion">>;
       sesion_series: Tabla<
         SesionSerieFila,
@@ -747,6 +800,17 @@ export type Database = {
         Returns: { organizacion_id: string; rutas: string[] };
       };
       mi_plan_de_hoy: { Args: Record<string, never>; Returns: MiPlanHoy[] };
+      empezar_mi_entreno: { Args: { p_alumno_id: string }; Returns: string };
+      mi_entreno: { Args: { p_sesion_id: string }; Returns: MiEntreno };
+      guardar_mi_entreno: {
+        Args: { p_sesion_id: string; p_series: { id: string; peso: number | null; repeticiones: number | null; completada: boolean }[]; p_terminar?: boolean; p_rpe?: number | null; p_comentario?: string | null };
+        Returns: undefined;
+      };
+      mi_revision_semanal: { Args: { p_alumno_id: string }; Returns: MiRevisionSemanal };
+      guardar_mi_revision: {
+        Args: { p_alumno_id: string; p_sueno: number; p_alimentacion: number; p_energia: number; p_peso_kg?: number | null; p_comentario?: string | null };
+        Returns: undefined;
+      };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };

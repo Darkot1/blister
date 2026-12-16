@@ -104,9 +104,20 @@ async function Sesion({ params }: { params: PageProps<"/sesiones/[id]">["params"
               <span aria-hidden className={`size-1.5 rounded-[1px] ${MARCA[sesion.estado] ?? "bg-tenue/60"}`} />
               {ESTADO[sesion.estado] ?? sesion.estado}
             </span>
+            {sesion.registrada_por_alumno && (
+              <span className="inline-flex h-6 items-center rounded-[var(--radius-chip)] bg-hueso px-2 text-xs font-medium text-grafito">
+                La registró {alumno?.nombres ?? "el alumno"}
+              </span>
+            )}
           </span>
         }
       />
+      {sesion.comentario_alumno && (
+        <figure className="mb-4 rounded-[var(--radius-tarjeta)] bg-superficie p-4 ring-1 ring-linea">
+          <figcaption className="text-xs text-tenue">{alumno ? `${alumno.nombres} escribió` : "El alumno escribió"}</figcaption>
+          <blockquote className="mt-1 text-sm whitespace-pre-line text-tinta">{sesion.comentario_alumno}</blockquote>
+        </figure>
+      )}
       {alumno && (
         <ResumenCondiciones alumno={alumno.nombres} condiciones={condiciones} href={`/alumnos/${alumno.id}#condiciones`} className="mb-4" />
       )}

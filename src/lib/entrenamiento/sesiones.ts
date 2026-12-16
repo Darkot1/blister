@@ -34,7 +34,7 @@ const COLUMNAS_SERIE = "id, sesion_ejercicio_id, numero_serie, peso, unidad_peso
 export async function cargarSesion(supabase: Supabase, sesionId: string) {
   const { data: sesion } = await supabase
     .from("sesiones")
-    .select("id, alumno_id, plan_id, plan_dia_id, programada_para, iniciada_en, completada_en, estado, rpe_sesion, notas")
+    .select("id, alumno_id, plan_id, plan_dia_id, programada_para, iniciada_en, completada_en, estado, rpe_sesion, notas, registrada_por_alumno, comentario_alumno")
     .eq("id", sesionId)
     .maybeSingle();
   if (!sesion) return null;
