@@ -14,6 +14,8 @@ async function origen() {
   return `${protocolo}://${host}`;
 }
 
+const CORREO_SIN_CUENTA = new Set(["otp_disabled", "signup_disabled", "user_not_found"]);
+
 const esquema = z.object({
   correo: z.email("Escribe un correo válido").trim().toLowerCase(),
   nombres: z.string().trim().max(80, "Usa menos de 80 caracteres").optional(),
@@ -48,6 +50,11 @@ export async function pedirEnlaceAlumno(_: EstadoFormulario, formData: FormData)
   });
   if (error?.code === "over_email_send_rate_limit" || error?.code === "over_request_rate_limit") {
     return { error: "Se enviaron demasiados correos. Espera unos minutos e inténtalo de nuevo.", valores };
+  }
+  // Sin token no se crean cuentas: si el correo no existe, Supabase lo rechaza con uno de estos códigos.
+  // Se responde como si se hubiera enviado, para no revelar qué correos están registrados.
+  if (error && !(!conToken && error.code && CORREO_SIN_CUENTA.has(error.code))) {
+    return { error: "No se pudo enviar el correo. Inténtalo de nuevo en un momento.", valores };
   }
   return { ok: true, valores };
 }
