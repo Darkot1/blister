@@ -5,8 +5,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { obtenerContexto } from "@/lib/sesion";
 import { sincronizarCita } from "@/lib/google/calendario";
+import { esId } from "@/lib/texto";
 
-const esId = (id: string) => /^[0-9a-f-]{36}$/i.test(id);
 const ERROR = "No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.";
 
 type Supabase = Awaited<ReturnType<typeof obtenerContexto>>["supabase"];

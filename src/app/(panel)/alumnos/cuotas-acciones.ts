@@ -4,8 +4,8 @@ import { refresh } from "next/cache";
 import { obtenerContexto } from "@/lib/sesion";
 import { METODOS_PAGO, esquemaCuota, type MetodoPago } from "@/lib/cuotas";
 import type { EstadoFormulario } from "@/lib/validaciones/alumno";
+import { esId } from "@/lib/texto";
 
-const esId = (id: string) => /^[0-9a-f-]{36}$/i.test(id);
 const CODIGOS_CON_MENSAJE = new Set(["P0001", "P0002", "22023"]);
 
 /** Anota una cuota del alumno. RLS (cuotas_crear) comprueba que el alumno sea del espacio. */

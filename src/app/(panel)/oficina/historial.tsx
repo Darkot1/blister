@@ -14,6 +14,7 @@ import { fechaCorta } from "@/lib/formato";
 import type { AlumnoJunta, PaginaHistorial } from "./estado-oficina";
 import { AccionesJunta, DecisionLider, PropuestaRutina } from "./propuesta";
 import { Evento } from "./junta";
+import { normalizar } from "@/lib/texto";
 
 /** Las juntas anteriores: para releer el resultado completo y aplicar sus propuestas cuando quieras. */
 export function HistorialJuntas({ juntas, alumnos, paginacion }: { juntas: ResumenJunta[]; alumnos: AlumnoJunta[]; paginacion: PaginaHistorial }) {
@@ -43,7 +44,6 @@ export function HistorialJuntas({ juntas, alumnos, paginacion }: { juntas: Resum
   };
   const [borrando, setBorrando] = useState(false);
   const [pendiente, iniciar] = useTransition();
-  const normalizar = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
   const visibles = juntas.filter((j) => !filtro.trim() || normalizar(`${j.alumno} ${j.contexto} ${j.titulo}`).includes(normalizar(filtro.trim())));
   const nombreDe = (j: { alumnoId: string | null }, porDefecto: string) => alumnos.find((a) => a.id === j.alumnoId)?.nombre ?? porDefecto;
 

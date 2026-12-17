@@ -18,9 +18,4 @@ export const TOPE_BUSQUEDA = 500;
 /** En la búsqueda general, cuántos alumnos coincidentes se consultan como máximo. */
 export const TOPE_ALUMNOS = 200;
 
-/** Sin tildes ni mayúsculas: "jose" encuentra a "José". */
-export const normalizar = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
-
-export const esId = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v);
-
 export type Alumno = { id: string; nombres: string; apellidos: string };

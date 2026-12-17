@@ -10,9 +10,8 @@ import { rankearEjercicios } from "@/lib/ejercicios/ranking";
 import { ETIQUETA_TIPO } from "@/lib/ejercicios/etiquetas";
 import { ATAJOS_EQUIPO, atajoActivo, contarPorEquipo, sePuedeHacer, slugsDeAtajo } from "@/lib/ejercicios/equipamiento";
 import type { Catalogo, EjercicioCatalogo } from "@/lib/entrenamiento/cargar";
+import { normalizar } from "@/lib/texto";
 
-/** Minúsculas y sin tildes: "Bíceps" coincide con "biceps". */
-const normalizar = (texto: string) => texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 const POR_TANDA = 30;
 

@@ -8,9 +8,9 @@ import { cargarPlantilla } from "@/lib/entrenamiento/cargar";
 import { esPorRondas, letraBloque } from "@/lib/entrenamiento/prescripcion";
 import { esquemaAsignacion, esquemaPlan, esquemaRutina, type PlanEntrada, type Rutina, type RutinaEntrada } from "@/lib/validaciones/rutina";
 import { valoresDe, type EstadoFormulario } from "@/lib/validaciones/alumno";
+import { esId } from "@/lib/texto";
 
 const ERROR_GENERICO = "No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.";
-const esId = (id: string) => /^[0-9a-f-]{36}$/i.test(id);
 
 export type ResultadoRutina = { ok: true; id: string } | { ok: false; error: string };
 

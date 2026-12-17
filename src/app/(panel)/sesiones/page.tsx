@@ -14,7 +14,8 @@ import {
   contarSesiones, sesionesEnCurso
 } from "@/lib/entrenamiento/sesiones";
 import { obtenerContexto } from "@/lib/sesion";
-import { type Alumno, TOPE_ALUMNOS, VISTAS, type Vista, esId, normalizar } from "./parametros";
+import { esId, normalizar } from "@/lib/texto";
+import { type Alumno, TOPE_ALUMNOS, VISTAS, type Vista } from "./parametros";
 import { HistorialAlumno } from "./historial-alumno";
 import { Buscador } from "./buscador";
 import { EntrenandoAhora } from "./entrenando-ahora";

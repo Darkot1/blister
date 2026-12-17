@@ -7,9 +7,9 @@ import { aInstante } from "@/lib/calendario";
 import { sincronizarCita } from "@/lib/google/calendario";
 import { valoresDe, type EstadoFormulario } from "@/lib/validaciones/alumno";
 import { ESTADOS_CITA, esquemaCita, esquemaReprogramacion, type EstadoCita } from "@/lib/validaciones/cita";
+import { esId } from "@/lib/texto";
 
 const ERROR_GENERICO = "No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.";
-const esId = (id: string) => /^[0-9a-f-]{36}$/i.test(id);
 
 type Supabase = Awaited<ReturnType<typeof obtenerContexto>>["supabase"];
 

@@ -3,17 +3,11 @@ import type { Contexto } from "@/lib/sesion";
 import type { FilaHistorialProgreso } from "@/lib/supabase/tipos-bd";
 import { inicioSemana, partesLocales, sumarDias } from "@/lib/calendario";
 import { historialSesiones, unoRM as estimar1RM, type SesionHecha } from "./sesiones";
+import { porLotes } from "@/lib/supabase/paginar";
 
 type Supabase = Contexto["supabase"];
 
 const DIA_MS = 24 * 60 * 60 * 1000;
-
-async function porLotes<T>(ids: string[], consulta: (lote: string[]) => PromiseLike<{ data: T[] | null }>, tamano = 100) {
-  const unicos = [...new Set(ids)];
-  const resultados: T[] = [];
-  for (let i = 0; i < unicos.length; i += tamano) resultados.push(...((await consulta(unicos.slice(i, i + tamano))).data ?? []));
-  return resultados;
-}
 
 /** Asistencia: de las citas ya resueltas, cuántas se hicieron. null si no hay ninguna resuelta. */
 const tasa = (hechas: number, faltas: number) => (hechas + faltas ? Math.round((hechas / (hechas + faltas)) * 100) : null);

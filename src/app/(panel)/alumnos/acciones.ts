@@ -15,10 +15,10 @@ import {
 import { ETIQUETA_TIPO_OBJETIVO } from "@/lib/formato";
 import { esquemaCondicion } from "@/lib/validaciones/condicion";
 import { URL_SITIO } from "@/lib/sitio";
+import { esId } from "@/lib/texto";
 
 const ERROR_GENERICO = "No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.";
 
-const esId = (id: string) => /^[0-9a-f-]{36}$/i.test(id);
 
 const hoyBogota = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date());
 

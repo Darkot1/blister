@@ -12,11 +12,10 @@ import { agruparEquipo } from "@/lib/entrenamiento/cargar";
 import { ATAJOS_EQUIPO, atajoActivo, contarPorEquipo, leerEquipo, sePuedeHacer, slugsDeAtajo } from "@/lib/ejercicios/equipamiento";
 import { Listado, POR_PAGINA, Resumen, Sugeridos } from "./listas";
 import { FiltroEquipo } from "./filtro-equipo";
+import { normalizar } from "@/lib/texto";
 
 type Busqueda = PageProps<"/ejercicios">["searchParams"];
 
-/** Minúsculas y sin tildes: "Bíceps" coincide con "biceps". */
-const normalizar = (texto: string) => texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 export async function Biblioteca({ searchParams }: { searchParams: Busqueda }) {
   const parametros = await searchParams;

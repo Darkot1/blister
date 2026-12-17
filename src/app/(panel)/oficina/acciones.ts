@@ -10,6 +10,7 @@ import { fechaCorta } from "@/lib/formato";
 import { ErrorAgentes, agentesConfigurados, conPlazo } from "@/lib/agentes/openrouter";
 import { obtenerContexto } from "@/lib/sesion";
 import { guardarRutina } from "../entrenamiento/acciones";
+import { esId } from "@/lib/texto";
 
 /** Largo máximo de un caso escrito o una pregunta: suficiente para contarlo y acota el gasto. */
 const MAX_TEXTO = 600;
@@ -20,7 +21,6 @@ const MAX_JUNTAS_DIA = 15;
 /** Sin texto, con un alumno elegido: revisión general de su situación. */
 const REVISION_GENERAL = "Revisa su situación general y dime qué conviene ajustar.";
 
-const esId = (id: string) => /^[0-9a-f-]{36}$/i.test(id);
 
 export type ResultadoJunta =
   | { ok: true; caso: CasoJunta; modelos: string[]; /** En el historial; null si no se pudo guardar. */ juntaId: string | null }

@@ -6,10 +6,10 @@ import { progresoAlumno, resumenAlumnos } from "@/lib/entrenamiento/progreso";
 import { obtenerContexto } from "@/lib/sesion";
 import { Resumen } from "./resumen";
 import { VistaAlumno } from "./vista-alumno";
+import { esId } from "@/lib/texto";
 
 export const metadata: Metadata = { title: "Progreso" };
 
-const esId = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v);
 
 export default function PaginaProgreso({ searchParams }: PageProps<"/progreso">) {
   return (

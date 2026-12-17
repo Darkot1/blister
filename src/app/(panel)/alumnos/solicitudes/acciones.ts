@@ -3,8 +3,8 @@
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
 import { obtenerContexto } from "@/lib/sesion";
+import { esId } from "@/lib/texto";
 
-const esId = (id: string) => /^[0-9a-f-]{36}$/i.test(id);
 
 /**
  * Crea el alumno con los datos de la solicitud (y su objetivo, si lo dio) y abre su ficha.

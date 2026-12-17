@@ -10,7 +10,8 @@ import {
 } from "@/lib/entrenamiento/sesiones";
 import { etiquetaDiaLarga, partesLocales } from "@/lib/calendario";
 import { obtenerContexto } from "@/lib/sesion";
-import { type Alumno, FILTROS, TOPE_BUSQUEDA, normalizar } from "./parametros";
+import { normalizar } from "@/lib/texto";
+import { type Alumno, FILTROS, TOPE_BUSQUEDA } from "./parametros";
 import { Buscador } from "./buscador";
 import { Rutina } from "./lista-empezar";
 import { ListaSesiones } from "./lista-sesiones";

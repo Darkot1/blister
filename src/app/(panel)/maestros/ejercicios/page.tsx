@@ -14,6 +14,7 @@ import { ETIQUETA_TIPO } from "@/lib/ejercicios/etiquetas";
 import { obtenerContexto } from "@/lib/sesion";
 import { todasLasFilas } from "@/lib/supabase/paginar";
 import { PestanasMaestros } from "../pestanas";
+import { normalizar } from "@/lib/texto";
 
 export const metadata: Metadata = { title: "Maestro de ejercicios" };
 
@@ -47,7 +48,6 @@ export default function PaginaMaestroEjercicios({ searchParams }: PageProps<"/ma
   );
 }
 
-const normalizar = (texto: string) => texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 async function Lista({ searchParams }: { searchParams: PageProps<"/maestros/ejercicios">["searchParams"] }) {
   const parametros = await searchParams;

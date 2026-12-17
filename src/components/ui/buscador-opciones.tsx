@@ -3,11 +3,10 @@
 import { useId, useRef, useState } from "react";
 import { Check, ChevronDown, Search, X } from "lucide-react";
 import { claseControl } from "./campo";
+import { normalizar } from "@/lib/texto";
 
 export type Opcion = { valor: string; texto: string; detalle?: string };
 
-/** Sin tildes ni mayúsculas: "jose" encuentra a "José". */
-const normalizar = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 /**
  * Desplegable con buscador (combobox accesible): se escribe para filtrar, flechas para recorrer,

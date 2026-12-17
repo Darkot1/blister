@@ -1,19 +1,9 @@
 import "server-only";
 import type { Contexto } from "@/lib/sesion";
 import type { SesionSerieFila } from "@/lib/supabase/tipos-bd";
+import { porLotes } from "@/lib/supabase/paginar";
 
 type Supabase = Contexto["supabase"];
-
-/** Consultas `in(...)` por lotes: con cientos de ids la URL de PostgREST se haría demasiado larga. */
-async function porLotes<T>(ids: string[], consulta: (lote: string[]) => PromiseLike<{ data: T[] | null }>, tamano = 100) {
-  const unicos = [...new Set(ids)];
-  const resultados: T[] = [];
-  for (let i = 0; i < unicos.length; i += tamano) {
-    const { data } = await consulta(unicos.slice(i, i + tamano));
-    resultados.push(...(data ?? []));
-  }
-  return resultados;
-}
 
 export type Serie = Pick<SesionSerieFila, "id" | "numero_serie" | "peso" | "unidad_peso" | "repeticiones" | "rpe" | "completada">;
 
