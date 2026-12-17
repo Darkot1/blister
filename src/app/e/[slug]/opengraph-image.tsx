@@ -118,7 +118,6 @@ export default async function Imagen({ params }: { params: Promise<{ slug: strin
         {foto && (
           <div style={{ display: "flex", position: "relative", width: 480, height: 630 }}>
             <img src={foto} width={480} height={630} alt="" style={{ objectFit: "cover" }} />
-            {/* La foto se funde con la franja, como en la portada. */}
             <div style={{ position: "absolute", top: 0, left: 0, width: 480, height: 630, display: "flex", backgroundImage: `linear-gradient(to right, ${fondo}, ${fondo}00 35%)` }} />
           </div>
         )}

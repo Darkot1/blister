@@ -29,20 +29,9 @@ const entra = (ms: number, y?: number) => ({
 export type Cifra = { valor: string; texto: string };
 
 /**
- * Portada de la página pública, pensada para que el visitante pida su cupo: el nombre del entrenador en
- * grande, su promesa, la oferta para empezar, el botón al formulario con lo que quita el miedo a escribir
- * (sin compromiso, cuándo responde) y la prueba: un testimonio y las cifras reales. Se adapta a su
- * contenedor (también en la vista previa del editor). Composiciones (`diseno.portada`):
- *
- * - `izquierda`: texto a la izquierda, la foto a sangre a la derecha.
- * - `retrato`: la foto enmarcada en vertical, con la primera cifra encima.
- * - `revista`: el nombre gigante a todo el ancho y debajo la foto apaisada junto a la promesa.
- * - `centrada` / `abajo`: la foto ocupa toda la franja y el texto va encima (centrado o abajo).
- * - `tarjeta`: la foto a toda la franja y el texto en una tarjeta que flota sobre ella.
- * - `testimonio`: el mejor testimonio en grande junto al nombre; la foto, como avatar.
- * - `minimal`: solo tipografía (la foto, si hay, en pequeño): para quien no tiene una buena foto.
- *
- * En estrecho todas se apilan: la foto arriba (salvo `testimonio` y `minimal`) y el texto debajo.
+ * Portada de la página pública: nombre, promesa, oferta, botón al formulario y prueba (testimonio y cifras).
+ * `diseno.portada` elige la composición (izquierda, retrato, revista, centrada, abajo, tarjeta, testimonio o
+ * minimal); en estrecho todas se apilan.
  */
 export function Portada({
   datos,
@@ -122,7 +111,6 @@ export function Portada({
 
   const rotuloLinea = (centro = false) => (
     <p {...entra(ENTRADA.rotulo, 8)} className={`entra inline-flex items-center gap-2.5 text-sm font-medium ${rotulo} ${centro ? "justify-center self-center" : ""}`}>
-      {/* Un trazo corto del color elegido: la firma de la página. */}
       <span aria-hidden className={`h-px w-6 shrink-0 ${enColor ? "bg-sobre-acento/70" : "bg-acento"}`} />
       {rotuloTexto}
     </p>
@@ -134,8 +122,6 @@ export function Portada({
       <p className={`max-w-xl text-lg leading-snug @3xl:text-xl ${texto}`}>
         {datos.titular || "Entrenamiento a tu medida, con un plan pensado para tu objetivo."}
       </p>
-
-      {/* El gancho para empezar ("Primera sesión gratis"), justo encima del botón que lo cobra. */}
       {datos.oferta_inicial && (
         <p
           className={`mt-6 inline-flex max-w-full items-center gap-2 rounded-[var(--radius-control)] px-4 py-2 text-sm font-medium ${
@@ -184,7 +170,6 @@ export function Portada({
           </a>
         )}
       </div>
-      {/* Lo que quita el miedo a escribir: sin compromiso y cuándo te responden. */}
       <p className={`mt-3 inline-flex items-center gap-1.5 text-sm ${secundario}`}>
         <Clock aria-hidden className="size-4 shrink-0" />
         {datos.respuesta_horas ? `Sin compromiso. Responde en menos de ${datos.respuesta_horas} horas.` : "Sin compromiso: te escribe para conocerte."}
@@ -196,7 +181,6 @@ export function Portada({
     destacado && (
       <figure {...entra(ENTRADA.prueba)} className={`entra mt-8 max-w-md ${centro ? "mx-auto text-center" : `border-l-2 pl-4 ${enColor ? "border-sobre-acento/40" : "border-acento"}`}`}>
         <blockquote className={`line-clamp-3 text-lg leading-snug ${texto}`}>
-          {/* El resultado, si lo hay, dice más en menos palabras que el testimonio entero. */}
           «{destacado.resultado.trim() || destacado.texto.trim()}»
         </blockquote>
         <figcaption className={`mt-1.5 text-sm ${rotulo}`}>{destacado.nombre}</figcaption>
@@ -338,7 +322,6 @@ export function Portada({
       tono.franja,
       <div className={`${CONTENEDOR} grid gap-10 py-12 @3xl:grid-cols-2 @3xl:items-center @3xl:gap-14 @3xl:py-20`}>
         <div className="flex min-w-0 flex-col">
-          {/* Sin testimonio la foto va grande al lado: el avatar la repetiría. */}
           {destacado && avatar}
           {rotuloLinea()}
           <div className="mt-3">{titulo("medio")}</div>
@@ -385,7 +368,6 @@ export function Portada({
     <>
       <div className={cajaFoto}>
         {imagen(dividida ? "(min-width: 768px) 54vw, 100vw" : "100vw", "-z-20")}
-        {/* En estrecho: un borde que funde la foto con la franja de abajo. */}
         <div aria-hidden className={`absolute inset-x-0 bottom-0 -z-10 h-1/3 bg-gradient-to-t ${tono.desde} to-transparent @3xl:hidden`} />
         <div aria-hidden className={`absolute inset-0 -z-10 hidden @3xl:block ${veloAncho}`} />
       </div>

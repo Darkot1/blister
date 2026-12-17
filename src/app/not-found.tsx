@@ -1,4 +1,4 @@
-import { Marca } from "@/components/app/marca";
+import { Marca } from "@/components/comunes/marca";
 import { EnlaceBoton } from "@/components/ui/boton";
 
 /** 404: el número en el cartel, grande y tenue, como un marcador sin puntos; el mensaje y la salida debajo. */

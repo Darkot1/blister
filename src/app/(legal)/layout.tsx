@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { Marca } from "@/components/app/marca";
-import { SelectorTema } from "@/components/app/selector-tema";
-import { EnlacesLegales } from "@/components/app/enlaces-legales";
-import { AvisoCookies } from "@/components/app/aviso-cookies";
+import { Marca } from "@/components/comunes/marca";
+import { SelectorTema } from "@/components/comunes/selector-tema";
+import { EnlacesLegales } from "@/components/comunes/enlaces-legales";
+import { AvisoCookies } from "@/components/comunes/aviso-cookies";
 import { TEXTOS_LEGALES_BORRADOR, VERSION_LEGAL, VIGENCIA_LEGAL } from "@/lib/sitio";
 
 /** Textos legales: una columna de lectura cómoda, sin la navegación de la app. */

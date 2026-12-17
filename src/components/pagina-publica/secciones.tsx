@@ -1,5 +1,5 @@
 import { ArrowUpRight, AtSign, Award, Gift, MessageCircle, Quote } from "lucide-react";
-import { FotoPerfil } from "@/components/app/foto-perfil";
+import { FotoPerfil } from "@/components/comunes/foto-perfil";
 import { enlaceWhatsapp, listaCertificaciones } from "@/lib/pagina-publica/contenido";
 import type { PaginaPublica } from "@/lib/supabase/tipos-bd";
 
@@ -21,7 +21,6 @@ function Encabezado({ id, antetitulo, titulo, claro = false }: { id: string; ant
   return (
     <div>
       <p className={`flex items-center gap-2.5 text-sm font-medium ${claro ? "text-white/70" : "text-tenue"}`}>
-        {/* El trazo del color elegido se dibuja cuando la sección llega: la misma firma que en la portada. */}
         <span aria-hidden className={`rv-trazo h-px w-6 shrink-0 ${claro ? "bg-white/60" : "bg-acento"}`} />
         <span className="rv">{antetitulo}</span>
       </p>
@@ -67,7 +66,6 @@ export function Metodos({ datos }: { datos: PaginaPublica }) {
       <ol className={`mt-12 grid gap-x-8 gap-y-10 @xl:grid-cols-2 ${metodos.length % 3 === 0 ? "@4xl:grid-cols-3" : ""}`}>
         {metodos.map((m, i) => (
           <li key={i} className="relative min-w-0 pt-6">
-            {/* La línea de cada paso se dibuja de izquierda a derecha, uno tras otro: el método en orden. */}
             <span aria-hidden style={rv(i + 1)} className="rv-trazo absolute inset-x-0 top-0 h-px bg-linea-fuerte/60" />
             <div style={rv(i + 1, 14)} className="rv">
               <span aria-hidden className="cifra-display block text-[3.25rem] leading-none text-acento">
@@ -169,7 +167,6 @@ export function Contacto({ datos, quien, formulario }: { datos: PaginaPublica; q
       aria-labelledby="titulo-empezar"
       className="-mx-5 grid scroll-mt-20 overflow-hidden bg-superficie ring-1 ring-linea @xl/pagina:mx-0 @xl/pagina:rounded-[var(--radius-elevada)] @3xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
     >
-      {/* En el celular va debajo del formulario: primero lo que se busca (los campos), luego qué pasa después. */}
       <div className="order-2 bg-panel px-5 py-8 text-white @xl:p-9 @3xl:order-1">
         <div className="hidden @3xl:block">
           <Encabezado id="titulo-empezar-panel" antetitulo="Empecemos" titulo="Da el primer paso" claro />

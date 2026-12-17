@@ -8,7 +8,7 @@ description: Cómo usar, extender o corregir el mapa corporal SVG de Blister (se
 Archivos:
 - `src/components/anatomia/trazos.ts`: geometría. Solo datos, sin React.
 - `src/components/anatomia/mapa-corporal.tsx`: componente cliente `MapaCorporal`.
-- `src/app/(app)/ejercicios/selector-musculos.tsx`: ejemplo de integración con la URL (`?m=slug,slug`) y `useOptimistic`.
+- `src/app/(panel)/ejercicios/selector-musculos.tsx`: ejemplo de integración con la URL (`?m=slug,slug`) y `useOptimistic`.
 - `src/lib/ejercicios/ranking.ts`: `rankearEjercicios(ejercicios, relaciones, slugs)`, la sugerencia determinista por músculo.
 
 ## Contrato

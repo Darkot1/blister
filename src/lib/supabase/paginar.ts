@@ -19,3 +19,11 @@ export async function todasLasFilas<T>(
   }
   return { data: filas };
 }
+
+/** Consulta por lotes de ids (sin repetidos), para no pasar de largo el tope de la URL con un `in` enorme. */
+export async function porLotes<T>(ids: string[], consulta: (lote: string[]) => PromiseLike<{ data: T[] | null }>, tamano = 100) {
+  const unicos = [...new Set(ids)];
+  const resultados: T[] = [];
+  for (let i = 0; i < unicos.length; i += tamano) resultados.push(...((await consulta(unicos.slice(i, i + tamano))).data ?? []));
+  return resultados;
+}

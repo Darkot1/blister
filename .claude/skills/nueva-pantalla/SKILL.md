@@ -1,6 +1,6 @@
 ---
 name: nueva-pantalla
-description: Crea una página o sección nueva de la app (Server Component con datos, formulario con Server Action y validación Zod) siguiendo los patrones de Blister con Next.js 16 y Cache Components. Úsalo al añadir rutas bajo src/app/(app)/, reemplazar un "Próximamente" o agregar un formulario que guarde en Supabase.
+description: Crea una página o sección nueva de la app (Server Component con datos, formulario con Server Action y validación Zod) siguiendo los patrones de Blister con Next.js 16 y Cache Components. Úsalo al añadir rutas bajo src/app/(panel)/, reemplazar un "Próximamente" o agregar un formulario que guarde en Supabase.
 ---
 
 # Nueva pantalla
@@ -9,12 +9,12 @@ Next.js 16 con `cacheComponents: true`. Antes de usar una API que no aparezca aq
 
 ## 1. Página (Server Component)
 
-Plantilla mínima, como en `src/app/(app)/alumnos/page.tsx` y `src/app/(app)/calendario/page.tsx`:
+Plantilla mínima, como en `src/app/(panel)/alumnos/page.tsx` y `src/app/(panel)/calendario/page.tsx`:
 
 ```tsx
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Encabezado } from "@/components/app/encabezado";
+import { Encabezado } from "@/components/comunes/encabezado";
 import { EsqueletoLista } from "@/components/ui/esqueleto";
 import { obtenerContexto } from "@/lib/sesion";
 
@@ -64,5 +64,5 @@ Si la tabla aún no está en `src/lib/supabase/tipos-bd.ts`, añade su tipo `XFi
 
 ## 4. Navegación y cierre
 
-- Si es sección principal, añade la entrada en `SECCIONES` de `src/components/app/navegacion.tsx` (mantén la barra corta).
+- Si es sección principal, añade la entrada en `SECCIONES` de `src/components/comunes/navegacion.tsx` (mantén la barra corta).
 - Aplica el skill `sistema-diseno` para la UI y termina con el skill `verificar`.

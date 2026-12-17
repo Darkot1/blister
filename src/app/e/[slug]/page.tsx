@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense, cache } from "react";
-import { SelectorTema } from "@/components/app/selector-tema";
-import { AvisoCookies } from "@/components/app/aviso-cookies";
+import { SelectorTema } from "@/components/comunes/selector-tema";
+import { AvisoCookies } from "@/components/comunes/aviso-cookies";
 import { VistaPaginaPublica } from "@/components/pagina-publica/vista";
 import { Esqueleto } from "@/components/ui/esqueleto";
 import { listaCertificaciones, nombrePublico, urlFoto } from "@/lib/pagina-publica/contenido";
@@ -59,7 +59,6 @@ export async function generateMetadata({ params }: PageProps<"/e/[slug]">): Prom
 export default function PaginaPublica({ params }: PageProps<"/e/[slug]">) {
   return (
     <main id="contenido" className="min-h-dvh">
-      {/* Misma forma y ancho que la página: al llegar el contenido no se mueve nada. */}
       <Suspense
         fallback={
           <div>

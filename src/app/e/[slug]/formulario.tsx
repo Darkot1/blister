@@ -110,7 +110,6 @@ export function FormularioSolicitud({ slug, entrenador }: { slug: string; entren
           className="space-y-4"
           noValidate
         >
-          {/* Cada error nuevo sacude el aviso una vez: dice "algo faltó" sin tener que leerlo primero. */}
           {estado.error && (
             <m.div
               key={estado.error + JSON.stringify(estado.valores ?? {})}
@@ -124,7 +123,6 @@ export function FormularioSolicitud({ slug, entrenador }: { slug: string; entren
 
           <fieldset>
             <legend className="sr-only">¿Qué quieres hacer?</legend>
-            {/* La pastilla se desliza a la opción elegida: el cambio se ve como un solo objeto que se mueve. */}
             <div className="relative grid w-full grid-cols-2 rounded-[var(--radius-control)] bg-hueso p-1">
               <span
                 aria-hidden
@@ -153,8 +151,6 @@ export function FormularioSolicitud({ slug, entrenador }: { slug: string; entren
             <Campo etiqueta="Teléfono o WhatsApp" nombre="telefono" type="tel" autoComplete="tel" inputMode="tel" defaultValue={v("telefono")} errores={e.telefono} />
           </div>
           <p className="-mt-2 text-xs text-tenue">Basta con uno de los dos para que te contacten.</p>
-
-          {/* Lo que el entrenador necesita para empezar: llega a la ficha del alumno al aceptar la solicitud. */}
           <AnimatePresence initial={false}>
             {tipo === "registro" && (
               <m.div
@@ -196,16 +192,12 @@ export function FormularioSolicitud({ slug, entrenador }: { slug: string; entren
             defaultValue={v("mensaje")}
             errores={e.mensaje}
           />
-
-          {/* Trampa para bots: invisible y fuera del orden de tabulación; una persona no la llena. */}
           <div aria-hidden className="absolute -left-[9999px] size-px overflow-hidden">
             <label>
               Sitio web
               <input type="text" name="sitio_web" tabIndex={-1} autoComplete="off" />
             </label>
           </div>
-
-          {/* Autorización expresa (Ley 1581 de 2012): el mensaje puede traer lesiones u otros datos de salud. */}
           <div>
             <label className="flex items-start gap-2.5 text-sm text-grafito">
               <input

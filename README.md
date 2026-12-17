@@ -36,7 +36,7 @@ src/
 ├── app/
 │   ├── page.tsx                # Portada pública (con sesión, lleva a /inicio)
 │   ├── (auth)/                 # Ingresar, registro, recuperar y nueva contraseña
-│   ├── (app)/                  # App autenticada (barra lateral)
+│   ├── (panel)/                # Panel del entrenador, con sesión (barra lateral)
 │   │   ├── inicio/             # Panel del día: citas, solicitudes, pendientes
 │   │   ├── alumnos/            # Lista, nuevo, perfil [id], editar, solicitudes
 │   │   ├── entrenamiento/      # Rutinas (constructor), planes asignados
@@ -49,6 +49,7 @@ src/
 │   │   ├── configuracion/      # Ajustes, página pública, Google, Telegram
 │   │   └── admin/              # Superadministrador (solo lectura + suspender)
 │   ├── (legal)/                # Privacidad, términos, cookies
+│   ├── alumno/                 # Vista del alumno: ingreso, entreno, progreso, reservas
 │   ├── e/[slug]/               # Página pública del entrenador y formulario de solicitud
 │   ├── api/google/             # OAuth de Google Calendar (conectar, callback)
 │   ├── api/telegram/           # Webhook del bot de Telegram
@@ -59,7 +60,7 @@ src/
 │   ├── anatomia/               # Mapa corporal SVG (frente y espalda)
 │   ├── pagina-publica/         # Vista de /e/<slug> (y su vista previa)
 │   ├── datos/                  # Gráficas (barras por semana, líneas, tendencia)
-│   └── app/                    # Navegación, encabezado, usuario actual
+│   └── comunes/                # Marca, navegación, encabezado, usuario actual, fotos
 └── lib/
     ├── sesion.ts               # Capa de acceso: usuario + espacio de trabajo
     ├── supabase/               # Clientes servidor/navegador/proxy y tipos

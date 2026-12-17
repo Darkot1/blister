@@ -20,13 +20,8 @@ export const claseAccionesFormulario = (enModal: boolean) =>
     : "flex flex-wrap gap-3 pt-2";
 
 /**
- * Página mostrada como modal sobre la actual (ruta interceptada en el slot `@modal` de la app).
- * Cerrar anima la salida y luego vuelve atrás en el historial, así la URL vuelve a la página de fondo.
- * Entrando por URL directa o al recargar, la ruta se ve como página completa y esto no interviene.
- *
- * Un slot paralelo conserva lo último que mostró al navegar a otra URL (p. ej. tras crear y
- * redirigir): por eso el modal se retira solo cuando la URL deja de ser `ruta`. Un comodín
- * `@modal/[...ruta]` haría lo mismo, pero deja sin ruta completa a las páginas fuera de (app).
+ * Página mostrada como modal sobre la actual (ruta interceptada en `@modal`). Cerrar anima la salida y
+ * vuelve atrás. El slot conserva lo último que mostró, por eso el modal se retira solo cuando la URL deja de ser `ruta`.
  */
 export function ModalRuta({ ruta, titulo, amplio, children }: { ruta: string; titulo: React.ReactNode; amplio?: boolean; children: React.ReactNode }) {
   const router = useRouter();

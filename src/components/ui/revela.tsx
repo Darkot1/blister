@@ -3,12 +3,8 @@
 import { useEffect, useRef } from "react";
 
 /**
- * Revela su contenido cuando llega a la pantalla, una sola vez. No anima nada por sí mismo: marca el
- * bloque con `data-revela` y las piezas marcadas con `.rv` (suben y aparecen) o `.rv-trazo` (una línea
- * que se dibuja) hacen la transición con CSS (globals.css). El escalonado va en `--rv-retraso` de cada pieza.
- *
- * El contenido llega del servidor visible. Solo se esconde, en el cliente, si el bloque empezó fuera de la
- * vista; con movimiento reducido o sin JavaScript nunca se esconde.
+ * Marca el bloque con `data-revela` al llegar a la pantalla, una vez; las piezas `.rv` y `.rv-trazo`
+ * animan con CSS. Solo se esconde si empezó fuera de la vista, y nunca con movimiento reducido o sin JS.
  */
 export function Revela({ className, children, como: Etiqueta = "div" }: { className?: string; children: React.ReactNode; como?: "div" | "section" }) {
   const ref = useRef<HTMLDivElement>(null);

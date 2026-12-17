@@ -29,7 +29,7 @@ Los nombres no cambiaron con la identidad anterior; cambiaron los valores. **Nun
 | `.tema-oscuro` | | | bloque siempre en hierro aunque la app esté en claro (hero de la landing, panel de acceso, franja oscura de la página pública) |
 | `exito` / `aviso` / `peligro` | apagados | | solo estado, con marca + texto (nunca solo color). `peligro` es carmesí, distinto del naranja |
 
-**Tema**: oscuro por defecto; `<html data-tema="claro">` fuerza el claro y `data-tema="sistema"` sigue al dispositivo (`components/app/selector-tema.tsx`). Revisa cada pantalla en los dos.
+**Tema**: oscuro por defecto; `<html data-tema="claro">` fuerza el claro y `data-tema="sistema"` sigue al dispositivo (`components/comunes/selector-tema.tsx`). Revisa cada pantalla en los dos.
 
 ## Forma
 
@@ -66,18 +66,18 @@ Tres letras, autoalojadas con fontsource (`app/layout.tsx`):
 - `components/ui/boton.tsx`: `primario` (naranja con texto tinta, **uno por vista**), `secundario` (contorno `linea-fuerte`), `fantasma`, `placa` (tinta sólida: destacar sin naranja cuando hay muchos elementos repetidos, p. ej. "el día que toca" en una lista de alumnos), `peligro`. 40 px de alto, 6 px de radio, `font-semibold`, presión `active:scale-[0.97]`. Ojo: no pongas `hidden` en un `Boton`/`EnlaceBoton` (su `inline-flex` gana): envuélvelo (`<span className="hidden sm:contents">`).
 - `components/ui/campo.tsx`: `Campo`, `AreaTexto`, `Selector`, `claseControl` (caja de 6 px, fondo `fondo/40`, foco naranja con halo `ring-acento/20`) y `claseSelector`.
 - `components/ui/tarjeta.tsx`: `Tarjeta` (superficie + `ring-linea`, 8 px; `discontinua` para zonas de riesgo: el filo normal es un `ring`, así que un `border-dashed` suelto no se pinta), `CabeceraTarjeta` (**rótulo mono en mayúsculas** + regla inferior), `EnlaceTarjeta` ("Ver todo ↗", la flecha se mueve 1 px al pasar), `Lista` (`divide-y divide-linea`), `Vacio` (rayado `trama` + borde discontinuo + título display), `claseSegmentado`/`claseSegmento` (caja hueso, la opción activa en placa tiza).
-- `components/app/encabezado.tsx`: rótulo (`miga` con marca cuadrada naranja, o `volver`), h1 en display, descripción y acciones, **cerrado por una regla** (`border-b border-linea pb-6`). No añadas otra línea debajo.
-- `components/app/navegacion.tsx`: barra lateral con grupos en `etiqueta`; el enlace activo es placa `bg-hueso` + **muesca** naranja (`.muesca`) al borde izquierdo. En móvil, barra inferior con una **lengüeta** naranja arriba de la pestaña activa y "Más" (cajón). Lo pegado abajo usa `bottom-[var(--alto-barra-inferior)]`; lo pegado arriba en móvil, bajo la cabecera, usa `top-[var(--alto-cabecera)] lg:top-0` (p. ej. el marcador del registro de series).
-- `components/app/marca.tsx`: placa tiza con tres discos y la barra naranja + BLISTER en el cartel + "FITNESS" en mono. Es el único naranja decorativo.
-- `components/app/planilla-ejemplo.tsx`: la planilla de una serie (ejemplo, `aria-hidden`), para la landing y el acceso.
+- `components/comunes/encabezado.tsx`: rótulo (`miga` con marca cuadrada naranja, o `volver`), h1 en display, descripción y acciones, **cerrado por una regla** (`border-b border-linea pb-6`). No añadas otra línea debajo.
+- `components/comunes/navegacion.tsx`: barra lateral con grupos en `etiqueta`; el enlace activo es placa `bg-hueso` + **muesca** naranja (`.muesca`) al borde izquierdo. En móvil, barra inferior con una **lengüeta** naranja arriba de la pestaña activa y "Más" (cajón). Lo pegado abajo usa `bottom-[var(--alto-barra-inferior)]`; lo pegado arriba en móvil, bajo la cabecera, usa `top-[var(--alto-cabecera)] lg:top-0` (p. ej. el marcador del registro de series).
+- `components/comunes/marca.tsx`: placa tiza con tres discos y la barra naranja + BLISTER en el cartel + "FITNESS" en mono. Es el único naranja decorativo.
+- `components/comunes/planilla-ejemplo.tsx`: la planilla de una serie (ejemplo, `aria-hidden`), para la landing y el acceso.
 - `components/ui/avatar.tsx` y `app/foto-perfil.tsx`: placa casi cuadrada, iniciales en el cartel sobre tinte cálido.
 - `components/ui/insignia-estado.tsx`, `nivel-dificultad.tsx`: chip de 4 px, marca cuadrada + texto.
 - `components/ui/menu.tsx` (`MenuAcciones`, `OpcionMenu`, `GrupoMenu`): hoja de superficie con filo, opciones con hover hueso. Las acciones secundarias de una fila van aquí.
 - `components/ui/dialogo.tsx` (`lateral` para cajón), `dialogo-confirmar.tsx`, `aviso.tsx` (borde izquierdo de 3 px del color del estado), `esqueleto.tsx`, `paginacion.tsx`, `buscador-opciones.tsx`, `revela.tsx`.
-- `app/(app)/error.tsx`, `app/error.tsx`, `app/not-found.tsx`, `app/suspendido`: tarjeta con **franja de estado de 4 px arriba** (peligro/aviso), icono en placa tintada, título display. Repite ese patrón para cualquier pantalla de estado.
-- Datos: `components/datos/grafica-linea.tsx`, `barras-semana.tsx`, `linea-tendencia.tsx` (series en tinta, el último punto en naranja). Antes de crear otro gráfico, usa la skill `dataviz`.
+- `app/(panel)/error.tsx`, `app/error.tsx`, `app/not-found.tsx`, `app/suspendido`: tarjeta con **franja de estado de 4 px arriba** (peligro/aviso), icono en placa tintada, título display. Repite ese patrón para cualquier pantalla de estado.
+- Datos: `components/datos/barras-semana.tsx`, `linea-tendencia.tsx` (series en tinta, el último punto en naranja). Antes de crear otro gráfico, usa la skill `dataviz`.
 - `components/anatomia/mapa-corporal.tsx` (skill `mapa-corporal`): la selección se pinta en tinta.
-- `components/app/secciones.ts`: el menú. Toda sección nueva se registra aquí.
+- `components/comunes/secciones.ts`: el menú. Toda sección nueva se registra aquí.
 
 ## Patrones de pantalla
 
