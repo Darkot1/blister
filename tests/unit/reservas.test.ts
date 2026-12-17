@@ -171,6 +171,11 @@ describe("un toque abre o quita un turno completo", () => {
     expect(lista(alternarTurno(abiertas, 3, 6 * 60 + 30, ventana))).toEqual(["3-360", "3-390", "3-420", "3-450"]);
   });
 
+  it("en un hueco más corto que un turno no cambia nada", () => {
+    const conHueco = new Set(["1-360", "1-390", "1-450", "1-480"]);
+    expect(lista(alternarTurno(conHueco, 1, 7 * 60, ventana))).toEqual(lista(conHueco));
+  });
+
   it("en una hora abierta quita solo el turno que la contiene", () => {
     const tres = new Set(["1-360", "1-390", "1-420", "1-450", "1-480", "1-510"]);
     expect(lista(alternarTurno(tres, 1, 7 * 60 + 30, ventana))).toEqual(["1-360", "1-390", "1-480", "1-510"]);
