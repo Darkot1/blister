@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ListChecks } from "lucide-react";
 import { etiquetaDia, partesLocales } from "@/lib/calendario";
-import type { CitaVista } from "./semana";
+import type { CitaVista } from "./cita";
 
 /**
  * Qué rutina entrena cada alumno esta semana: días del plan agendados y quién no tiene plan.

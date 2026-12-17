@@ -16,7 +16,8 @@ import {
   inicioSemana,
   sumarDias,
 } from "@/lib/calendario";
-import { CalendarioSemana, type CitaVista } from "./semana";
+import type { CitaVista } from "./cita";
+import { CalendarioSemana } from "./semana";
 import { RutinasSemana } from "./rutinas-semana";
 import { diasSugeridos } from "@/lib/entrenamiento/sugerencia-dias";
 
