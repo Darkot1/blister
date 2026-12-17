@@ -26,7 +26,7 @@ export const claseAccionesFormulario = (enModal: boolean) =>
  *
  * Un slot paralelo conserva lo último que mostró al navegar a otra URL (p. ej. tras crear y
  * redirigir): por eso el modal se retira solo cuando la URL deja de ser `ruta`. Un comodín
- * `@modal/[...ruta]` haría lo mismo, pero deja sin ruta completa a las páginas fuera de (app).
+ * `@modal/[...ruta]` haría lo mismo, pero deja sin ruta completa a las páginas fuera de (panel).
  */
 export function ModalRuta({ ruta, titulo, amplio, children }: { ruta: string; titulo: React.ReactNode; amplio?: boolean; children: React.ReactNode }) {
   const router = useRouter();

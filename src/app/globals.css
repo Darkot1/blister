@@ -10,7 +10,7 @@
   Esquinas casi rectas: 6 px en controles, 8 px en tarjetas. Las píldoras quedan para puntos y avatares.
 
   Tema: oscuro por defecto. <html data-tema="claro"> fuerza el claro y data-tema="sistema"
-  sigue al dispositivo (ver `components/app/selector-tema.tsx`). Los componentes solo usan tokens:
+  sigue al dispositivo (ver `components/comunes/selector-tema.tsx`). Los componentes solo usan tokens:
   - `hueso`: superficie interactiva / anidada (fondos de controles, cabeceras de tabla, hover).
   - `grafito`: texto secundario fuerte (títulos de tarjeta, navegación).
   - `panel`: la celda protagonista; siempre oscura (en claro, tinta), con texto blanco.
@@ -450,7 +450,7 @@ body {
 }
 
 /*
-  Ilustración isométrica de la oficina de agentes (`app/(app)/oficina`).
+  Ilustración isométrica de la oficina de agentes (`app/(panel)/oficina`).
   Luz desde arriba a la izquierda: tapa más clara, cara izquierda media, cara derecha oscura.
   Tonos neutros propios porque los tokens de superficie invierten su orden entre temas.
 */

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Marca } from "@/components/app/marca";
-import { SelectorTema } from "@/components/app/selector-tema";
-import { EnlacesLegales } from "@/components/app/enlaces-legales";
+import { Marca } from "@/components/comunes/marca";
+import { SelectorTema } from "@/components/comunes/selector-tema";
+import { EnlacesLegales } from "@/components/comunes/enlaces-legales";
 
 // Todo lo del alumno es personal: no se indexa ni se manda a otros sitios.
 export const metadata: Metadata = {

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CLAVE_ACENTO, CLAVE_AVISO_COOKIES, CLAVE_MENU, CLAVE_TEMA } from "@/components/app/scripts-iniciales";
+import { CLAVE_ACENTO, CLAVE_AVISO_COOKIES, CLAVE_MENU, CLAVE_TEMA } from "@/components/comunes/scripts-iniciales";
 
 export const metadata: Metadata = {
   title: "Política de cookies",

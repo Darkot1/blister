@@ -1,5 +1,5 @@
 import { ArrowUpRight, AtSign, Award, Gift, MessageCircle, Quote } from "lucide-react";
-import { FotoPerfil } from "@/components/app/foto-perfil";
+import { FotoPerfil } from "@/components/comunes/foto-perfil";
 import { enlaceWhatsapp, listaCertificaciones } from "@/lib/pagina-publica/contenido";
 import type { PaginaPublica } from "@/lib/supabase/tipos-bd";
 

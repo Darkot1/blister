@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
-import { Marca } from "@/components/app/marca";
+import { Marca } from "@/components/comunes/marca";
 import { EnlaceBoton } from "@/components/ui/boton";
 import { Revela } from "@/components/ui/revela";
-import { PlanillaEjemplo } from "@/components/app/planilla-ejemplo";
-import { AvisoCookies } from "@/components/app/aviso-cookies";
-import { EnlacesLegales } from "@/components/app/enlaces-legales";
+import { PlanillaEjemplo } from "@/components/comunes/planilla-ejemplo";
+import { AvisoCookies } from "@/components/comunes/aviso-cookies";
+import { EnlacesLegales } from "@/components/comunes/enlaces-legales";
 import { DESCRIPCION_SITIO, NOMBRE_SITIO, URL_SITIO } from "@/lib/sitio";
 
 export const metadata: Metadata = {

@@ -6,8 +6,8 @@ import "@fontsource-variable/big-shoulders/opsz.css";
 import "@fontsource-variable/schibsted-grotesk";
 import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
-import { SCRIPT_INICIAL } from "@/components/app/scripts-iniciales";
-import { ProveedorMovimiento } from "@/components/app/proveedor-movimiento";
+import { SCRIPT_INICIAL } from "@/components/comunes/scripts-iniciales";
+import { ProveedorMovimiento } from "@/components/comunes/proveedor-movimiento";
 import { cssAcentos } from "@/lib/acentos";
 import { DESCRIPCION_SITIO, NOMBRE_SITIO, URL_SITIO } from "@/lib/sitio";
 

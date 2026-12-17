@@ -1,5 +1,5 @@
 import { ArrowDown } from "lucide-react";
-import { Marca } from "@/components/app/marca";
+import { Marca } from "@/components/comunes/marca";
 import { Revela } from "@/components/ui/revela";
 import { listaCertificaciones, nombrePublico, normalizarDiseno, textoSobre, urlFoto, type Seccion } from "@/lib/pagina-publica/contenido";
 import type { PaginaPublica } from "@/lib/supabase/tipos-bd";

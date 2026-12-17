@@ -1,8 +1,8 @@
-import { Marca } from "@/components/app/marca";
-import { SelectorTema } from "@/components/app/selector-tema";
-import { AvisoCookies } from "@/components/app/aviso-cookies";
-import { EnlacesLegales } from "@/components/app/enlaces-legales";
-import { PlanillaEjemplo } from "@/components/app/planilla-ejemplo";
+import { Marca } from "@/components/comunes/marca";
+import { SelectorTema } from "@/components/comunes/selector-tema";
+import { AvisoCookies } from "@/components/comunes/aviso-cookies";
+import { EnlacesLegales } from "@/components/comunes/enlaces-legales";
+import { PlanillaEjemplo } from "@/components/comunes/planilla-ejemplo";
 
 /**
  * Ingreso, registro y contraseñas: el formulario a la derecha y, en escritorio, un panel de hierro con lo que

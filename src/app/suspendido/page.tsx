@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { LogOut, PauseCircle } from "lucide-react";
-import { Marca } from "@/components/app/marca";
+import { Marca } from "@/components/comunes/marca";
 import { EnlaceBoton, clasesBoton } from "@/components/ui/boton";
 import { Pulso } from "@/components/ui/movimiento";
 import { salir } from "@/app/(auth)/acciones";

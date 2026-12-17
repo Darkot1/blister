@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Marca } from "@/components/app/marca";
+import { Marca } from "@/components/comunes/marca";
 import { Pulso } from "@/components/ui/movimiento";
 import { textosIngreso } from "@/lib/ingreso/textos";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
