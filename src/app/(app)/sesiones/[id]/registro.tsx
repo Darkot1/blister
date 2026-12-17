@@ -337,6 +337,7 @@ export function RegistroSesion({
                       {e.nombre}
                     </h2>
                     {detalle && <p className="cifra mt-1.5 text-xs text-grafito">{detalle}</p>}
+                    {e.cambiadoDe && <p className="mt-1.5 text-xs text-grafito">El alumno lo cambió: en el plan era {e.cambiadoDe}.</p>}
                     {avisos[e.id]}
                   </div>
                   {p && (

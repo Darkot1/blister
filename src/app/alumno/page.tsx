@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { CheckCircle2, LogOut, MessageSquareText, PlayCircle, Wallet } from "lucide-react";
+import { CheckCircle2, LineChart, LogOut, MessageSquareText, PlayCircle, Wallet } from "lucide-react";
 import { Pulso } from "@/components/ui/movimiento";
 import { clasesBoton, EnlaceBoton } from "@/components/ui/boton";
 import { Aviso } from "@/components/ui/aviso";
@@ -135,6 +135,7 @@ function PlanDeUnEspacio({ entrada, varios }: { entrada: MiPlanHoy; varios: bool
       )}
 
       <RevisionSemana entrada={entrada} varios={varios} />
+      <EnlaceProgreso entrada={entrada} varios={varios} />
       <Suspense fallback={null}>
         <ProximaReserva alumnoId={entrada.alumno_id} varios={varios} />
       </Suspense>
@@ -160,6 +161,27 @@ function RevisionSemana({ entrada, varios }: { entrada: MiPlanHoy; varios: boole
       </div>
       <EnlaceBoton href={href} variante={entrada.revision_semana ? "secundario" : "placa"} className="h-9">
         {entrada.revision_semana ? "Corregir" : "Contar mi semana"}
+      </EnlaceBoton>
+    </div>
+  );
+}
+
+/** Entrada a su progreso: constancia, fuerza por ejercicio y peso. */
+function EnlaceProgreso({ entrada, varios }: { entrada: MiPlanHoy; varios: boolean }) {
+  const href = varios ? `/alumno/progreso?alumno=${entrada.alumno_id}` : "/alumno/progreso";
+  return (
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-tarjeta)] bg-superficie p-5 ring-1 ring-linea">
+      <div className="flex min-w-0 items-start gap-3">
+        <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-[var(--radius-control)] bg-hueso text-grafito">
+          <LineChart className="size-4" />
+        </span>
+        <div>
+          <p className="text-sm font-semibold">Tu progreso</p>
+          <p className="text-sm text-tenue">Cuántas semanas llevas, cómo sube tu fuerza y tu peso.</p>
+        </div>
+      </div>
+      <EnlaceBoton href={href} variante="secundario" className="h-9">
+        Ver mi progreso
       </EnlaceBoton>
     </div>
   );

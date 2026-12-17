@@ -80,7 +80,8 @@ select is_empty(
        and p.proname in ('registrar_solicitud', 'secreto_vault', 'enviar_telegram', 'telegram_api',
                          'auditar_cambio', 'crear_perfil_nuevo_usuario', 'procesar_avisos_telegram',
                          'ingreso_por_token', 'fotos_rechazadas', 'fotos_respetan_autorizacion',
-                         'alumno_usuario_solo_por_enlace', 'alumno_de_mi_cuenta', 'semana_del_alumno')
+                         'alumno_usuario_solo_por_enlace', 'alumno_de_mi_cuenta', 'semana_del_alumno',
+                         'ejercicios_equivalentes')
        and (has_function_privilege('anon', p.oid, 'execute')
             or has_function_privilege('authenticated', p.oid, 'execute')) $$,
   'Las funciones internas no las puede llamar ni anon ni authenticated'

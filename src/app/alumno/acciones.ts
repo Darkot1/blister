@@ -157,6 +157,19 @@ export async function guardarMiEntreno(sesionId: string, _: EstadoFormulario, fo
   return { ok: true };
 }
 
+/** Cambia un ejercicio del entreno en curso por uno equivalente (o lo devuelve al del plan). */
+export async function cambiarMiEjercicio(sesionEjercicioId: string, ejercicioId: string): Promise<{ error?: string }> {
+  if (!esUuid(sesionEjercicioId) || !esUuid(ejercicioId)) return { error: "No se pudo cambiar el ejercicio." };
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.rpc("cambiar_mi_ejercicio", { p_sesion_ejercicio_id: sesionEjercicioId, p_ejercicio_id: ejercicioId });
+  if (error) {
+    // P0001: mensajes escritos para el alumno (entreno cerrado, series marcadas, no es equivalente).
+    return { error: error.code === "P0001" ? error.message : "No se pudo cambiar el ejercicio. Inténtalo de nuevo." };
+  }
+  refresh();
+  return {};
+}
+
 const esquemaRevision = z.object({
   sueno: z.coerce.number().int().min(1, "Elige del 1 al 5").max(5, "Elige del 1 al 5"),
   alimentacion: z.coerce.number().int().min(1, "Elige del 1 al 5").max(5, "Elige del 1 al 5"),
