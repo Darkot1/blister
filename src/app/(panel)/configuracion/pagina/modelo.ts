@@ -170,3 +170,34 @@ export const pasoCompleto = (b: Borrador, paso: Paso) => {
     .filter((x) => x.paso === paso)
     .every((x) => x.hecho);
 };
+
+/** El enlace publicado es el guardado, no el que se está escribiendo (aún no existe). */
+export function guardadoSlug(guardado: string, actual: string) {
+  try {
+    return (JSON.parse(guardado) as { slug?: string }).slug || actual;
+  } catch {
+    return actual;
+  }
+}
+
+/** La página recién eliminada: sin contenido, conserva solo el enlace. */
+export const paginaVacia = (i: Inicial, slug: string) =>
+  desdeInicial({
+    ...i,
+    pagina_publica: false,
+    titular: null,
+    presentacion: null,
+    foto_ruta: null,
+    metodos: [],
+    modalidad: null,
+    ubicacion: null,
+    experiencia_anos: null,
+    certificaciones: null,
+    instagram: null,
+    whatsapp: null,
+    testimonios: [],
+    respuesta_horas: null,
+    oferta_inicial: null,
+    diseno: {},
+    slug,
+  });

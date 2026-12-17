@@ -7,7 +7,7 @@ import { Boton } from "@/components/ui/boton";
 import { BuscadorOpciones } from "@/components/ui/buscador-opciones";
 import { claseAreaTexto } from "@/components/ui/campo";
 import { Tarjeta } from "@/components/ui/tarjeta";
-import { type AlumnoJunta } from "./estado-oficina";
+import type { AlumnoJunta } from "./estado-oficina";
 import { IconoAgente } from "./equipo";
 
 /**

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Database, NotebookPen, Send, Sparkles, TriangleAlert } from "lucide-react";
 import { m } from "motion/react";
 import { LIDER, agentePorId, type Agente } from "@/lib/agentes/catalogo";
-import { type Junta, type Paso } from "@/lib/agentes/juntas";
+import type { Junta, Paso } from "@/lib/agentes/juntas";
 import { Boton } from "@/components/ui/boton";
 import { BuscadorOpciones } from "@/components/ui/buscador-opciones";
 import { Dialogo } from "@/components/ui/dialogo";
@@ -13,7 +13,7 @@ import { CabeceraTarjeta, Tarjeta } from "@/components/ui/tarjeta";
 import { preguntarAgente } from "./acciones";
 import { AccionesJunta, DecisionLider, PropuestaRutina } from "./propuesta";
 import { TRAZO_AGENTE } from "./equipo";
-import { type AlumnoJunta } from "./estado-oficina";
+import type { AlumnoJunta } from "./estado-oficina";
 
 export function PanelJunta({ junta, paso, alSaltar, alTerminar }: { junta: Junta; paso: number; alSaltar: () => void; alTerminar: () => void }) {
   const bucle = useBucle();

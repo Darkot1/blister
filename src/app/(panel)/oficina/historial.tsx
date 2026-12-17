@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { History, Trash2 } from "lucide-react";
-import { type JuntaGuardada, type ResumenJunta } from "@/lib/agentes/juntas";
+import type { JuntaGuardada, ResumenJunta } from "@/lib/agentes/juntas";
 import { Boton } from "@/components/ui/boton";
 import { Dialogo } from "@/components/ui/dialogo";
 import { DialogoConfirmar } from "@/components/ui/dialogo-confirmar";
@@ -11,7 +11,7 @@ import { CabeceraTarjeta, Tarjeta } from "@/components/ui/tarjeta";
 import { Paginacion, conParametros } from "@/components/ui/paginacion";
 import { borrarJunta, leerJunta } from "./acciones";
 import { fechaCorta } from "@/lib/formato";
-import { type AlumnoJunta, type PaginaHistorial } from "./estado-oficina";
+import type { AlumnoJunta, PaginaHistorial } from "./estado-oficina";
 import { AccionesJunta, DecisionLider, PropuestaRutina } from "./propuesta";
 import { Evento } from "./junta";
 

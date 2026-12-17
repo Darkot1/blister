@@ -2,10 +2,8 @@
 
 import { m } from "motion/react";
 import { APARECE, useBucle } from "@/components/ui/movimiento";
-import { type Agente } from "@/lib/agentes/catalogo";
-import {
-  type VistaActor,
-} from "../movimiento";
+import type { Agente } from "@/lib/agentes/catalogo";
+import type { VistaActor } from "../movimiento";
 import { iso, puntos } from "./geometria";
 
 /** Altura de la coronilla sobre los pies (sentado, el cuerpo baja). */
