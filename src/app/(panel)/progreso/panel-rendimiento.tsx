@@ -7,7 +7,7 @@ import { CURVA_SALIDA } from "@/components/ui/movimiento";
 import type { EjercicioProgreso, RegistroEjercicio } from "@/lib/entrenamiento/progreso";
 import { fechaSinAnio, numero } from "@/lib/formato";
 import { CifraAnimada } from "./cifra-animada";
-import { GraficaProgreso, type PuntoProgreso } from "./grafica-progreso";
+import { GraficaProgreso, type PuntoProgreso } from "./grafica/grafica-progreso";
 
 const METRICAS = {
   unoRM: { texto: "1RM est.", titulo: "1RM estimado", unidad: "kg", decimales: 1, records: true, ayuda: "Epley, mejor serie de 1 a 12 repeticiones" },

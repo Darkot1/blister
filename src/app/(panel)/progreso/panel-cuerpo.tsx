@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { claseSegmentado, claseSegmento } from "@/components/ui/tarjeta";
-import { GraficaProgreso } from "./grafica-progreso";
+import { GraficaProgreso } from "./grafica/grafica-progreso";
 
 export type SerieCuerpo = {
   clave: string;

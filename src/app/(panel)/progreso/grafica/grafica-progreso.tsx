@@ -1,20 +1,13 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import {
-  AnimatePresence,
-  animate,
-  m,
-  useInView,
-  useMotionValue,
-  useReducedMotion,
-  useSpring,
-  useTransform,
-  type MotionValue,
-} from "motion/react";
+import { AnimatePresence, animate, m, useInView, useMotionValue, useReducedMotion, useSpring } from "motion/react";
 import { CURVA_MOVIMIENTO, CURVA_SALIDA } from "@/components/ui/movimiento";
 import { fechaCorta, fechaSinAnio, numero } from "@/lib/formato";
-import { CifraAnimada } from "./cifra-animada";
+import { CifraAnimada } from "../cifra-animada";
+import { CAMBIO, DIBUJO } from "./tiempos";
+import { decimalesEje, escala, signo } from "./escala";
+import { Barrido, Marca, RotuloRecord, Trazo } from "./piezas";
 
 export type PuntoProgreso = {
   fecha: string;
@@ -24,27 +17,10 @@ export type PuntoProgreso = {
   record?: boolean;
 };
 
-/** Tiempos de la coreografía (s). Una sola fuente para que trazo, área, marcas y meta vayan juntos. */
-const DIBUJO = 0.8; // primer trazo, de izquierda a derecha
-const CAMBIO = 0.45; // otro conjunto de datos: las marcas se deslizan y el trazo se vuelve a dibujar
-
 /**
- * Serie en el tiempo para /progreso (peso, 1RM estimado, carga, volumen…). Una sola serie en tinta
- * sobre una escala de fechas real; récords personales como marcas cuadradas, el mayor con su rótulo;
- * la última sesión en el acento. Una `referencia` opcional (la meta) va como regla discontinua.
- *
- * Movimiento, con intención:
- * - **Entrada** (al llegar a la pantalla, una vez): el trazo se dibuja de izquierda a derecha y cada
- *   marca aparece cuando el trazo la alcanza (un solo valor `entrada` gobierna trazo, área y marcas);
- *   la meta se descubre con el mismo barrido; el récord y el último punto se asientan al final.
- * - **Cambio de datos** (`clave`: otro ejercicio, métrica o rango): no se remonta. Las marcas y las
- *   reglas del eje se deslizan a su nueva posición (transform), el trazo viejo se apaga y el nuevo se
- *   dibuja a la vez; interrumpible: un cambio a mitad retoma desde donde está cada marca.
- * - **Cursor**: la regla vertical y el punto resaltado siguen al dedo con un resorte corto y saltan
- *   al punto más cercano; el valor del rótulo cuenta hasta el nuevo.
- * Solo transform, opacity, stroke-dashoffset (pathLength) y clip. Con movimiento reducido, todo en
- * su estado final y el cursor salta sin resorte. Teclado: flechas, Inicio/Fin; lector: región viva y
- * tabla de "Ver datos".
+ * Serie en el tiempo con récords marcados y la última sesión en acento; la meta opcional va discontinua.
+ * Al entrar el trazo se dibuja una vez; al cambiar `clave` las marcas se deslizan en vez de remontarse.
+ * Con movimiento reducido todo queda en su estado final. Teclado: flechas, Inicio/Fin.
  */
 export function GraficaProgreso({
   puntos,
@@ -355,157 +331,3 @@ export function GraficaProgreso({
     </figure>
   );
 }
-
-/** Rectángulo del recorte que se abre de izquierda a derecha con el valor de entrada. */
-function Barrido({ entrada, x, ancho, alto }: { entrada: MotionValue<number>; x: number; ancho: number; alto: number }) {
-  return <m.rect x={x} y={0} width={ancho} height={alto} style={{ scaleX: entrada, originX: 0, transformBox: "fill-box" }} />;
-}
-
-/**
- * Trazo de un conjunto de datos. Se dibuja al montarse (la primera vez a la par del barrido de
- * entrada; después, en {@link CAMBIO}) y se apaga al salir. Su área se descubre con el mismo avance.
- */
-function Trazo({
-  ruta,
-  area,
-  listo,
-  primero,
-  quieto,
-  idClip,
-  x,
-  ancho,
-  alto,
-}: {
-  ruta: string;
-  area: string;
-  listo: boolean;
-  primero: boolean;
-  quieto: boolean;
-  idClip: string;
-  x: number;
-  ancho: number;
-  alto: number;
-}) {
-  const avance = useMotionValue(quieto ? 1 : 0);
-  const [duracion] = useState(primero ? DIBUJO : CAMBIO);
-  useEffect(() => {
-    if (!listo) return;
-    if (quieto) return avance.jump(1);
-    const control = animate(avance, 1, { duration: duracion, ease: duracion === DIBUJO ? CURVA_SALIDA : CURVA_MOVIMIENTO });
-    return () => control.stop();
-  }, [listo, quieto, avance, duracion]);
-  // pathLength en 0 deja un punto visible por el remate redondo: se oculta hasta que arranca.
-  const opacidadTrazo = useTransform(avance, [0, 0.01], [0, 1]);
-
-  return (
-    <m.g aria-hidden exit={{ opacity: 0 }} transition={{ duration: 0.16, ease: CURVA_SALIDA }}>
-      <defs>
-        <clipPath id={idClip}>
-          <Barrido entrada={avance} x={x} ancho={ancho} alto={alto} />
-        </clipPath>
-      </defs>
-      {area && <path d={area} clipPath={`url(#${idClip})`} className="fill-tinta/[0.06]" />}
-      <m.path
-        d={ruta}
-        fill="none"
-        className="stroke-tinta"
-        strokeWidth="2"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-        style={{ pathLength: avance, opacity: opacidadTrazo }}
-      />
-    </m.g>
-  );
-}
-
-/**
- * Una marca de la serie. Su posición se anima por transform (se desliza al cambiar los datos). En la
- * entrada aparece cuando el barrido llega a su X; si nace después (la serie creció), aparece sola.
- */
-function Marca({
-  x,
-  y,
-  tipo,
-  fraccion,
-  entrada,
-  revelada,
-  quieto,
-}: {
-  x: number;
-  y: number;
-  tipo: "punto" | "record" | "ultimo";
-  fraccion: number;
-  entrada: MotionValue<number>;
-  revelada: boolean;
-  quieto: boolean;
-}) {
-  // Del 0 al 0.9 del barrido, para que la última llegue antes de que termine.
-  const f = Math.min(0.9, fraccion * 0.9);
-  const sello = tipo !== "punto";
-  const opacidad = useTransform(entrada, [f, f + 0.06], [0, 1]);
-  // Sellos (récord, último) caen desde 1,35× como `.entra-sello`; los puntos crecen desde 0,6.
-  const escala = useTransform(entrada, [f, f + 0.1], [sello ? 1.35 : 0.6, 1]);
-  const [nace] = useState(() => revelada && !quieto);
-
-  return (
-    <m.g initial={nace ? { x, y, opacity: 0 } : { x, y }} animate={{ x, y, opacity: 1 }} transition={{ duration: CAMBIO, ease: CURVA_MOVIMIENTO, opacity: { duration: 0.2, delay: 0.25 } }}>
-      <m.g style={{ opacity: opacidad, scale: escala, transformBox: "fill-box", originX: 0.5, originY: 0.5 }}>
-        {tipo === "punto" && <circle cx={0} cy={0} r="3" className="fill-tinta" />}
-        {tipo === "record" && <rect x={-4.5} y={-4.5} width={9} height={9} rx={1} className="fill-tinta stroke-superficie" strokeWidth="2" />}
-        {tipo === "ultimo" && <circle cx={0} cy={0} r="5.5" className="fill-acento stroke-superficie" strokeWidth="2" />}
-      </m.g>
-    </m.g>
-  );
-}
-
-/** Rótulo directo del mayor récord: uno solo, sobre su marca. Se desliza con ella. */
-function RotuloRecord({
-  x,
-  y,
-  texto,
-  fraccion,
-  entrada,
-  quieto,
-}: {
-  x: number;
-  y: number;
-  texto: string;
-  fraccion: number;
-  entrada: MotionValue<number>;
-  quieto: boolean;
-}) {
-  const f = Math.min(0.9, fraccion * 0.9);
-  const opacidad = useTransform(entrada, [Math.min(0.95, f + 0.05), Math.min(1, f + 0.12)], [0, 1]);
-  return (
-    <m.g initial={{ x, y }} animate={{ x, y }} transition={{ duration: quieto ? 0 : CAMBIO, ease: CURVA_MOVIMIENTO }}>
-      <m.text x={0} y={-12} textAnchor="middle" className="etiqueta fill-grafito text-[10px]" style={{ opacity: opacidad }}>
-        {texto}
-      </m.text>
-    </m.g>
-  );
-}
-
-/** Escala con marcas redondas (1, 2, 2,5 o 5 × 10ⁿ), con aire arriba y abajo. */
-function escala(minimo: number, maximo: number) {
-  let lo = minimo;
-  let hi = maximo;
-  if (hi - lo < 1e-9) {
-    lo -= Math.max(1, Math.abs(lo) * 0.05);
-    hi += Math.max(1, Math.abs(hi) * 0.05);
-  }
-  const holgura = (hi - lo) * 0.12;
-  lo -= holgura;
-  hi += holgura;
-  const crudo = (hi - lo) / 4;
-  const potencia = 10 ** Math.floor(Math.log10(crudo));
-  const paso = [1, 2, 2.5, 5, 10].map((k) => k * potencia).find((p) => p >= crudo) ?? crudo;
-  const min = Math.floor(lo / paso) * paso;
-  const max = Math.ceil(hi / paso) * paso;
-  const marcas: number[] = [];
-  for (let v = min; v <= max + paso / 2; v += paso) marcas.push(Math.round(v * 1000) / 1000);
-  return { min, max, marcas };
-}
-
-const decimalesEje = (rango: number) => (rango < 5 ? 1 : 0);
-const signo = (v: number, decimales: number) =>
-  Math.abs(v) < 10 ** -decimales / 2 ? "sin cambio" : `${v > 0 ? "+" : "−"}${numero(Math.abs(v), decimales)} vs anterior`;
