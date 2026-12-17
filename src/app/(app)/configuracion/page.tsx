@@ -4,7 +4,8 @@ import { Encabezado } from "@/components/app/encabezado";
 import { SelectorAcento } from "@/components/app/selector-acento";
 import { SelectorTema } from "@/components/app/selector-tema";
 import { Esqueleto } from "@/components/ui/esqueleto";
-import { CabeceraTarjeta, Tarjeta } from "@/components/ui/tarjeta";
+import Link from "next/link";
+import { CabeceraTarjeta, claseSegmentado, claseSegmento, Tarjeta } from "@/components/ui/tarjeta";
 import { fechaCorta } from "@/lib/formato";
 import { obtenerContexto, obtenerCuenta } from "@/lib/sesion";
 import { googleConfigurado } from "@/lib/google/calendario";
@@ -27,22 +28,89 @@ const ROL: Record<string, string> = {
 
 const PROVEEDOR: Record<string, string> = { email: "Correo y contraseña", google: "Google" };
 
+const SECCIONES = [
+  { clave: "perfil", texto: "Perfil" },
+  { clave: "horario", texto: "Horario" },
+  { clave: "espacio", texto: "Espacio" },
+  { clave: "conexiones", texto: "Conexiones" },
+  { clave: "apariencia", texto: "Apariencia" },
+] as const;
+type Seccion = (typeof SECCIONES)[number]["clave"];
+
 export default function PaginaAjustes({ searchParams }: PageProps<"/configuracion">) {
   return (
     <>
-      <Encabezado titulo="Ajustes" miga="Cuenta" descripcion="El nombre de tu espacio, tu perfil, tu página pública, las conexiones con Google y Telegram, tus horas para reservas y cómo se ve la app." />
-      {/* Columnas en minmax(0,…): sin eso, un correo largo ensancha la tarjeta y la página se desplaza de lado en el celular. */}
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
-        <div className="min-w-0 space-y-4">
+      <Encabezado titulo="Ajustes" miga="Cuenta" descripcion="Tu perfil, tu horario de reservas, el nombre y la página de tu espacio, Google y Telegram, y cómo se ve la app." />
+      <Suspense fallback={<Esqueleto className="h-96" />}>
+        <Secciones searchParams={searchParams} />
+      </Suspense>
+    </>
+  );
+}
+
+/** Una sección a la vez, elegida con las pestañas (?seccion=…): así nada queda al fondo de la página. */
+async function Secciones({ searchParams }: { searchParams: PageProps<"/configuracion">["searchParams"] }) {
+  const parametros = await searchParams;
+  const pedida = typeof parametros.seccion === "string" ? parametros.seccion : undefined;
+  // Al volver de conectar Google (?google=…) se abre Conexiones para ver el resultado.
+  const activa: Seccion =
+    SECCIONES.find((s) => s.clave === pedida)?.clave ?? (typeof parametros.google === "string" ? "conexiones" : "perfil");
+
+  return (
+    <div className="space-y-6">
+      <nav aria-label="Secciones de Ajustes" className="-mx-1 overflow-x-auto px-1 pb-1">
+        <div className={claseSegmentado}>
+          {SECCIONES.map((s) => (
+            <Link
+              key={s.clave}
+              href={`/configuracion?seccion=${s.clave}`}
+              scroll={false}
+              aria-current={activa === s.clave ? "page" : undefined}
+              className={`${claseSegmento(activa === s.clave)} inline-flex shrink-0 items-center`}
+            >
+              {s.texto}
+            </Link>
+          ))}
+        </div>
+      </nav>
+
+      {activa === "perfil" && (
+        <div className="max-w-3xl">
+          <Suspense fallback={<Esqueleto className="h-80" />}>
+            <MiPerfil />
+          </Suspense>
+        </div>
+      )}
+      {activa === "horario" && (
+        <div className="max-w-4xl">
+          <Suspense fallback={<Esqueleto className="h-[36rem]" />}>
+            <Reservas />
+          </Suspense>
+        </div>
+      )}
+      {activa === "espacio" && (
+        <div className="max-w-3xl space-y-4">
           <Suspense fallback={<Esqueleto className="h-40" />}>
             <NombreEspacio />
           </Suspense>
           <Suspense fallback={<Esqueleto className="h-48" />}>
             <PaginaPublica />
           </Suspense>
-          <Suspense fallback={<Esqueleto className="h-80" />}>
-            <MiPerfil />
+        </div>
+      )}
+      {activa === "conexiones" && (
+        // Columnas en minmax(0,…): sin eso, un correo largo ensancha la tarjeta y la página se desplaza de lado en el celular.
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-2">
+          <Suspense fallback={<Esqueleto className="h-48" />}>
+            <Google resultado={typeof parametros.google === "string" ? parametros.google : undefined} />
           </Suspense>
+          <Suspense fallback={<Esqueleto className="h-48" />}>
+            <Telegram />
+          </Suspense>
+        </div>
+      )}
+      {activa === "apariencia" && (
+        <div className="max-w-3xl">
           <Tarjeta className="overflow-hidden">
             <section aria-labelledby="titulo-apariencia">
               <CabeceraTarjeta id="titulo-apariencia" titulo="Apariencia" />
@@ -59,30 +127,19 @@ export default function PaginaAjustes({ searchParams }: PageProps<"/configuracio
             </section>
           </Tarjeta>
         </div>
-        <div className="min-w-0 space-y-4">
-          <Suspense fallback={<Esqueleto className="h-48" />}>
-            <Google searchParams={searchParams} />
-          </Suspense>
-          <Suspense fallback={<Esqueleto className="h-48" />}>
-            <Telegram />
-          </Suspense>
-          <Suspense fallback={<Esqueleto className="h-64" />}>
-            <Reservas />
-          </Suspense>
-        </div>
-      </div>
-    </>
+      )}
+    </div>
   );
 }
 
-async function Google({ searchParams }: { searchParams: PageProps<"/configuracion">["searchParams"] }) {
-  const [{ google }, { supabase, usuarioId }] = await Promise.all([searchParams, obtenerContexto()]);
+async function Google({ resultado }: { resultado?: string }) {
+  const { supabase, usuarioId } = await obtenerContexto();
   const { data: conexion } = await supabase
     .from("conexiones_google")
     .select("correo_google, conectado_en")
     .eq("usuario_id", usuarioId)
     .maybeSingle();
-  return <TarjetaGoogle resultado={typeof google === "string" ? google : undefined} conexion={conexion} configurado={googleConfigurado()} />;
+  return <TarjetaGoogle resultado={resultado} conexion={conexion} configurado={googleConfigurado()} />;
 }
 
 async function Telegram() {
@@ -102,8 +159,9 @@ async function Reservas() {
       .eq("organizacion_id", organizacionId)
       .eq("entrenador_id", usuarioId),
   ]);
-  // Sin la tabla (migración aún no aplicada) o sin rol de entrenador, la tarjeta no aparece.
-  if (error || !membresia || membresia.rol === "asistente") return null;
+  if (error || !membresia) return <Nota>No se pudo cargar tu horario. Recarga la página.</Nota>;
+  if (membresia.rol === "asistente")
+    return <Nota>Solo quien entrena (propietario, administrador o entrenador) abre horas para reservas.</Nota>;
   return <TarjetaReservas franjas={franjas ?? []} />;
 }
 
@@ -145,4 +203,8 @@ async function MiPerfil() {
   ];
 
   return <TarjetaPerfil nombre={nombre} correo={correo} perfil={perfil} filas={filas} />;
+}
+
+function Nota({ children }: { children: React.ReactNode }) {
+  return <p className="rounded-[var(--radius-tarjeta)] bg-superficie p-5 text-sm text-grafito ring-1 ring-linea">{children}</p>;
 }

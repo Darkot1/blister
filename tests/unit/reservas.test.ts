@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   agruparPorDia,
+  celdasDeFranjas,
+  claveCelda,
+  duracionMasUsada,
   esquemaHorario,
+  esquemaHorarioSemana,
+  franjasDeCeldas,
+  iniciosDeTurno,
+  pasoPara,
   horaEn,
   horaLegible,
   turnosEnFranja,
@@ -75,5 +82,61 @@ describe("reservas", () => {
     expect(
       grupos[0].turnos.map((t) => horaEn(t.inicia_en, "America/Bogota")),
     ).toEqual(["6:00 a. m.", "11:30 p. m."]);
+  });
+});
+
+describe("grilla del horario", () => {
+  const franjas = [
+    { dia_semana: 1, desde: "06:00:00", hasta: "10:00:00" },
+    { dia_semana: 1, desde: "17:00:00", hasta: "18:30:00" },
+    { dia_semana: 3, desde: "06:00:00", hasta: "07:00:00" },
+  ];
+
+  it("ida y vuelta entre franjas y celdas", () => {
+    const celdas = celdasDeFranjas(franjas, 30);
+    expect(celdas.size).toBe(8 + 3 + 2);
+    expect(franjasDeCeldas(celdas, 30)).toEqual([
+      { dia_semana: 1, desde: "06:00", hasta: "10:00" },
+      { dia_semana: 1, desde: "17:00", hasta: "18:30" },
+      { dia_semana: 3, desde: "06:00", hasta: "07:00" },
+    ]);
+  });
+
+  it("une celdas seguidas aunque se marquen en desorden", () => {
+    const celdas = [claveCelda(2, 420), claveCelda(2, 360), claveCelda(2, 390), claveCelda(2, 480)];
+    expect(franjasDeCeldas(celdas, 30)).toEqual([
+      { dia_semana: 2, desde: "06:00", hasta: "07:30" },
+      { dia_semana: 2, desde: "08:00", hasta: "08:30" },
+    ]);
+  });
+
+  it("usa celdas de 15 minutos si una franja no cae en la media hora", () => {
+    expect(pasoPara(franjas)).toBe(30);
+    expect(pasoPara([{ dia_semana: 1, desde: "06:15", hasta: "07:15" }])).toBe(15);
+  });
+
+  it("elige la duración más usada", () => {
+    expect(duracionMasUsada([])).toBe(60);
+    expect(duracionMasUsada([{ duracion_minutos: 45 }, { duracion_minutos: 45 }, { duracion_minutos: 60 }])).toBe(45);
+  });
+
+  it("muestra dónde empieza cada turno", () => {
+    expect(iniciosDeTurno("06:00", "10:00", 60)).toEqual([360, 420, 480, 540]);
+    expect(iniciosDeTurno("06:00", "07:30", 45)).toEqual([360, 405]);
+    expect(iniciosDeTurno("06:00", "06:30", 60)).toEqual([]);
+  });
+
+  it("valida el horario de la semana", () => {
+    const ok = esquemaHorarioSemana.safeParse({
+      duracion_minutos: 60,
+      franjas: [{ dia_semana: 1, desde: "06:00", hasta: "10:00" }],
+    });
+    expect(ok.success).toBe(true);
+    const corta = esquemaHorarioSemana.safeParse({
+      duracion_minutos: 60,
+      franjas: [{ dia_semana: 1, desde: "06:00", hasta: "06:30" }],
+    });
+    expect(corta.success).toBe(false);
+    expect(esquemaHorarioSemana.safeParse({ duracion_minutos: 50, franjas: [] }).success).toBe(false);
   });
 });

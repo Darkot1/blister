@@ -1,57 +1,39 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { z } from "zod";
 import { obtenerContexto } from "@/lib/sesion";
-import { esquemaHorario } from "@/lib/reservas";
-
-export type EstadoHorario = {
-  ok?: boolean;
-  error?: string;
-  errores?: Partial<
-    Record<"dia_semana" | "desde" | "hasta" | "duracion_minutos", string[]>
-  >;
-};
+import { esquemaHorarioSemana, type FranjaDia } from "@/lib/reservas";
 
 /**
- * Abre una franja de horas libres del entrenador que la crea. RLS (horarios_reserva_gestionar) solo
- * deja abrir las propias a propietario, admin y entrenador; la base impide que se crucen en el mismo día.
+ * Guarda de una vez el horario de reservas que el entrenador pintó en la grilla. La base reemplaza
+ * todas sus franjas en una transacción (guardar_mi_horario): si algo no vale, no cambia nada.
+ * RLS (horarios_reserva_gestionar) solo deja abrir las propias a propietario, admin y entrenador.
  */
-export async function agregarHorario(
-  _: EstadoHorario,
-  formData: FormData,
-): Promise<EstadoHorario> {
-  const datos = esquemaHorario.safeParse(Object.fromEntries(formData));
+export async function guardarHorario(entrada: {
+  duracion_minutos: number;
+  franjas: FranjaDia[];
+}): Promise<{ ok?: boolean; error?: string }> {
+  const datos = esquemaHorarioSemana.safeParse(entrada);
   if (!datos.success)
-    return { errores: z.flattenError(datos.error).fieldErrors };
-
-  const { supabase, usuarioId, organizacionId } = await obtenerContexto();
-  const { error } = await supabase.from("horarios_reserva").insert({
-    organizacion_id: organizacionId,
-    entrenador_id: usuarioId,
-    ...datos.data,
-  });
-  if (error?.code === "23P01")
-    return { error: "Esa franja se cruza con otra del mismo día." };
-  if (error)
     return {
       error:
-        "No se pudo guardar. Solo el equipo que entrena puede abrir horas.",
+        datos.error.issues[0]?.message ?? "Revisa el horario antes de guardar.",
     };
+
+  const { supabase, organizacionId } = await obtenerContexto();
+  const { duracion_minutos, franjas } = datos.data;
+  const { error } = await supabase.rpc("guardar_mi_horario", {
+    p_organizacion_id: organizacionId,
+    p_franjas: franjas.map((f) => ({ ...f, duracion_minutos })),
+  });
+  if (error?.code === "23P01")
+    return { error: "Dos franjas del mismo día se cruzan." };
+  if (error?.code === "23514")
+    return { error: "Hay horas donde no cabe un turno completo." };
+  if (error?.code === "42501")
+    return { error: "Solo el equipo que entrena puede abrir horas." };
+  if (error)
+    return { error: "No se pudo guardar el horario. Intenta de nuevo." };
   refresh();
   return { ok: true };
-}
-
-/** Cierra una franja. Las citas ya reservadas en ella se mantienen. */
-export async function quitarHorario(id: string): Promise<{ error?: string }> {
-  if (!z.uuid().safeParse(id).success) return { error: "Franja no válida." };
-  const { supabase } = await obtenerContexto();
-  const { data, error } = await supabase
-    .from("horarios_reserva")
-    .delete()
-    .eq("id", id)
-    .select("id");
-  if (error || !data?.length) return { error: "No se pudo quitar la franja." };
-  refresh();
-  return {};
 }

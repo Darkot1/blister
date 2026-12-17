@@ -8,7 +8,7 @@ import { COOKIE_ESTADO, origenPublico, uriRetorno, valorCookieEstado } from "@/l
 export async function GET(request: NextRequest) {
   const { usuarioId } = await obtenerContexto(); // Exige sesión.
   const origen = origenPublico(request);
-  if (!googleConfigurado()) return NextResponse.redirect(`${origen}/configuracion?google=sin-configurar`);
+  if (!googleConfigurado()) return NextResponse.redirect(`${origen}/configuracion?seccion=conexiones&google=sin-configurar`);
 
   // Contra CSRF: Google devuelve este valor y se compara con la cookie.
   const estado = randomBytes(24).toString("base64url");

@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
   const { supabase, usuarioId } = await obtenerContexto();
   const origen = origenPublico(request);
   const volver = (resultado: string) => {
-    const respuesta = NextResponse.redirect(`${origen}/configuracion?google=${resultado}`);
+    const respuesta = NextResponse.redirect(`${origen}/configuracion?seccion=conexiones&google=${resultado}`);
     respuesta.cookies.delete({ name: COOKIE_ESTADO, path: "/api/google" });
     return respuesta;
   };

@@ -588,7 +588,7 @@ function AvisoGoogle({ alumno, conectado }: { alumno: AlumnoAgenda; conectado: b
         <CalendarX2 aria-hidden className="mt-px size-3.5 shrink-0" />
         <span>
           Para recibir recordatorios,{" "}
-          <Link href="/configuracion" className="font-medium text-grafito underline underline-offset-2">
+          <Link href="/configuracion?seccion=conexiones" className="font-medium text-grafito underline underline-offset-2">
             conecta Google Calendar
           </Link>
           .
