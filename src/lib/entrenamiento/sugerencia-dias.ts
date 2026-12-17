@@ -28,18 +28,27 @@ export function diasSugeridos(citas: CitaParaSugerir[], planes: Map<string, Plan
     const plan = planes.get(alumnoId);
     if (!plan?.dias.length) continue;
     const n = plan.dias.length;
-    const indiceSiguiente = Math.max(0, plan.dias.findIndex((d) => d.id === plan.siguienteDiaId));
-    // Índice del último día entrenado o sugerido antes de la cita que se mira; null si aún no hay.
-    let ultimo: number | null = null;
-    for (const c of suyas.toSorted((a, b) => a.iniciaEn.localeCompare(b.iniciaEn))) {
+    const ordenadas = suyas.toSorted((a, b) => a.iniciaEn.localeCompare(b.iniciaEn));
+    const indiceDe = (c: CitaParaSugerir) =>
+      c.rutina?.planId === plan.id ? plan.dias.findIndex((d) => d.orden === c.rutina!.orden) : -1;
+    // Índice del último día entrenado o sugerido antes de la cita que se mira.
+    let ultimo: number;
+    // Si más adelante hay una cita con día, las de antes terminan justo antes de ese día
+    // (el "le toca" del plan ya cuenta esa cita y quedaría adelantado). Si no, empiezan por el que le toca.
+    const ancla = ordenadas.findIndex((c) => indiceDe(c) >= 0);
+    if (ancla >= 0) {
+      const sinDiaAntes = ordenadas.slice(0, ancla).filter((c) => !c.rutina).length;
+      ultimo = (((indiceDe(ordenadas[ancla]) - sinDiaAntes - 1) % n) + n) % n;
+    } else {
+      ultimo = (Math.max(0, plan.dias.findIndex((d) => d.id === plan.siguienteDiaId)) - 1 + n) % n;
+    }
+    for (const c of ordenadas) {
       if (c.rutina) {
-        if (c.rutina.planId === plan.id) {
-          const i = plan.dias.findIndex((d) => d.orden === c.rutina!.orden);
-          if (i >= 0) ultimo = i;
-        }
+        const i = indiceDe(c);
+        if (i >= 0) ultimo = i;
         continue;
       }
-      const i = ultimo === null ? indiceSiguiente : (ultimo + 1) % n;
+      const i = (ultimo + 1) % n;
       sugeridos.set(c.id, plan.dias[i].id);
       ultimo = i;
     }
