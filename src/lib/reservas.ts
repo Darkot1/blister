@@ -165,15 +165,24 @@ export function duracionMasUsada(franjas: { duracion_minutos: number }[]) {
   return mejor;
 }
 
-/** Franjas guardadas → celdas marcadas. */
+/**
+ * Franjas guardadas → celdas marcadas. Un borde que no cae en la celda se ajusta hacia adentro
+ * (6:10 → 6:15): así nunca se abre una hora que el entrenador no abrió.
+ */
 export function celdasDeFranjas(franjas: FranjaDia[], paso: number) {
   const celdas = new Set<string>();
   for (const f of franjas) {
-    for (let m = Math.floor(minutosDe(f.desde) / paso) * paso; m < minutosDe(f.hasta); m += paso) {
+    const fin = minutosDe(f.hasta);
+    for (let m = Math.ceil(minutosDe(f.desde) / paso) * paso; m + paso <= fin; m += paso) {
       celdas.add(claveCelda(f.dia_semana, m));
     }
   }
   return celdas;
+}
+
+/** Si alguna franja guardada tiene un borde que la grilla no puede mostrar tal cual. */
+export function hayBordesSueltos(franjas: FranjaDia[], paso: number) {
+  return franjas.some((f) => minutosDe(f.desde) % paso !== 0 || minutosDe(f.hasta) % paso !== 0);
 }
 
 /** Celdas marcadas → franjas: une las celdas seguidas de cada día, en orden. */

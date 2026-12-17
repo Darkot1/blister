@@ -12,6 +12,7 @@ import {
   DURACIONES,
   duracionMasUsada,
   franjasDeCeldas,
+  hayBordesSueltos,
   horaLegible,
   iniciosDeTurno,
   minutosDe,
@@ -38,6 +39,7 @@ export function TarjetaReservas({ franjas }: { franjas: Franja[] }) {
   const inicial = useMemo(() => celdasDeFranjas(franjas, paso), [franjas, paso]);
   const duracionInicial = useMemo(() => duracionMasUsada(franjas), [franjas]);
   const mezcladas = new Set(franjas.map((f) => f.duracion_minutos)).size > 1;
+  const [sueltas] = useState(() => hayBordesSueltos(franjas, pasoPara(franjas)));
 
   const [celdas, setCeldas] = useState<Set<string>>(inicial);
   const [duracion, setDuracion] = useState(duracionInicial);
@@ -206,6 +208,12 @@ export function TarjetaReservas({ franjas }: { franjas: Franja[] }) {
               ))}
             </div>
           </div>
+          {sueltas && (
+            <p className="text-xs text-aviso">
+              Algunas de tus franjas no empezaban o terminaban en un cuarto de hora. En la grilla se ven ajustadas hacia adentro, y
+              así se guardan si cambias algo.
+            </p>
+          )}
           {mezcladas && (
             <p className="text-xs text-aviso">
               Tenías franjas con turnos de distinta duración. Al guardar, todas quedan de {duracion} minutos.

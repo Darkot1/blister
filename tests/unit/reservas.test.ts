@@ -7,6 +7,7 @@ import {
   esquemaHorario,
   esquemaHorarioSemana,
   franjasDeCeldas,
+  hayBordesSueltos,
   iniciosDeTurno,
   pasoPara,
   horaEn,
@@ -113,6 +114,16 @@ describe("grilla del horario", () => {
   it("usa celdas de 15 minutos si una franja no cae en la media hora", () => {
     expect(pasoPara(franjas)).toBe(30);
     expect(pasoPara([{ dia_semana: 1, desde: "06:15", hasta: "07:15" }])).toBe(15);
+  });
+
+  it("ajusta hacia adentro los bordes que no caen en la celda", () => {
+    const sueltas = [{ dia_semana: 1, desde: "06:10", hasta: "07:20" }];
+    expect(pasoPara(sueltas)).toBe(15);
+    expect(hayBordesSueltos(sueltas, 15)).toBe(true);
+    expect(franjasDeCeldas(celdasDeFranjas(sueltas, 15), 15)).toEqual([
+      { dia_semana: 1, desde: "06:15", hasta: "07:15" },
+    ]);
+    expect(hayBordesSueltos(franjas, 30)).toBe(false);
   });
 
   it("elige la duración más usada", () => {
