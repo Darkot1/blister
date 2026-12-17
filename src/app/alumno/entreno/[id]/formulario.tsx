@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { PlayCircle } from "lucide-react";
 import { Aviso } from "@/components/ui/aviso";
 import { BotonEnvio } from "@/components/ui/boton-envio";
@@ -9,6 +9,8 @@ import { prescripcion, videoSeguro } from "@/lib/alumno/plan-hoy";
 import type { MiEntreno } from "@/lib/supabase/tipos-bd";
 import type { EstadoFormulario } from "@/lib/validaciones/alumno";
 import { guardarMiEntreno } from "../../acciones";
+import { CambiarEjercicio } from "./cambiar-ejercicio";
+import { BarraDescanso, DESCANSO_PREDETERMINADO, nuevoDescanso, type Descanso } from "./descanso";
 
 const inicial: EstadoFormulario = {};
 const decimal = (valor: number | null) => (valor === null ? "" : String(valor).replace(".", ","));
@@ -33,16 +35,26 @@ const masDe = (rpe: number | null) => (rpe === null ? "" : String(Math.min(4, Ma
 export function FormularioEntreno({ entreno }: { entreno: MiEntreno }) {
   const [estado, accion] = useActionState(guardarMiEntreno.bind(null, entreno.id), inicial);
   const v = estado.valores;
+  const [descanso, setDescanso] = useState<Descanso | null>(null);
+
+  /** Al marcar una serie, empieza el descanso que pide el plan (o 90 s) y dice qué viene después. */
+  const alMarcar = (indice: number, numeroSerie: number) => {
+    const e = entreno.ejercicios[indice];
+    const otra = e.series.find((s) => s.numero_serie > numeroSerie);
+    const despues = entreno.ejercicios[indice + 1];
+    const siguiente = otra ? `Luego: ${e.nombre}, serie ${otra.numero_serie}` : despues ? `Luego: ${despues.nombre}` : "Era la última serie";
+    setDescanso(nuevoDescanso(e.prescripcion?.descanso_segundos || DESCANSO_PREDETERMINADO, siguiente));
+  };
 
   return (
-    <form action={accion} className="mt-4 space-y-3" noValidate>
+    <form action={accion} className={`mt-4 space-y-3 ${descanso ? "pb-24" : ""}`} noValidate>
       {estado.error && <Aviso>{estado.error}</Aviso>}
       {estado.ok && <Aviso tipo="exito">Guardado. Puedes seguir apuntando.</Aviso>}
 
       {entreno.ejercicios.length > 0 && (
         <p className="text-xs text-tenue">
           En «¿Más?» marca cuántas repeticiones más podías hacer en esa serie (0 si no podías ni una). Con eso tu entrenador
-          sabe cuándo subirte el peso.
+          sabe cuándo subirte el peso. Al marcar una serie como hecha empieza el descanso.
         </p>
       )}
 
@@ -50,21 +62,27 @@ export function FormularioEntreno({ entreno }: { entreno: MiEntreno }) {
         <p className="rounded-[var(--radius-tarjeta)] bg-superficie p-5 text-sm text-tenue ring-1 ring-linea">Este día no tiene ejercicios.</p>
       )}
 
-      {entreno.ejercicios.map((e) => {
+      {entreno.ejercicios.map((e, indice) => {
         const video = videoSeguro(e.video_url);
-        const linea = e.prescripcion ? prescripcion(e.prescripcion) : null;
+        // Si lo cambió, el peso del plan era para el otro ejercicio: no se muestra.
+        const linea = e.prescripcion ? prescripcion(e.cambiado_de ? { ...e.prescripcion, peso: null } : e.prescripcion) : null;
         const repsPlan = e.prescripcion?.repeticiones?.trim() || undefined;
         return (
-          <fieldset key={e.id} className="rounded-[var(--radius-tarjeta)] bg-superficie p-4 ring-1 ring-linea">
+          // La clave cambia con el ejercicio: al cambiarlo, sus casillas vuelven a lo que guardó la base.
+          <fieldset key={`${e.id}:${e.ejercicio_id}`} className="rounded-[var(--radius-tarjeta)] bg-superficie p-4 ring-1 ring-linea">
             <div className="flex items-start justify-between gap-3">
               <legend className="font-medium">{e.nombre}</legend>
-              {video && (
-                <a href={video} target="_blank" rel="noopener noreferrer"
-                  className="inline-flex shrink-0 items-center gap-1 text-sm text-grafito underline-offset-2 hover:text-tinta hover:underline">
-                  <PlayCircle aria-hidden className="size-4" /> Video
-                </a>
-              )}
+              <div className="flex shrink-0 items-center gap-3">
+                <CambiarEjercicio ejercicio={e} />
+                {video && (
+                  <a href={video} target="_blank" rel="noopener noreferrer"
+                    className="inline-flex shrink-0 items-center gap-1 text-sm text-grafito underline-offset-2 hover:text-tinta hover:underline">
+                    <PlayCircle aria-hidden className="size-4" /> Video
+                  </a>
+                )}
+              </div>
             </div>
+            {e.cambiado_de && <p className="text-xs text-tenue">En lugar de {e.cambiado_de}</p>}
             {linea && <p className="cifra mt-0.5 text-sm text-tinta">Plan: {linea}</p>}
             {e.prescripcion?.notas && <p className="mt-1 text-sm whitespace-pre-line text-grafito">{e.prescripcion.notas}</p>}
 
@@ -75,7 +93,8 @@ export function FormularioEntreno({ entreno }: { entreno: MiEntreno }) {
               <span aria-hidden className="text-xs text-tenue">¿Más?</span>
               <span aria-hidden className="text-xs text-tenue">Hecha</span>
               {e.series.map((s) => (
-                <Fila key={s.id} serie={s} ejercicio={e.nombre} repsPlan={repsPlan} valores={v} />
+                <Fila key={s.id} serie={s} ejercicio={e.nombre} repsPlan={repsPlan} valores={v}
+                  alMarcar={() => alMarcar(indice, s.numero_serie)} />
               ))}
             </div>
           </fieldset>
@@ -94,6 +113,7 @@ export function FormularioEntreno({ entreno }: { entreno: MiEntreno }) {
         <BotonEnvio variante="secundario" textoPendiente="Guardando…">Guardar</BotonEnvio>
         <BotonEnvio name="terminar" value="1" textoPendiente="Guardando…">Terminar entreno</BotonEnvio>
       </div>
+      <BarraDescanso descanso={descanso} alCambiar={setDescanso} />
     </form>
   );
 }
@@ -103,11 +123,13 @@ function Fila({
   ejercicio,
   repsPlan,
   valores,
+  alMarcar,
 }: {
   serie: MiEntreno["ejercicios"][number]["series"][number];
   ejercicio: string;
   repsPlan: string | undefined;
   valores: Record<string, string> | undefined;
+  alMarcar: () => void;
 }) {
   const nombre = `${ejercicio}, serie ${serie.numero_serie}`;
   return (
@@ -125,7 +147,8 @@ function Fila({
         ))}
       </select>
       <input type="checkbox" name={`hecha-${serie.id}`} aria-label={`Hecha, ${nombre}`} className="mx-auto size-5 accent-[var(--color-acento)]"
-        defaultChecked={valores ? valores[`hecha-${serie.id}`] === "on" : serie.completada} />
+        defaultChecked={valores ? valores[`hecha-${serie.id}`] === "on" : serie.completada}
+        onChange={(ev) => ev.currentTarget.checked && alMarcar()} />
     </>
   );
 }

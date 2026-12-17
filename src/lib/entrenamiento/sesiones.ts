@@ -24,6 +24,8 @@ export type EjercicioDeSesion = {
   /** Lo que pedía el plan (si el ejercicio viene del plan). */
   prescripcion: { series: number | null; repeticiones: string | null; peso: number | null; unidad: string; rir: number | null; descanso: number | null } | null;
   series: Serie[];
+  /** Nombre del ejercicio del plan, si el alumno lo cambió por este desde su app. */
+  cambiadoDe: string | null;
   /** Lo que hizo la última vez que entrenó este ejercicio (series completadas). */
   ultimaVez: { fecha: string; series: Serie[] } | null;
 };
@@ -43,7 +45,7 @@ export async function cargarSesion(supabase: Supabase, sesionId: string) {
     supabase.from("alumnos").select("id, nombres, apellidos").eq("id", sesion.alumno_id).maybeSingle(),
     sesion.plan_dia_id ? supabase.from("plan_dias").select("nombre, orden").eq("id", sesion.plan_dia_id).maybeSingle() : Promise.resolve({ data: null }),
     sesion.plan_id ? supabase.from("planes").select("id, nombre").eq("id", sesion.plan_id).maybeSingle() : Promise.resolve({ data: null }),
-    supabase.from("sesion_ejercicios").select("id, plan_ejercicio_id, ejercicio_id, orden, prescripcion").eq("sesion_id", sesionId).order("orden"),
+    supabase.from("sesion_ejercicios").select("id, plan_ejercicio_id, ejercicio_id, orden, prescripcion, cambiado_de").eq("sesion_id", sesionId).order("orden"),
   ]);
   const lista = ejerciciosSesion ?? [];
   const ejercicioIds = [...new Set(lista.map((e) => e.ejercicio_id))];
@@ -51,7 +53,9 @@ export async function cargarSesion(supabase: Supabase, sesionId: string) {
   const prescritosIds = lista.flatMap((e) => (!e.prescripcion && e.plan_ejercicio_id ? [e.plan_ejercicio_id] : []));
 
   const [nombres, prescritos, series, anteriores] = await Promise.all([
-    porLotes(ejercicioIds, (l) => supabase.from("ejercicios").select("id, nombre").in("id", l)),
+    porLotes([...ejercicioIds, ...lista.flatMap((e) => (e.cambiado_de ? [e.cambiado_de] : []))], (l) =>
+      supabase.from("ejercicios").select("id, nombre").in("id", l),
+    ),
     porLotes(prescritosIds, (l) =>
       supabase.from("plan_ejercicios").select("id, series, repeticiones, peso, unidad_peso, rir, descanso_segundos").in("id", l),
     ),
@@ -76,6 +80,7 @@ export async function cargarSesion(supabase: Supabase, sesionId: string) {
         ? { series: p.series, repeticiones: p.repeticiones, peso: p.peso, unidad: p.unidad_peso, rir: p.rir, descanso: p.descanso_segundos }
         : null,
       series: (seriesDe.get(e.id) ?? []).sort((a, b) => a.numero_serie - b.numero_serie),
+      cambiadoDe: e.cambiado_de ? (nombreDe.get(e.cambiado_de) ?? "otro ejercicio") : null,
       ultimaVez: anteriores.get(e.ejercicio_id) ?? null,
     };
   });

@@ -426,6 +426,8 @@ export type SesionEjercicioFila = {
   notas: string | null;
   /** Copia de lo que pedía el plan al crear la sesión (no cambia si después se edita el plan). */
   prescripcion: PrescripcionSesion | null;
+  /** Ejercicio del plan que el alumno cambió por este (equivalente); null si no lo cambió. */
+  cambiado_de: string | null;
 };
 
 /** Forma de `sesion_ejercicios.prescripcion`. */
@@ -603,13 +605,38 @@ export type MiEntreno = {
   dia: string | null;
   ejercicios: {
     id: string;
+    ejercicio_id: string;
     nombre: string;
     video_url: string | null;
     instrucciones: string | null;
+    /** Nombre del ejercicio del plan, si el alumno lo cambió por este. */
+    cambiado_de: string | null;
+    /** A qué lo puede cambiar; vacío si el entreno está cerrado o ya marcó series. `original`: volver al del plan. */
+    equivalentes: { id: string; nombre: string; original: boolean }[];
     prescripcion: Pick<EjercicioDelDia, "series" | "repeticiones" | "peso" | "unidad_peso" | "descanso_segundos" | "tempo" | "rir" | "rpe" | "notas"> | null;
     series: { id: string; numero_serie: number; peso: number | null; unidad_peso: "kg" | "lb"; repeticiones: number | null; completada: boolean; rpe: number | null }[];
   }[];
 };
+
+/** Fila del historial de progreso: una serie completada (historial_progreso_alumno y mi_progreso). */
+export type FilaHistorialProgreso = {
+  sesion_id: string;
+  fecha: string | null;
+  dia: string | null;
+  rpe_sesion: number | null;
+  ejercicio_id: string | null;
+  ejercicio: string | null;
+  grupos_principales: string[];
+  grupos_secundarios: string[];
+  numero_serie: number | null;
+  peso_kg: number | null;
+  repeticiones: number | null;
+  rpe: number | null;
+  rir: number | null;
+};
+
+/** El progreso del alumno con su cuenta (mi_progreso). */
+export type MiProgreso = { filas: FilaHistorialProgreso[]; peso: { fecha: string; valor: number }[] };
 
 /** La revisión de esta semana del alumno (mi_revision_semanal). */
 export type MiRevisionSemanal = {
@@ -721,7 +748,7 @@ export type Database = {
       >;
       horarios_reserva: Tabla<HorarioReservaFila, Opcional<HorarioReservaFila, "id" | "duracion_minutos" | "creado_en" | "actualizado_en">>;
       revisiones_semanales: Tabla<RevisionSemanalFila, Opcional<RevisionSemanalFila, "id" | "peso_kg" | "medicion_id" | "comentario" | "creado_en" | "actualizado_en">>;
-      sesion_ejercicios: Tabla<SesionEjercicioFila, Opcional<SesionEjercicioFila, "id" | "plan_ejercicio_id" | "orden" | "notas" | "prescripcion">>;
+      sesion_ejercicios: Tabla<SesionEjercicioFila, Opcional<SesionEjercicioFila, "id" | "plan_ejercicio_id" | "orden" | "notas" | "prescripcion" | "cambiado_de">>;
       sesion_series: Tabla<
         SesionSerieFila,
         Opcional<SesionSerieFila, "id" | "peso" | "unidad_peso" | "repeticiones" | "duracion_segundos" | "rpe" | "rir" | "completada" | "notas" | "creado_en">
@@ -777,21 +804,7 @@ export type Database = {
       /** Series completadas del alumno, planas (una fila por serie; ejercicio/serie null si la sesión no tiene series). */
       historial_progreso_alumno: {
         Args: { p_alumno_id: string; p_limite?: number };
-        Returns: {
-          sesion_id: string;
-          fecha: string | null;
-          dia: string | null;
-          rpe_sesion: number | null;
-          ejercicio_id: string | null;
-          ejercicio: string | null;
-          grupos_principales: string[];
-          grupos_secundarios: string[];
-          numero_serie: number | null;
-          peso_kg: number | null;
-          repeticiones: number | null;
-          rpe: number | null;
-          rir: number | null;
-        }[];
+        Returns: FilaHistorialProgreso[];
       };
       activar_plan: { Args: { p_plan_id: string }; Returns: undefined };
       iniciar_sesion_desde_plan: {
@@ -863,6 +876,8 @@ export type Database = {
         Returns: undefined;
       };
       mi_revision_semanal: { Args: { p_alumno_id: string }; Returns: MiRevisionSemanal };
+      cambiar_mi_ejercicio: { Args: { p_sesion_ejercicio_id: string; p_ejercicio_id: string }; Returns: undefined };
+      mi_progreso: { Args: { p_alumno_id: string; p_limite?: number }; Returns: MiProgreso };
       mis_cuotas: { Args: Record<string, never>; Returns: MiCuota[] };
       registrar_pago_cuota: { Args: { p_cuota_id: string; p_metodo?: string | null; p_siguiente?: boolean }; Returns: string | null };
       mis_turnos: { Args: { p_alumno_id: string }; Returns: MisTurnos };

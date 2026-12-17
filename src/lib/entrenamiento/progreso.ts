@@ -1,5 +1,6 @@
 import "server-only";
 import type { Contexto } from "@/lib/sesion";
+import type { FilaHistorialProgreso } from "@/lib/supabase/tipos-bd";
 import { inicioSemana, partesLocales, sumarDias } from "@/lib/calendario";
 import { historialSesiones, unoRM as estimar1RM, type SesionHecha } from "./sesiones";
 
@@ -294,6 +295,11 @@ async function historialProgreso(supabase: Supabase, alumnoId: string, limite: n
     const viejo = await historialSesiones(supabase, alumnoId, limite);
     return { ...viejo, grupos: null, rir: new Map<string, number>() };
   }
+  return armarHistorial(data);
+}
+
+/** Filas planas (una por serie completada) → sesiones con el resumen de cada ejercicio, nombres, grupos y RIR. */
+function armarHistorial(data: FilaHistorialProgreso[]) {
   const nombres = new Map<string, string>();
   const grupos = new Map<string, { principales: string[]; secundarios: string[] }>();
   const rirSuma = new Map<string, { suma: number; n: number }>();
@@ -342,4 +348,30 @@ async function historialProgreso(supabase: Supabase, alumnoId: string, limite: n
 
   const rir = new Map([...rirSuma].map(([k, r]) => [k, Math.round((r.suma / r.n) * 10) / 10]));
   return { sesiones: [...sesiones.values()], nombres, grupos, rir };
+}
+
+/**
+ * El progreso que ve el propio alumno (RPC `mi_progreso`, con su cuenta): entrenos por semana, semanas
+ * seguidas entrenando, cada ejercicio con su fuerza estimada y su peso corporal. null si no es suyo.
+ */
+export async function miProgreso(supabase: Supabase, alumnoId: string) {
+  const { data, error } = await supabase.rpc("mi_progreso", { p_alumno_id: alumnoId, p_limite: 200 });
+  if (error || !data) return null;
+  const { sesiones, nombres, rir } = armarHistorial(data.filas ?? []);
+  const semanas = sesionesPorSemana(sesiones, 12);
+  // Semanas seguidas con al menos un entreno, contando hacia atrás; la actual cuenta solo si ya entrenó.
+  let racha = 0;
+  for (let i = semanas.length - 1; i >= 0; i--) {
+    if (semanas[i].valor > 0) racha++;
+    else if (i < semanas.length - 1) break;
+  }
+  const hace30 = new Date(Date.now() - 30 * DIA_MS).toISOString();
+  return {
+    total: sesiones.length,
+    ultimos30: sesiones.filter((s) => s.fecha && s.fecha >= hace30).length,
+    racha,
+    semanas,
+    ejercicios: progresoPorEjercicio(sesiones, nombres, rir),
+    peso: (data.peso ?? []).map((p) => ({ fecha: p.fecha, valor: Number(p.valor) })),
+  };
 }
