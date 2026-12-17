@@ -5,6 +5,7 @@ import type { DiaArbol, EjercicioCatalogo } from "@/lib/entrenamiento/cargar";
 import {
   ETIQUETA_BLOQUE,
   bloqueParaEjercicio,
+  esPorRondas,
   prescripcionInicial,
   type TipoBloque,
 } from "@/lib/entrenamiento/prescripcion";
@@ -205,4 +206,17 @@ export function mover<T>(lista: T[], desde: number, hasta: number) {
   if (hasta < 0 || hasta >= lista.length) return;
   const [elemento] = lista.splice(desde, 1);
   lista.splice(hasta, 0, elemento);
+}
+
+export const contarEjercicios = (dia: DiaEstado) => dia.bloques.reduce((t, b) => t + b.ejercicios.length, 0);
+
+export function cambiarTipoBloque(bloque: BloqueEstado, tipo: TipoBloque) {
+  if (bloque.nombre === ETIQUETA_BLOQUE[bloque.tipo]) bloque.nombre = ETIQUETA_BLOQUE[tipo];
+  if (esPorRondas(tipo) && !esPorRondas(bloque.tipo)) {
+    // Las rondas parten de las series que ya tenía el primer ejercicio.
+    bloque.rondas ||= bloque.ejercicios[0]?.series || "3";
+    bloque.descanso_segundos ||= "90";
+  }
+  if (!esPorRondas(tipo) && esPorRondas(bloque.tipo)) for (const e of bloque.ejercicios) e.series ||= bloque.rondas;
+  bloque.tipo = tipo;
 }
