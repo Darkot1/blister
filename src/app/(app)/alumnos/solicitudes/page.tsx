@@ -31,7 +31,7 @@ export default function PaginaSolicitudes({ searchParams }: PageProps<"/alumnos/
         volver={{ href: "/alumnos", texto: "Alumnos" }}
         descripcion="Lo que llega desde tu página pública. Agrega como alumno a quien quieras entrenar; nadie entra sin que lo decidas."
         acciones={
-          <EnlaceBoton href="/configuracion" variante="secundario">
+          <EnlaceBoton href="/configuracion?seccion=espacio" variante="secundario">
             <Settings aria-hidden className="size-4" /> Mi página pública
           </EnlaceBoton>
         }
@@ -95,7 +95,7 @@ async function Lista({ searchParams }: { searchParams: PageProps<"/alumnos/solic
               ? "Comparte el enlace de tu página pública (en Ajustes): lo que envíen llegará aquí."
               : "Aparecerán aquí cuando las tengas."
           }
-          accion={elegido.valor === "nueva" ? <EnlaceBoton href="/configuracion" variante="secundario">Configurar mi página</EnlaceBoton> : undefined}
+          accion={elegido.valor === "nueva" ? <EnlaceBoton href="/configuracion?seccion=espacio" variante="secundario">Configurar mi página</EnlaceBoton> : undefined}
         />
       ) : (
         <ul className="grid gap-3 sm:gap-4 lg:grid-cols-2">

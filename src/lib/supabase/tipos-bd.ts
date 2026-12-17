@@ -883,6 +883,10 @@ export type Database = {
       mis_turnos: { Args: { p_alumno_id: string }; Returns: MisTurnos };
       reservar_turno: { Args: { p_alumno_id: string; p_entrenador_id: string; p_inicia_en: string }; Returns: string };
       cancelar_mi_reserva: { Args: { p_cita_id: string }; Returns: undefined };
+      guardar_mi_horario: {
+        Args: { p_organizacion_id: string; p_franjas: { dia_semana: number; desde: string; hasta: string; duracion_minutos: number }[] };
+        Returns: undefined;
+      };
       guardar_mi_revision: {
         Args: { p_alumno_id: string; p_sueno: number; p_alimentacion: number; p_energia: number; p_peso_kg?: number | null; p_comentario?: string | null };
         Returns: undefined;

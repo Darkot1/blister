@@ -120,3 +120,107 @@ export function agruparPorDia<T extends { inicia_en: string }>(
     turnos: lista,
   }));
 }
+
+/* ------------------------------------------------------------------
+   Grilla semanal del entrenador (Ajustes → Horario)
+   El entrenador marca celdas de 30 minutos (15 si tenía franjas que no
+   caen en la media hora); las celdas seguidas de un día forman una franja.
+------------------------------------------------------------------ */
+
+export type FranjaDia = { dia_semana: number; desde: string; hasta: string };
+
+/** Minutos desde la medianoche → "06:00". */
+export function textoHora(minutos: number) {
+  return `${String(Math.floor(minutos / 60)).padStart(2, "0")}:${String(minutos % 60).padStart(2, "0")}`;
+}
+
+/** Clave de una celda: día ISO y minuto en que empieza. */
+export function claveCelda(dia: number, minuto: number) {
+  return `${dia}-${minuto}`;
+}
+
+function leerClave(clave: string) {
+  const [dia, minuto] = clave.split("-").map(Number);
+  return { dia, minuto };
+}
+
+/** Tamaño de celda que respeta las franjas guardadas: 30 minutos si todas caen en la media hora; si no, 15. */
+export function pasoPara(franjas: FranjaDia[]) {
+  const alineada = (h: string) => minutosDe(h) % 30 === 0;
+  return franjas.every((f) => alineada(f.desde) && alineada(f.hasta)) ? 30 : 15;
+}
+
+/** La duración de turno más usada en las franjas guardadas (60 si no hay ninguna). */
+export function duracionMasUsada(franjas: { duracion_minutos: number }[]) {
+  const cuenta = new Map<number, number>();
+  for (const f of franjas) cuenta.set(f.duracion_minutos, (cuenta.get(f.duracion_minutos) ?? 0) + 1);
+  let mejor = 60;
+  let veces = 0;
+  for (const [duracion, n] of cuenta) {
+    if (n > veces || (n === veces && duracion === 60)) {
+      mejor = duracion;
+      veces = n;
+    }
+  }
+  return mejor;
+}
+
+/** Franjas guardadas → celdas marcadas. */
+export function celdasDeFranjas(franjas: FranjaDia[], paso: number) {
+  const celdas = new Set<string>();
+  for (const f of franjas) {
+    for (let m = Math.floor(minutosDe(f.desde) / paso) * paso; m < minutosDe(f.hasta); m += paso) {
+      celdas.add(claveCelda(f.dia_semana, m));
+    }
+  }
+  return celdas;
+}
+
+/** Celdas marcadas → franjas: une las celdas seguidas de cada día, en orden. */
+export function franjasDeCeldas(celdas: Iterable<string>, paso: number): FranjaDia[] {
+  const porDia = new Map<number, number[]>();
+  for (const clave of celdas) {
+    const { dia, minuto } = leerClave(clave);
+    porDia.set(dia, [...(porDia.get(dia) ?? []), minuto]);
+  }
+  const franjas: FranjaDia[] = [];
+  for (const dia of [...porDia.keys()].sort((a, b) => a - b)) {
+    const minutos = porDia.get(dia)!.sort((a, b) => a - b);
+    let inicio = minutos[0];
+    let fin = inicio + paso;
+    for (const m of minutos.slice(1)) {
+      if (m === fin) {
+        fin += paso;
+        continue;
+      }
+      franjas.push({ dia_semana: dia, desde: textoHora(inicio), hasta: textoHora(fin) });
+      inicio = m;
+      fin = m + paso;
+    }
+    franjas.push({ dia_semana: dia, desde: textoHora(inicio), hasta: textoHora(fin) });
+  }
+  return franjas;
+}
+
+/** Minuto en que empieza cada turno completo de una franja. */
+export function iniciosDeTurno(desde: string, hasta: string, duracion: number) {
+  const inicio = minutosDe(desde);
+  return Array.from({ length: turnosEnFranja(desde, hasta, duracion) }, (_, k) => inicio + k * duracion);
+}
+
+/** Lo que se guarda desde la grilla: una duración para todas las franjas de la semana. */
+export const esquemaHorarioSemana = z
+  .object({
+    duracion_minutos: z.number().refine((n) => (DURACIONES as readonly number[]).includes(n), "Elige la duración del turno"),
+    franjas: z
+      .array(z.object({ dia_semana: z.number().int().min(1).max(7), desde: horaValida, hasta: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$|^24:00$/) }))
+      .max(70, "Son demasiadas franjas"),
+  })
+  .superRefine((v, ctx) => {
+    for (const f of v.franjas) {
+      if (minutosDe(f.hasta) <= minutosDe(f.desde) || turnosEnFranja(f.desde, f.hasta, v.duracion_minutos) < 1) {
+        ctx.addIssue({ code: "custom", message: "Hay horas donde no cabe un turno completo", path: ["franjas"] });
+        return;
+      }
+    }
+  });

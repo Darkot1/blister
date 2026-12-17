@@ -12,7 +12,7 @@ export default function PaginaEditor() {
     <Suspense
       fallback={
         <>
-          <Encabezado titulo="Página pública" volver={{ href: "/configuracion", texto: "Ajustes" }} />
+          <Encabezado titulo="Página pública" volver={{ href: "/configuracion?seccion=espacio", texto: "Ajustes" }} />
           <Esqueleto className="mb-5 h-10 rounded-[var(--radius-control)]" />
           <div className="grid gap-6 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)]">
             <Esqueleto className="h-[36rem]" />
@@ -54,13 +54,13 @@ async function Editor() {
       {espacio.pagina_publica ? (
         <Encabezado
           titulo="Tu página pública"
-          volver={{ href: "/configuracion", texto: "Ajustes" }}
+          volver={{ href: "/configuracion?seccion=espacio", texto: "Ajustes" }}
           descripcion="Lo que ve quien abre tu enlace. Cambia lo que quieras: la vista previa se actualiza mientras escribes."
         />
       ) : (
         <Encabezado
           titulo="Crea tu página para conseguir alumnos"
-          volver={{ href: "/configuracion", texto: "Ajustes" }}
+          volver={{ href: "/configuracion?seccion=espacio", texto: "Ajustes" }}
           descripcion="Seis pasos cortos, con ejemplos para escribir cada parte. Se guarda mientras avanzas y la publicas al final."
         />
       )}
