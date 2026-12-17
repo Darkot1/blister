@@ -199,7 +199,7 @@ export function dividirCeldas(celdas: Iterable<string>, de: number, a: number) {
 /**
  * Un toque en la grilla abre o quita un turno completo, no media hora suelta:
  *   * En una hora libre, marca `duracion` minutos desde ahí. Si choca con horas ya abiertas o con el final
- *     del día, completa hacia atrás para que igual quepa un turno entero.
+ *     del día, completa hacia atrás para que igual quepa un turno entero. Si ni así cabe, no cambia nada.
  *   * En una hora abierta, quita el turno que la contiene (o el sobrante del final, si cae ahí).
  */
 export function alternarTurno(
@@ -224,6 +224,8 @@ export function alternarTurno(
   const libres: number[] = [];
   for (let m = minuto; libres.length < faltan && m < hasta && !abierta(m); m += paso) libres.push(m);
   for (let m = minuto - paso; libres.length < faltan && m >= desde && !abierta(m); m -= paso) libres.push(m);
+  // Si no cabe un turno entero (hueco corto entre horas abiertas), no se toca nada: rellenarlo correría el turno siguiente.
+  if (libres.length < faltan) return siguiente;
   for (const m of libres) siguiente.add(claveCelda(dia, m));
   return siguiente;
 }
