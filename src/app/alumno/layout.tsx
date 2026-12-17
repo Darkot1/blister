@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Marca } from "@/components/app/marca";
 import { SelectorTema } from "@/components/app/selector-tema";
 import { EnlacesLegales } from "@/components/app/enlaces-legales";
@@ -15,7 +16,9 @@ export default function LayoutAlumno({ children }: { children: React.ReactNode }
     <main id="contenido" className="min-h-dvh px-4 py-8 sm:px-6 sm:py-12">
       <div className="mx-auto w-full max-w-xl">
         <div className="mb-8 flex items-center justify-between gap-3">
-          <Marca />
+          <Link href="/" aria-label="Blister Fitness, ir al inicio" className="rounded-[var(--radius-control)]">
+            <Marca />
+          </Link>
           <SelectorTema className="size-9 hover:bg-hueso" />
         </div>
         {children}

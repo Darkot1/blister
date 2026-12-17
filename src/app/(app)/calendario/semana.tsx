@@ -33,6 +33,8 @@ export type CitaVista = {
   sesionId: string | null;
   /** Plan activo del alumno. */
   plan: PlanActivo | null;
+  /** Día del plan que se sugiere si la cita aún no tiene uno: las citas de la semana siguen el orden del plan. */
+  diaSugeridoId: string | null;
   /** Estado en Google Calendar; null si el entrenador no lo conectó. */
   google: "sincronizada" | "pendiente" | "error" | null;
   googleError: string | null;
@@ -171,7 +173,7 @@ export function CalendarioSemana({
         alCerrar={() => setIdSeleccionada(null)}
         titulo={seleccionada?.alumno ?? ""}
       >
-        {seleccionada && <DetalleCita cita={seleccionada} alTerminar={() => setIdSeleccionada(null)} />}
+        {seleccionada && <DetalleCita key={seleccionada.id} cita={seleccionada} alTerminar={() => setIdSeleccionada(null)} />}
       </Dialogo>
     </>
   );
@@ -696,7 +698,8 @@ function FormularioReprogramar({ cita, alCancelar, alGuardar }: { cita: CitaVist
 
 /** Para una cita de entrenamiento sin día del plan: elegirlo ahí mismo. */
 function ElegirDia({ cita, plan, alError }: { cita: CitaVista; plan: PlanActivo; alError: (e: string | null) => void }) {
-  const [dia, setDia] = useState(plan.siguienteDiaId ?? plan.dias[0]?.id ?? "");
+  const sugerido = cita.diaSugeridoId ?? plan.siguienteDiaId;
+  const [dia, setDia] = useState(sugerido ?? plan.dias[0]?.id ?? "");
   const [pendiente, iniciar] = useTransition();
   if (!plan.dias.length) return <span className="text-tenue">{plan.nombre} no tiene días.</span>;
   return (
@@ -713,7 +716,7 @@ function ElegirDia({ cita, plan, alError }: { cita: CitaVista; plan: PlanActivo;
         {plan.dias.map((d) => (
           <option key={d.id} value={d.id}>
             Día {d.orden} · {d.nombre}
-            {d.id === plan.siguienteDiaId ? " (le toca)" : ""}
+            {d.id === sugerido ? " (le toca)" : ""}
           </option>
         ))}
       </select>
