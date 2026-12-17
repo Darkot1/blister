@@ -27,7 +27,7 @@ Las variables ficticias solo hacen falta si no existe `.env.local`. **El build e
 
 ## Hidratación
 
-Las fechas formateadas con `Intl` difieren en espacios Unicode entre Node y el navegador. En componentes cliente usa siempre `src/lib/formato.ts` / `src/lib/calendario.ts` (normalizan con `espaciosSimples`). La hora actual en cliente: `useSyncExternalStore` con `getServerSnapshot` que devuelva `null` (ver `useAhora` en `calendario/semana.tsx`).
+Las fechas formateadas con `Intl` difieren en espacios Unicode entre Node y el navegador. En componentes cliente usa siempre `src/lib/formato.ts` / `src/lib/calendario.ts` (normalizan con `espaciosSimples`). La hora actual en cliente: `useSyncExternalStore` con `getServerSnapshot` que devuelva `null` (ver `useAhora` en `calendario/tiempo.ts`).
 
 ## Revisión visual
 
