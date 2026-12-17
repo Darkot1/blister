@@ -6,6 +6,8 @@ import { URL_SITIO } from "@/lib/sitio";
 
 /** Fecha fija: new Date() en un archivo prerenderizado cambiaría en cada build sin que cambie nada. */
 const ACTUALIZADO = "2026-10-28";
+/** Última versión de los textos legales (VERSION_LEGAL en lib/sitio.ts). */
+const ACTUALIZADO_LEGAL = "2026-12-17";
 
 /** Páginas públicas encendidas (/e/<slug>). Sin cookies: es lo mismo para cualquiera. Se refresca cada hora. */
 async function paginasPublicas() {
@@ -30,8 +32,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly" as const,
       priority: 0.7,
     })),
-    { url: `${URL_SITIO}/privacidad`, lastModified: ACTUALIZADO, changeFrequency: "yearly", priority: 0.3 },
-    { url: `${URL_SITIO}/terminos`, lastModified: ACTUALIZADO, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${URL_SITIO}/privacidad`, lastModified: ACTUALIZADO_LEGAL, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${URL_SITIO}/terminos`, lastModified: ACTUALIZADO_LEGAL, changeFrequency: "yearly", priority: 0.3 },
     { url: `${URL_SITIO}/cookies`, lastModified: ACTUALIZADO, changeFrequency: "yearly", priority: 0.2 },
+    { url: `${URL_SITIO}/seguridad`, lastModified: ACTUALIZADO_LEGAL, changeFrequency: "yearly", priority: 0.2 },
+    { url: `${URL_SITIO}/eliminar-cuenta`, lastModified: ACTUALIZADO_LEGAL, changeFrequency: "yearly", priority: 0.2 },
   ];
 }

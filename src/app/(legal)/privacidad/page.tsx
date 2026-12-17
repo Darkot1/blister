@@ -8,6 +8,79 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacidad" },
 };
 
+/** Finalidades del tratamiento. Base: la ley llama "autorización" al consentimiento del titular (art. 9 de la Ley 1581). */
+const FINALIDADES = [
+  {
+    para: "Crear y administrar tu cuenta y tu espacio de trabajo",
+    datos: "Nombre, correo, foto y datos del espacio",
+    base: "Tu autorización al registrarte y el contrato de uso",
+  },
+  {
+    para: "Prestar el servicio: agenda, fichas, rutinas, sesiones, progreso, cuotas y reservas",
+    datos: "Datos de entrenadores y alumnos, incluidos los de salud",
+    base: "El contrato de uso; para los de salud, la autorización expresa del alumno",
+  },
+  {
+    para: "Que el alumno vea su plan, anote sus series y reserve turnos",
+    datos: "Plan, sesiones, esfuerzo, revisiones semanales y turnos del alumno",
+    base: "La autorización que el alumno da en su ficha de ingreso",
+  },
+  {
+    para: "Guardar la prueba de lo que el alumno aceptó",
+    datos: "Constancias con fecha y versión del texto",
+    base: "El deber legal de conservar la prueba de la autorización (art. 17 de la Ley 1581)",
+  },
+  {
+    para: "Sincronizar citas con Google Calendar y avisos por Telegram",
+    datos: "Citas, nombre y correo del alumno invitado",
+    base: "La autorización del entrenador al conectar cada servicio",
+  },
+  {
+    para: "Sugerencias de inteligencia artificial en la Oficina",
+    datos: "El caso del alumno, sin su nombre ni contacto",
+    base: "El contrato de uso, solo cuando el entrenador las pide",
+  },
+  {
+    para: "Llevar al entrenador las solicitudes de su página pública",
+    datos: "Nombre, contacto, objetivo y mensaje",
+    base: "La autorización que se marca antes de enviar",
+  },
+  {
+    para: "Seguridad, prevención de abuso, soporte y obligaciones legales",
+    datos: "Inicios de sesión y registro de cambios",
+    base: "Nuestro deber de proteger los datos y cumplir la ley",
+  },
+];
+
+/** Plazos de conservación. BORRADOR: revísalos con un abogado y con lo que la app borra de verdad. */
+const PLAZOS = [
+  {
+    datos: "Cuenta del entrenador y su espacio",
+    plazo: "Mientras la cuenta esté activa. Al cerrarla, se borran dentro de los 30 días siguientes.",
+  },
+  {
+    datos: "Ficha del alumno: datos de salud, mediciones, fotos, notas, planes y constancias",
+    plazo:
+      "Mientras el entrenador lo tenga como alumno. Si lo elimina, se borran al momento. Sus sesiones y citas pasadas quedan como historial del espacio mientras este exista.",
+  },
+  {
+    datos: "Datos de salud de un alumno que revoca su autorización",
+    plazo: "Se borran dentro del plazo de un reclamo: 15 días hábiles.",
+  },
+  {
+    datos: "Solicitudes de una página pública que no se aceptan",
+    plazo: "Hasta 12 meses, para que el entrenador pueda responderlas.",
+  },
+  {
+    datos: "Registro de cambios (auditoría)",
+    plazo: "Mientras exista el espacio, para investigar un problema de seguridad.",
+  },
+  {
+    datos: "Copias de seguridad del proveedor de base de datos",
+    plazo: "Se reemplazan solas en su ciclo normal; no se usan para nada más.",
+  },
+];
+
 /** Política de tratamiento de datos personales (Ley 1581 de 2012 y Decreto 1377 de 2013, Colombia). */
 export default function PaginaPrivacidad() {
   return (
@@ -51,10 +124,13 @@ export default function PaginaPrivacidad() {
       <h3>De los alumnos (registrados por su entrenador)</h3>
       <ul>
         <li>Identificación y contacto: nombre, correo, teléfono, fecha de nacimiento.</li>
-        <li>Objetivos, rutinas, sesiones, asistencia y notas del entrenador.</li>
+        <li>Objetivos, rutinas, sesiones, asistencia, notas del entrenador y lo que el alumno anota en su app (series y esfuerzo).</li>
+        <li>Cuotas, pagos registrados y turnos reservados.</li>
+        <li>Las constancias de lo que el alumno aceptó en su ficha de ingreso, con la fecha y la versión del texto.</li>
         <li>
           <strong>Datos sensibles relativos a la salud</strong> (art. 5 de la Ley 1581): peso, medidas corporales, porcentaje de grasa,
-          fotos de progreso, lesiones, dolores y condiciones físicas.
+          fotos de progreso, lesiones, dolores, condiciones físicas, las respuestas del cuestionario de salud y las revisiones semanales
+          (sueño, energía, molestias).
         </li>
       </ul>
       <h3>De quien escribe desde una página pública</h3>
@@ -64,14 +140,24 @@ export default function PaginaPrivacidad() {
       </ul>
 
       <h2>4. Para qué los usamos</h2>
-      <ul>
-        <li>Crear y administrar tu cuenta y tu espacio de trabajo.</li>
-        <li>Prestar el servicio: agenda, fichas de alumnos, rutinas, registro de sesiones, progreso y página pública.</li>
-        <li>Sincronizar citas con Google Calendar cuando lo conectas.</li>
-        <li>Generar sugerencias con inteligencia artificial cuando un entrenador las pide (ver sección 6).</li>
-        <li>Llevar al entrenador las solicitudes que llegan desde su página pública.</li>
-        <li>Seguridad, prevención de fraude y abuso, soporte y cumplimiento de obligaciones legales.</li>
-      </ul>
+      <table>
+        <thead>
+          <tr>
+            <th>Para qué</th>
+            <th>Qué datos</th>
+            <th>Con qué base</th>
+          </tr>
+        </thead>
+        <tbody>
+          {FINALIDADES.map((f) => (
+            <tr key={f.para}>
+              <td>{f.para}</td>
+              <td>{f.datos}</td>
+              <td>{f.base}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
       <p>No vendemos datos personales ni los usamos para publicidad.</p>
 
       <h2>5. Datos sensibles y de menores</h2>
@@ -99,6 +185,10 @@ export default function PaginaPrivacidad() {
         </li>
         <li><strong>Google</strong>, para entrar con Google y para Google Calendar si lo conectas.</li>
         <li>
+          <strong>Telegram</strong>, solo si el entrenador conecta el bot: le enviamos su agenda y avisos, que pueden incluir el nombre de
+          sus alumnos y la hora de sus citas.
+        </li>
+        <li>
           <strong>Proveedores de inteligencia artificial</strong> (OpenRouter, Groq y Google AI Studio), solo cuando un entrenador convoca una
           junta o hace una pregunta en la Oficina. Enviamos el caso sin el nombre ni los datos de contacto del alumno, pidiendo que no se
           guarden ni se usen para entrenar modelos cuando el proveedor lo permite. Las respuestas son sugerencias para el entrenador, no
@@ -124,6 +214,8 @@ export default function PaginaPrivacidad() {
       <h2>8. Cómo ejercerlos</h2>
       <p>
         Escribe a <strong>{RESPONSABLE.correo}</strong> indicando tu nombre, cómo identificarte, qué pides y un medio para responderte.
+        Para cerrar tu cuenta o pedir que se borren tus datos, sigue los pasos de{" "}
+        <Link href="/eliminar-cuenta">eliminar tu cuenta</Link>.
       </p>
       <ul>
         <li><strong>Consultas:</strong> respondemos en máximo 10 días hábiles, prorrogables 5 más avisándote el motivo.</li>
@@ -134,25 +226,44 @@ export default function PaginaPrivacidad() {
         te ayudaremos a ejercer tu derecho.
       </p>
 
-      <h2>9. Seguridad y conservación</h2>
+      <h2>9. Seguridad</h2>
       <p>
         Cada espacio de trabajo está aislado de los demás en la base de datos; las conexiones van cifradas; las fotos de progreso se
         guardan en almacenamiento privado y los permisos de Google, cifrados. Ningún sistema es infalible: si ocurre un incidente que
-        afecte tus datos, te avisaremos y lo informaremos a la autoridad según la ley.
-      </p>
-      <p>
-        Conservamos los datos mientras la cuenta esté activa o el entrenador los necesite para el servicio. Al cerrar una cuenta, los
-        eliminamos o anonimizamos en un plazo razonable, salvo lo que debamos conservar por obligación legal.
+        afecte tus datos, te avisaremos y lo informaremos a la autoridad según la ley. Los detalles están en la página de{" "}
+        <Link href="/seguridad">seguridad</Link>.
       </p>
 
-      <h2>10. Cookies</h2>
+      <h2>10. Cuánto tiempo los guardamos</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Datos</th>
+            <th>Plazo</th>
+          </tr>
+        </thead>
+        <tbody>
+          {PLAZOS.map((p) => (
+            <tr key={p.datos}>
+              <td>{p.datos}</td>
+              <td>{p.plazo}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>
+        Pasado el plazo, los datos se borran o se anonimizan para que ya no identifiquen a nadie. Solo guardamos más tiempo lo que una
+        ley nos obligue a conservar, y únicamente para ese fin.
+      </p>
+
+      <h2>11. Cookies</h2>
       <p>
         Solo usamos cookies y almacenamiento local necesarios para iniciar sesión y recordar tus preferencias. La medición anónima de
         visitas y velocidad no usa cookies. Los detalles están en la{" "}
         <Link href="/cookies">política de cookies</Link>.
       </p>
 
-      <h2>11. Cambios</h2>
+      <h2>12. Cambios</h2>
       <p>
         Si cambiamos esta política de forma importante te lo avisaremos en la app o por correo antes de que rija. La fecha de vigencia
         está al final de esta página.

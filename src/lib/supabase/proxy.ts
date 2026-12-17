@@ -8,7 +8,7 @@ import { NextResponse, type NextRequest } from "next/server";
 const RUTAS_PUBLICAS = [
   "/ingresar", "/registro", "/recuperar", "/auth", "/e", "/ingreso", "/api/telegram",
   "/alumno/acceso", "/alumno/ingresar",
-  "/privacidad", "/terminos", "/cookies",
+  "/privacidad", "/terminos", "/cookies", "/seguridad", "/eliminar-cuenta",
   "/robots.txt", "/sitemap.xml", "/opengraph-image",
 ];
 const RUTAS_SOLO_INVITADOS = ["/ingresar", "/registro", "/recuperar", "/alumno/ingresar"];

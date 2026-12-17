@@ -24,4 +24,14 @@ export const RESPONSABLE = {
 } as const;
 
 /** Fecha desde la que rigen los textos legales. Cámbiala cada vez que los modifiques. */
-export const VIGENCIA_LEGAL = "28 de octubre de 2026";
+export const VIGENCIA_LEGAL = "17 de diciembre de 2026";
+
+/** Sube la versión cada vez que cambies un texto legal, para saber cuál leyó cada persona. */
+export const VERSION_LEGAL = "2";
+
+/**
+ * BORRADOR: la versión 2 (relación alumno y entrenador, declaración de salud, finalidades, plazos de
+ * conservación y las páginas de eliminar cuenta y seguridad) la redactó Claude como punto de partida.
+ * Mientras sea true, las páginas legales lo avisan arriba. Pásala a false cuando un abogado la revise.
+ */
+export const TEXTOS_LEGALES_BORRADOR = true;

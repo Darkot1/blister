@@ -3,7 +3,7 @@ import { Marca } from "@/components/app/marca";
 import { SelectorTema } from "@/components/app/selector-tema";
 import { EnlacesLegales } from "@/components/app/enlaces-legales";
 import { AvisoCookies } from "@/components/app/aviso-cookies";
-import { VIGENCIA_LEGAL } from "@/lib/sitio";
+import { TEXTOS_LEGALES_BORRADOR, VERSION_LEGAL, VIGENCIA_LEGAL } from "@/lib/sitio";
 
 /** Textos legales: una columna de lectura cómoda, sin la navegación de la app. */
 export default function LayoutLegal({ children }: { children: React.ReactNode }) {
@@ -31,8 +31,15 @@ export default function LayoutLegal({ children }: { children: React.ReactNode })
           "[&_td]:border-b [&_td]:border-linea [&_td]:py-2 [&_td]:pr-3 [&_td]:align-top",
         ].join(" ")}
       >
+        {TEXTOS_LEGALES_BORRADOR && (
+          <p role="note" className="!mt-0 mb-8 border-l-2 border-acento pl-3 text-sm text-tenue">
+            Borrador en revisión legal: este texto puede cambiar antes de su versión final.
+          </p>
+        )}
         {children}
-        <p className="etiqueta !mt-12">Vigente desde el {VIGENCIA_LEGAL}</p>
+        <p className="etiqueta !mt-12">
+          Versión {VERSION_LEGAL} · vigente desde el {VIGENCIA_LEGAL}
+        </p>
       </main>
       <footer className="border-t border-linea">
         <div className="mx-auto flex max-w-[48rem] flex-col gap-3 px-4 py-8 text-sm text-tenue sm:flex-row sm:items-center sm:justify-between sm:px-6">
