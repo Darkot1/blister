@@ -76,7 +76,7 @@ export function Mediciones({
                 ))}
               </tbody>
             </table>
-            {(total) > historial.length && (
+            {total > historial.length && (
               <Link
                 href={`/progreso?alumno=${alumnoId}`}
                 className="flex items-center justify-between border-t border-linea bg-hueso/50 px-4 py-2.5 text-sm font-medium text-grafito transition-colors hover:text-tinta"
