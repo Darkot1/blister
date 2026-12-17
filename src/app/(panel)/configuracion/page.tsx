@@ -14,7 +14,7 @@ import { TarjetaGoogle } from "./google";
 import { TarjetaNombreEspacio } from "./nombre-espacio";
 import { TarjetaPaginaPublica } from "./pagina-publica";
 import { TarjetaPerfil } from "./perfil";
-import { TarjetaReservas } from "./reservas";
+import { TarjetaReservas } from "./reservas/tarjeta";
 import { TarjetaTelegram } from "./telegram";
 import { telegramConfigurado } from "@/lib/telegram/config";
 
