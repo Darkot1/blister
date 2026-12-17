@@ -4,7 +4,8 @@ import { Suspense } from "react";
 import { Esqueleto, EsqueletoLista } from "@/components/ui/esqueleto";
 import { progresoAlumno, resumenAlumnos } from "@/lib/entrenamiento/progreso";
 import { obtenerContexto } from "@/lib/sesion";
-import { Resumen, VistaAlumno } from "./vistas";
+import { Resumen } from "./resumen";
+import { VistaAlumno } from "./vista-alumno";
 
 export const metadata: Metadata = { title: "Progreso" };
 

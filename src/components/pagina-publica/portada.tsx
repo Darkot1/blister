@@ -29,20 +29,9 @@ const entra = (ms: number, y?: number) => ({
 export type Cifra = { valor: string; texto: string };
 
 /**
- * Portada de la página pública, pensada para que el visitante pida su cupo: el nombre del entrenador en
- * grande, su promesa, la oferta para empezar, el botón al formulario con lo que quita el miedo a escribir
- * (sin compromiso, cuándo responde) y la prueba: un testimonio y las cifras reales. Se adapta a su
- * contenedor (también en la vista previa del editor). Composiciones (`diseno.portada`):
- *
- * - `izquierda`: texto a la izquierda, la foto a sangre a la derecha.
- * - `retrato`: la foto enmarcada en vertical, con la primera cifra encima.
- * - `revista`: el nombre gigante a todo el ancho y debajo la foto apaisada junto a la promesa.
- * - `centrada` / `abajo`: la foto ocupa toda la franja y el texto va encima (centrado o abajo).
- * - `tarjeta`: la foto a toda la franja y el texto en una tarjeta que flota sobre ella.
- * - `testimonio`: el mejor testimonio en grande junto al nombre; la foto, como avatar.
- * - `minimal`: solo tipografía (la foto, si hay, en pequeño): para quien no tiene una buena foto.
- *
- * En estrecho todas se apilan: la foto arriba (salvo `testimonio` y `minimal`) y el texto debajo.
+ * Portada de la página pública: nombre, promesa, oferta, botón al formulario y prueba (testimonio y cifras).
+ * `diseno.portada` elige la composición (izquierda, retrato, revista, centrada, abajo, tarjeta, testimonio o
+ * minimal); en estrecho todas se apilan.
  */
 export function Portada({
   datos,
