@@ -35,7 +35,6 @@ export function SelectorTema({ className = "size-8 hover:bg-hueso" }: { classNam
       title="Cambiar tema"
       className={`grid shrink-0 place-items-center rounded-[var(--radius-control)] text-tenue transition-colors hover:text-tinta ${className}`}
     >
-      {/* Los dos iconos van en el HTML y el atributo decide cuál se ve: así coincide desde el primer pintado. */}
       <Sun
         aria-hidden
         className="size-[18px] in-data-[tema=claro]:hidden in-data-[tema=sistema]:[@media(prefers-color-scheme:light)]:hidden"

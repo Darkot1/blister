@@ -110,8 +110,6 @@ export function Detalle({
             </li>
           ))}
         </ul>
-
-        {/* Plegado: es largo y sirve para confiar en sus respuestas, no para usarlo a diario. */}
         <details className="plegable group mt-5 rounded-[var(--radius-tarjeta)] ring-1 ring-linea">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-[var(--radius-tarjeta)] px-4 py-2.5 text-sm font-semibold text-grafito transition-colors duration-150 hover:bg-hueso/40 hover:text-tinta [&::-webkit-details-marker]:hidden">
             Cómo decide

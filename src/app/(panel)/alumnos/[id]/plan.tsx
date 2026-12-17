@@ -99,8 +99,6 @@ export async function PlanAlumno({
                 {activo.tipo_objetivo ? `${ETIQUETA_TIPO_OBJETIVO[activo.tipo_objetivo]} · ` : ""}desde el <span className="cifra">{fechaCorta(activo.fecha_inicio)}</span>
               </span>
             </div>
-
-            {/* Los días como fichas de planilla; la que toca en la próxima sesión lleva la muesca. */}
             <ol className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
               {detalle.dias.map((dia, i) => {
                 const ejercicios = dia.bloques.flatMap((b) => b.ejercicios);

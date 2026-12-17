@@ -135,7 +135,6 @@ export function CitasPorEstado({ conteo }: { conteo: Record<string, number> }) {
           <span className="cifra-display mt-1 block text-[1.75rem]">{asistencia === null ? "—" : `${asistencia} %`}</span>
         </p>
       </div>
-      {/* Barra apilada con cortes de 1 px entre estados, como una regla de planilla. */}
       <div aria-hidden className="mt-4 flex h-2 gap-px overflow-hidden rounded-[1px] bg-hueso">
         {estados.map((e) => (
           <span key={e} className={COLOR_CITA[e]} style={{ width: `${(conteo[e] / total) * 100}%` }} />

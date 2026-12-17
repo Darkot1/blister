@@ -13,7 +13,6 @@ export async function UsuarioActual() {
   const nombre = perfil ? `${perfil.nombres} ${perfil.apellidos}`.trim() : "";
   return (
     <div className="flex items-center gap-2.5 px-1">
-      {/* El color de señal de la cuenta manda sobre la copia de este dispositivo. */}
       {perfil && <SincronizarAcento acento={perfil.acento} />}
       <Link href="/configuracion" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-[var(--radius-control)] transition-opacity hover:opacity-80" title="Mi perfil">
         <FotoPerfil url={perfil?.avatar_url} nombres={perfil?.nombres ?? ""} apellidos={perfil?.apellidos ?? ""} />
@@ -22,7 +21,6 @@ export async function UsuarioActual() {
           <p className="etiqueta text-[0.6rem]">Mi perfil</p>
         </div>
       </Link>
-      {/* Menú plegado: la cápsula se pone en vertical bajo la foto. */}
       <div className="flex shrink-0 items-center gap-0.5 rounded-[var(--radius-control)] bg-hueso/70 p-0.5 in-data-[menu=plegado]:flex-col">
         <SelectorTema className="size-7 rounded-[calc(var(--radius-control)-2px)] hover:bg-superficie [&_svg]:size-4" />
         <form action={salir} className="contents">

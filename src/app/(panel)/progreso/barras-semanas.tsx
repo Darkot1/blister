@@ -9,13 +9,8 @@ import { fechaSinAnio, numero } from "@/lib/formato";
 const retraso = (i: number) => 0.12 + 0.22 * Math.sqrt(i / 11);
 
 /**
- * Constancia: sesiones completadas por semana (una sola serie, sin leyenda: el título la nombra).
- * La semana en curso es la que pasa *ahora*: barra en tinta con una cinta de acento arriba; las
- * demás, tinta tenue. Valor en mono encima de cada barra con sesiones; tabla para lectores.
- * Cada barra es foco y destino del puntero: al pasar o enfocar, se resalta y el pie dice la semana.
- * Movimiento (al llegar a la pantalla, una vez): las barras crecen desde la regla de base (scaleY)
- * en ola de izquierda a derecha con retrasos que se acortan (≈ 340 ms en total); el número de cada
- * barra aparece cuando su barra ya subió, y la cinta naranja se pega al final, como un sello.
+ * Sesiones completadas por semana; la actual en tinta con cinta de acento. Cada barra es enfocable y
+ * el pie dice su semana. Crecen en ola una vez al llegar a la pantalla.
  */
 export function BarrasSemanas({
   datos,
@@ -41,7 +36,6 @@ export function BarrasSemanas({
         className="relative flex h-32 items-end gap-1.5"
         onPointerLeave={() => setActiva(null)}
       >
-        {/* Media del periodo: regla discontinua, para leer cada semana contra lo normal. */}
         <span
           aria-hidden
           className="pointer-events-none absolute inset-x-0 border-t border-dashed border-linea-fuerte/70"
@@ -144,7 +138,6 @@ export function BarrasSemanas({
         <span className="cifra text-grafito">{total}</span> en {datos.length}{" "}
         semanas
       </p>
-      {/* Envuelta: una tabla ignora el ancho de 1 px de sr-only y ensancharía la página. */}
       <div className="sr-only">
         <table>
           <caption>Sesiones completadas por semana</caption>

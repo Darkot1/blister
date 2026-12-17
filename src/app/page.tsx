@@ -68,7 +68,6 @@ export default function Portada() {
     <div className="min-h-dvh bg-fondo">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD).replace(/</g, "\\u003c") }} />
       <main id="contenido">
-        {/* Hero: siempre en hierro, aunque el visitante use el tema claro. El cartel a la izquierda, el producto a la derecha. */}
         <section aria-labelledby="titulo-portada" className="tema-oscuro relative isolate overflow-hidden bg-fondo">
           <header className="relative z-20 border-b border-linea">
             <div className="mx-auto flex h-18 max-w-[75rem] items-center justify-between gap-4 px-4 sm:px-6">
@@ -80,7 +79,6 @@ export default function Portada() {
                 <EnlaceBoton href="/ingresar" variante="secundario" className="ml-1">
                   Ingresar
                 </EnlaceBoton>
-                {/* En un envoltorio: `hidden` en el propio botón pierde contra su `inline-flex`. */}
                 <span className="hidden sm:contents">
                   <EnlaceBoton href="/registro">Crear cuenta</EnlaceBoton>
                 </span>
@@ -93,7 +91,6 @@ export default function Portada() {
               <span aria-hidden className="size-1.5 bg-acento" />
               Software para entrenadores personales
             </p>
-            {/* Cartel a todo el ancho: sube línea a línea desde su máscara; al final la cinta se pega detrás de "página". */}
             <h1 id="titulo-portada" className="titulo-cartel mt-6 text-[clamp(2.75rem,8vw,6.5rem)] text-tinta">
               <span className="entra-linea">
                 <span style={entra(60)}>Tu día de entrenador,</span>
@@ -120,8 +117,6 @@ export default function Portada() {
                 </EnlaceBoton>
               </div>
             </div>
-
-            {/* La agenda de hoy, tal como se ve en el panel. */}
             <div className="entra min-w-0" style={entra(460, 24)}>
               <div aria-label="Ejemplo de la agenda de hoy en el panel" role="img" className="overflow-hidden rounded-[var(--radius-tarjeta)] bg-superficie ring-1 ring-linea">
                 <div className="flex items-center justify-between gap-3 border-b border-linea px-5 py-3.5">
@@ -175,8 +170,6 @@ export default function Portada() {
             </Revela>
           </div>
         </section>
-
-        {/* Funciones: cuatro celdas de planilla, solo texto. El producto ya se vio arriba. */}
         <section id="funciones" aria-labelledby="titulo-funciones" className="scroll-mt-4">
           <div className="mx-auto max-w-[75rem] px-4 py-24 sm:px-6 lg:py-32">
             <h2 id="titulo-funciones" className="titulo-display max-w-2xl text-[clamp(2.25rem,5vw,3.75rem)] leading-[0.95]">
@@ -193,8 +186,6 @@ export default function Portada() {
             </ol>
           </div>
         </section>
-
-        {/* Cierre: tranquilo, en hierro; el naranja queda solo en el botón. */}
         <section aria-labelledby="titulo-empezar" className="border-t border-linea bg-superficie">
           <div className="mx-auto flex max-w-[75rem] flex-col gap-8 px-4 py-20 sm:px-6 lg:flex-row lg:items-end lg:justify-between lg:py-24">
             <div>

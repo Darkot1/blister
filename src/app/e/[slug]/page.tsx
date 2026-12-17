@@ -59,7 +59,6 @@ export async function generateMetadata({ params }: PageProps<"/e/[slug]">): Prom
 export default function PaginaPublica({ params }: PageProps<"/e/[slug]">) {
   return (
     <main id="contenido" className="min-h-dvh">
-      {/* Misma forma y ancho que la página: al llegar el contenido no se mueve nada. */}
       <Suspense
         fallback={
           <div>

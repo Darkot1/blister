@@ -205,7 +205,6 @@ export function FilaEjercicio({
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={`relative bg-superficie px-3 py-3 sm:px-4 ${isDragging ? "muesca z-10 rounded-[var(--radius-control)] shadow-flotante ring-1 ring-linea-fuerte" : ""}`}
     >
-      {/* En superseries y circuitos, una línea une los ejercicios que se hacen seguidos. */}
       {porRondas && (
         <span
           aria-hidden
@@ -214,7 +213,6 @@ export function FilaEjercicio({
           }`}
         />
       )}
-      {/* Estrecho: nombre y menú arriba, prescripción debajo. Ancho: todo en una línea, bajo la cabecera de columnas del bloque. */}
       <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2.5 @2xl:grid-cols-[minmax(0,1fr)_auto_auto] @2xl:gap-x-3">
         <div className="flex min-w-0 items-start gap-2">
           <button

@@ -34,7 +34,6 @@ export function ColorPrincipal({ acento, error, alCambiar }: { acento: string; e
               )}
             </button>
           ))}
-          {/* Color propio: el selector del sistema dentro de un círculo. */}
           <label
             title="Otro color"
             style={propio ? { backgroundColor: acento } : undefined}

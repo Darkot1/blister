@@ -190,7 +190,6 @@ export function AjustarFoto({
             style={{ width: ancho, height: alto, transform: `translate(${posicion.x}px, ${posicion.y}px)` }}
           />
         )}
-        {/* Tercios mientras se arrastra: ayudan a encuadrar a la persona. */}
         <div
           aria-hidden
           className={`pointer-events-none absolute inset-0 transition-opacity duration-200 ${arrastrando ? "opacity-100" : "opacity-0"}`}

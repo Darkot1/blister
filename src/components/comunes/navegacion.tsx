@@ -114,19 +114,15 @@ export function Navegacion({ cuenta, admin }: { cuenta: React.ReactNode; admin: 
           </Link>
           <BotonPlegarMenu />
         </div>
-        {/* Margen negativo + relleno: la barra de desplazamiento va al borde y no recorta el anillo de foco. */}
         <div className="-mx-3 flex min-h-0 flex-1 flex-col overflow-y-auto px-3 in-data-[menu=plegado]:-mx-2 in-data-[menu=plegado]:px-2">
           <ConRuta>{(ruta) => <MenuSecciones ruta={ruta} admin={admin} plegable />}</ConRuta>
         </div>
         <div className="mt-3 shrink-0 border-t border-linea pt-3">
-          {/* Plegada: la foto y, debajo, la cápsula de tema y salida. */}
           <div className="in-data-[menu=plegado]:[&>div]:flex-col in-data-[menu=plegado]:[&>div]:px-0 in-data-[menu=plegado]:[&_.leading-tight]:hidden">
             {cuenta}
           </div>
         </div>
       </aside>
-
-      {/* Móvil: barra superior con la marca y barra inferior con las secciones principales. */}
       <header className="sticky top-0 z-30 flex h-[var(--alto-cabecera)] items-center border-b border-linea bg-fondo/95 px-4 backdrop-blur lg:hidden">
         <Link href="/inicio" className="rounded-[var(--radius-control)]">
           <Marca />
@@ -178,13 +174,11 @@ export function Navegacion({ cuenta, admin }: { cuenta: React.ReactNode; admin: 
       </nav>
 
       <Dialogo abierto={abierto} alCerrar={() => setAbierto(false)} titulo="Menú" lateral>
-        {/* Cualquier enlace del cajón lo cierra, también los que llegan del servidor (cuenta, administración). */}
         <div
           className="flex min-h-full flex-col px-3 py-4"
           onClick={(e) => (e.target as HTMLElement).closest("a") && setAbierto(false)}
         >
           <ConRuta>{(ruta) => <MenuSecciones ruta={ruta} admin={admin} />}</ConRuta>
-          {/* Pegada abajo: la cuenta se ve aunque la lista de secciones se desplace. */}
           <div className="sticky bottom-0 -mx-3 -mb-4 mt-3 border-t border-linea bg-fondo px-3 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
             {cuenta}
           </div>

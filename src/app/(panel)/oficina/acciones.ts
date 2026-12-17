@@ -43,13 +43,8 @@ const mensajeDe = (error: ErrorAgentes) =>
     : MENSAJES[error.motivo];
 
 /**
- * Junta con agentes de verdad sobre un alumno de la base de datos, un caso escrito, o ambos. El líder
- * reparte entre los agentes presentes, cada uno responde (de dos en dos) y el líder propone una
- * decisión. Gasta 2 peticiones más una por agente que interviene. Solo con sesión iniciada: así nadie
- * de fuera gasta la cuota de OpenRouter.
- *
- * Con alumno, los agentes reciben su expediente sin nombre ni contacto (ver `expedienteAlumno`); el
- * nombre real solo vuelve a la app para mostrarlo.
+ * Junta de agentes sobre un alumno, un caso escrito o ambos: el líder reparte, cada agente responde y el
+ * líder decide. Los agentes reciben el expediente sin nombre ni contacto.
  */
 export async function consultarJunta(entrada: { alumnoId: string | null; situacion: string; presentes: string[] }): Promise<ResultadoJunta> {
   const { supabase, organizacionId } = await obtenerContexto();

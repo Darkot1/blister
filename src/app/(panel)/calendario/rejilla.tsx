@@ -29,7 +29,6 @@ export function RejillaSemana({
   return (
     <div className="hidden overflow-x-auto rounded-[var(--radius-tarjeta)] bg-superficie ring-1 ring-linea md:block">
       <div className="grid min-w-[46rem] grid-cols-[3.5rem_repeat(7,minmax(0,1fr))]">
-        {/* Encabezado de días: rótulo mono y la cifra del día; hoy, en tinta con la cinta naranja debajo. */}
         <div className="border-b border-linea" />
         {dias.map((d) => {
           const { semana, numero } = partesDia(d);
@@ -46,8 +45,6 @@ export function RejillaSemana({
             </div>
           );
         })}
-
-        {/* Horas */}
         <div className="relative" style={{ height: HORAS.length * PX_HORA }}>
           {HORAS.map((h, i) => (
             <span key={h} className="cifra absolute right-2 -translate-y-1/2 text-[0.7rem] text-tenue" style={{ top: i * PX_HORA }}>
@@ -58,7 +55,6 @@ export function RejillaSemana({
 
         {dias.map((d) => (
           <div key={d} className={`relative border-l border-linea ${d === hoy ? "bg-hueso/40" : ""}`}>
-            {/* Clic en un hueco: crea una cita en esa media hora. El teclado usa el botón "Nueva cita". */}
             <button
               type="button"
               tabIndex={-1}

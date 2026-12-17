@@ -31,8 +31,6 @@ export function GestorMusculos({ grupos }: { grupos: Grupo[] }) {
           <Plus aria-hidden className="size-4" /> Nuevo músculo
         </Boton>
       </div>
-
-      {/* Columnas en lugar de rejilla: los grupos tienen alturas muy distintas y así no quedan huecos. */}
       <div className="gap-4 md:columns-2 xl:columns-3">
         {grupos.map((g) => (
           <Tarjeta key={g.id} className="mb-4 break-inside-avoid overflow-hidden">

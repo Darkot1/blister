@@ -34,7 +34,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="es-CO" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_INICIAL }} />
-        {/* Tonos de cada color de señal elegible (fuente única: lib/acentos.ts). */}
         <style dangerouslySetInnerHTML={{ __html: cssAcentos }} />
       </head>
       <body className="min-h-dvh">
@@ -45,7 +44,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           Saltar al contenido
         </a>
         <ProveedorMovimiento>{children}</ProveedorMovimiento>
-        {/* Visitas y velocidad real de carga en Vercel: sin cookies ni datos personales. */}
         <Analytics />
         <SpeedInsights />
       </body>

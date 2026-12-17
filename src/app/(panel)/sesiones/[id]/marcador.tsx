@@ -42,7 +42,6 @@ export function Marcador({
           </p>
         )}
       </div>
-      {/* Una muesca por serie, agrupadas por ejercicio: la planilla del día, de un vistazo. */}
       {total > 0 && (
         <div aria-hidden className="mt-2.5 flex gap-1.5">
           {ejercicios.map((e) =>

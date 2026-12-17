@@ -1,15 +1,8 @@
 import { Check } from "lucide-react";
 
 /**
- * Planilla de una serie de ejemplo (decorativa, `aria-hidden`): lo que el entrenador anota en el gimnasio.
- * Es la pieza de producto de la portada y del panel de acceso, en el lenguaje de la app: rótulos mono,
- * cifras tabulares, la serie en curso marcada en naranja.
- *
- * Movimiento (una sola vez, nunca en bucle):
- * - `entrada="carga"`: al cargar la página (CSS `.entra`/`.entra-sello`), para el panel de acceso.
- * - `entrada="revela"`: al llegar a la pantalla, dentro de un `<Revela>` (`.rv`/`.rv-sello`/`.rv-trazo`).
- * Las filas suben con huecos que se acortan y, justo detrás de cada una, cae su ✓: se lee como
- * "series que se van tachando". La barra de volumen se dibuja al final.
+ * Planilla de ejemplo, decorativa: las series se van tachando una vez, al cargar (`entrada="carga"`)
+ * o al llegar a la pantalla dentro de un `<Revela>` (`entrada="revela"`).
  */
 const SERIES = [
   { n: 1, kg: "52,5", reps: "8", hecha: true },
@@ -80,7 +73,6 @@ export function PlanillaEjemplo({ entrada, base = 0, className = "" }: { entrada
           <span className="ml-1.5 font-mono text-xs text-tenue">kg</span>
         </p>
         <div className="mt-3 h-1.5 overflow-hidden rounded-[1px] bg-hueso">
-          {/* La barra se dibuja una vez, al final de la ola de filas. */}
           <div
             style={retraso(RETRASOS.at(-1)! + 180)}
             className={`h-full w-[76%] origin-left bg-tinta ${carga ? "entra-trazo" : "rv-trazo"}`}

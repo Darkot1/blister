@@ -71,7 +71,6 @@ export function Escritorio({
       }}
       className={`group outline-none ${deshabilitado ? "" : "cursor-pointer"}`}
     >
-      {/* Baldosa: filo al pasar, cobalto con el foco */}
       <polygon
         points={rombo(centro.c - 0.5, centro.r - 0.5, 1, 1)}
         fill="transparent"
@@ -88,8 +87,6 @@ export function Escritorio({
       )}
 
       <Caja c={centro.c - ancho / 2} r={centro.r - 0.36} dc={ancho} dr={0.72} h={h} />
-
-      {/* Monitores (los vemos por detrás, con su luz) y taza */}
       <rect x={x + 10} y={y - h - 26} width={24} height={17} rx={2} fill="var(--iso-pantalla)" />
       <rect x={x + 19} y={y - h - 10} width={6} height={5} fill="var(--iso-pantalla)" />
       {luz(x + 30)}

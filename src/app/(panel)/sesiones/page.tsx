@@ -104,7 +104,6 @@ async function Contenido({ searchParams }: { searchParams: PageProps<"/sesiones"
           {q && (
             <p className="mb-4 text-sm text-tenue" role="status">
               Resultados para «{q}» ·{" "}
-              {/* Conserva la pestaña y quita la búsqueda. */}
               <Link
                 href={conParametros("/sesiones", { vista: vista === "por-hacer" ? undefined : vista })}
                 className="font-medium text-tinta underline underline-offset-2 hover:no-underline"

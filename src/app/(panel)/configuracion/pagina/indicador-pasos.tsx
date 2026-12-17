@@ -24,7 +24,6 @@ export function Pasos({ actual, b, irA }: { actual: Paso; b: Borrador; irA: (p: 
   return (
     <nav aria-label="Pasos de tu página" className="mb-5">
       <div aria-hidden className="mb-3 h-1 overflow-hidden rounded-[var(--radius-control)] bg-hueso">
-        {/* La barra crece con transform (no con el ancho): no recalcula el diseño de la página en cada fotograma. */}
         <div
           className="h-full origin-left rounded-[var(--radius-control)] bg-acento transition-transform duration-500 ease-movimiento"
           style={{ transform: `scaleX(${(indice + 1) / PASOS.length})` }}
@@ -44,7 +43,6 @@ export function Pasos({ actual, b, irA }: { actual: Paso; b: Borrador; irA: (p: 
                   esActual ? "text-sobre-tinta" : "text-grafito hover:bg-hueso hover:text-tinta"
                 }`}
               >
-                {/* Una sola pastilla que viaja al paso elegido: se ve de dónde vienes y adónde vas. */}
                 {esActual && (
                   <m.span
                     layoutId="paso-actual"

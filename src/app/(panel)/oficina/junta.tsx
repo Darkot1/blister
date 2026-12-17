@@ -178,7 +178,6 @@ function Linea({ agente, children }: { agente: Agente; children: React.ReactNode
       <span aria-hidden className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-[var(--radius-chip)]" style={{ background: agente.tinte, color: TRAZO_AGENTE }}>
         <agente.icono className="size-3" />
       </span>
-      {/* div y no p: la respuesta completa (details) va dentro, y un párrafo no puede contenerla. */}
       <div className="min-w-0 text-grafito">
         <span className="sr-only">{agente.nombre}: </span>
         {children}

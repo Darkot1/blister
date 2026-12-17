@@ -53,7 +53,6 @@ export function TarjetaEjercicio({
           <div className="min-w-0">
             <p className="etiqueta flex items-center gap-2">
               <span className="cifra">{dosCifras(i + 1)}</span>
-              {/* Todas sus series hechas: el ejercicio queda sellado en la lista. */}
               <AnimatePresence initial={false}>
                 {completo && (
                   <m.span
@@ -97,7 +96,6 @@ export function TarjetaEjercicio({
           <span className="text-right">Hecha</span>
         </div>
         <ol className="divide-y divide-linea border-t border-linea">
-          {/* Las series nuevas se abren paso y las quitadas se cierran (acción ocasional, corta). */}
           <AnimatePresence initial={false}>
             {e.series.map((s) => {
               const v = valor(s);

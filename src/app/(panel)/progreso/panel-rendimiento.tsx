@@ -89,8 +89,6 @@ export function PanelRendimiento({ ejercicios, inicial }: { ejercicios: Ejercici
             ))}
           </div>
         </div>
-
-        {/* El nombre cambia con un fundido corto; las cifras cuentan. */}
         <div className="relative">
           <AnimatePresence mode="popLayout" initial={false}>
             <m.h3

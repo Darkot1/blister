@@ -110,7 +110,6 @@ async function Lista({ searchParams }: { searchParams: PageProps<"/alumnos/solic
                       </h2>
                       <p className="cifra mt-1 text-xs text-tenue">{fechaHora(s.creado_en)}</p>
                     </div>
-                    {/* Quien quiere entrenar es lo que hay que atender ya: marca de acento. Una pregunta, marca tenue. */}
                     <span className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-[var(--radius-chip)] bg-hueso px-2 text-xs font-medium">
                       <span aria-hidden className={`size-1.5 ${s.tipo === "registro" ? "bg-acento" : "bg-tenue/60"}`} />
                       {s.tipo === "registro" ? "Quiere entrenar" : "Pregunta"}

@@ -16,7 +16,6 @@ export default function ErrorPantalla({ error, retry }: { error: Error & { diges
 
   return (
     <Tarjeta role="alert" className="mx-auto mt-6 max-w-xl overflow-hidden">
-      {/* Franja de peligro arriba: el error se reconoce antes de leerlo. */}
       <div aria-hidden className="h-1 bg-peligro" />
       <div className="p-6 sm:p-8">
       <span className="mb-5 grid size-11 place-items-center rounded-[var(--radius-control)] bg-peligro/10 text-peligro ring-1 ring-peligro/30">

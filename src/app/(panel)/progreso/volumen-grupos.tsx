@@ -11,13 +11,8 @@ const ESCALON = [0, 0.04, 0.075, 0.105, 0.13, 0.15, 0.165, 0.175];
 const retraso = (i: number) => ESCALON[Math.min(i, ESCALON.length - 1)];
 
 /**
- * Series semanales por grupo muscular (promedio de las últimas 4 semanas), barras horizontales en
- * tinta ordenadas de mayor a menor. Una muesca vertical marca el promedio de las 4 semanas
- * anteriores (comparar periodos sin una segunda serie de color) y una franja rayada el rango
- * habitual de 10–20 series para hipertrofia. Valor directo al final de cada barra; tabla para
- * lectores de pantalla.
- * Movimiento: al llegar a la pantalla, una vez, las barras crecen desde la base (scaleX) en ola con
- * retrasos decrecientes y la muesca del periodo anterior aparece cuando su barra ya llegó.
+ * Series semanales por grupo muscular (promedio de 4 semanas), de mayor a menor. La muesca marca el
+ * periodo anterior y la franja rayada el rango de 10–20 series. Las barras crecen en ola una vez.
  */
 export function VolumenGrupos({ grupos }: { grupos: VolumenGrupo[] }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -45,7 +40,6 @@ export function VolumenGrupos({ grupos }: { grupos: VolumenGrupo[] }) {
             >
               <span className="truncate text-sm">{g.grupo}</span>
               <span className="relative h-5">
-                {/* Rango habitual 10–20 series. */}
                 <span
                   className="trama absolute inset-y-0 opacity-70"
                   style={{
@@ -108,7 +102,6 @@ export function VolumenGrupos({ grupos }: { grupos: VolumenGrupo[] }) {
           <span className="trama h-2 w-3 ring-1 ring-linea" /> 10–20 series
         </span>
       </div>
-      {/* Envuelta: una tabla ignora el ancho de 1 px de sr-only y ensancharía la página. */}
       <div className="sr-only">
         <table>
           <caption>

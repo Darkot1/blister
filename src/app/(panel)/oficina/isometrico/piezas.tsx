@@ -66,7 +66,6 @@ export function Placa({
   return (
     // El foco lo llevan los escritorios; la placa solo amplía la zona clicable.
     <g aria-hidden onClick={alTocar} className={alTocar ? "cursor-pointer" : undefined}>
-      {/* Rótulo de planilla: placa de 3 px (no píldora) y el nombre en mono, en mayúsculas. */}
       <rect x={en.x - ancho / 2} y={base} width={ancho} height={20} rx={3} className={seleccionado ? "fill-tinta" : "fill-hueso"} />
       <text
         x={en.x}

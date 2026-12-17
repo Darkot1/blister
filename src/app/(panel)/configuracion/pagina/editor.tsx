@@ -212,7 +212,6 @@ export function EditorPagina({
 
           <Tarjeta className="scroll-mt-4 overflow-hidden" ref={tarjeta}>
             <section aria-labelledby="titulo-paso">
-              {/* Encabezado y contenido cambian juntos, como una sola hoja que se desliza. */}
               <AnimatePresence mode="popLayout" initial={false} custom={direccion}>
                 <m.div key={paso} custom={direccion} variants={variantesPaso} initial="entra" animate="quieto" exit="sale">
                   <div className="flex items-start gap-4 border-b border-linea px-5 pt-5 pb-4">

@@ -117,7 +117,6 @@ export function CambiarFoto({
           aria-hidden
           onChange={(e) => elegir(e.target.files?.[0])}
         />
-        {/* En el celular, capture abre la cámara directamente; la foto que toma llega en JPG. */}
         <input
           ref={entradaCamara}
           type="file"

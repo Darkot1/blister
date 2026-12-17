@@ -15,7 +15,6 @@ export function BarrasSemana({
   return (
     <figure className="flex flex-col">
       <div aria-hidden className="relative grid h-28 grid-cols-7 gap-2 sm:gap-3">
-        {/* Regla de la mitad, como el renglón de una planilla. */}
         <span className="pointer-events-none absolute inset-x-0 top-[calc(50%+0.625rem)] border-t border-dashed border-linea" />
         {datos.map((d) => {
           const esHoy = d.fecha === hoy;

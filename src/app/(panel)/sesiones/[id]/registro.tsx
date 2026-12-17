@@ -62,8 +62,6 @@ export function RegistroSesion({
           </span>
         </Aviso>
       )}
-
-      {/* Una sesión cancelada se ve pero no se edita: el fieldset desactiva todos sus controles. */}
       <fieldset disabled={Boolean(cerrada)} className="min-w-0 space-y-4">
         {ejercicios.length === 0 && (
           <p className="trama rounded-[var(--radius-tarjeta)] border border-dashed border-linea-fuerte/60 px-4 py-6 text-sm text-tenue">

@@ -98,7 +98,6 @@ function CodigoQr({ texto }: { texto: string }) {
 
   return (
     <div className="flex items-center gap-4 rounded-2xl border border-linea p-3">
-      {/* Siempre negro sobre blanco: los lectores de QR fallan con colores invertidos. */}
       <div className="grid size-28 shrink-0 place-items-center rounded-xl bg-white p-1">
         {matriz ? (
           <m.svg

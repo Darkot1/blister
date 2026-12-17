@@ -36,7 +36,6 @@ export function Encabezado({
         ) : (
           miga && (
             <p className="etiqueta mb-3 inline-flex items-center gap-2">
-              {/* Marca cuadrada de acento: el "estás aquí" de la planilla. */}
               <span aria-hidden className="size-1.5 bg-acento" />
               {miga}
             </p>

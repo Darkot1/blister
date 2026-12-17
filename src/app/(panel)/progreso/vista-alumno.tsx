@@ -54,8 +54,6 @@ export function VistaAlumno({ datos, ejercicioId, filas }: { datos: DatosProgres
           </>
         }
       />
-
-      {/* Cifras clave */}
       <div className="mb-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Cifra
           etiqueta="Peso actual"
@@ -127,8 +125,6 @@ export function VistaAlumno({ datos, ejercicioId, filas }: { datos: DatosProgres
           </section>
         </Tarjeta>
       </div>
-
-      {/* Rendimiento por ejercicio */}
       <Tarjeta className="mb-4 overflow-hidden">
         <section aria-labelledby="titulo-rendimiento">
           <CabeceraTarjeta id="titulo-rendimiento" titulo="Rendimiento por ejercicio" accion={<span className="text-xs text-tenue">Toca un ejercicio para compararlo</span>} />
@@ -146,8 +142,6 @@ export function VistaAlumno({ datos, ejercicioId, filas }: { datos: DatosProgres
           )}
         </section>
       </Tarjeta>
-
-      {/* Volumen semanal por grupo muscular */}
       {gruposSemana !== null && (
         <Tarjeta className="mb-4 overflow-hidden">
           <section aria-labelledby="titulo-grupos">

@@ -76,7 +76,6 @@ export function GrillaTurnos({
       className="relative -mx-4 max-h-[65vh] select-none overflow-auto overscroll-contain border-y border-linea sm:mx-0 sm:max-h-[30rem] sm:rounded-[var(--radius-control)] sm:border-0 sm:ring-1 sm:ring-linea"
       onPointerLeave={() => (arrastre.current = null)}
     >
-      {/* En el celular la grilla ocupa todo el ancho y no se desplaza de lado: 7 días caben en pantalla. */}
       <div className="grid grid-cols-[2.5rem_repeat(7,minmax(0,1fr))] sm:min-w-[30rem] sm:grid-cols-[3.75rem_repeat(7,minmax(0,1fr))]">
         <div data-cabecera className="sticky top-0 left-0 z-20 border-b border-linea bg-superficie" />
         {CORTO.map((nombre, i) => (

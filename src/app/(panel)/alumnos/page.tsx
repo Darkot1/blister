@@ -123,7 +123,6 @@ async function ListaAlumnos({ searchParams }: { searchParams: Busqueda }) {
             <input name="q" type="search" defaultValue={q} placeholder="Buscar por nombre o teléfono" className={`${claseControl} pl-9`} />
           </label>
         </Form>
-        {/* Enlaces y no botones de envío: next/form no incluye el botón pulsado en la URL. */}
         <nav aria-label="Filtrar por estado" className={`${claseSegmentado} max-w-full overflow-x-auto [scrollbar-width:none]`}>
           {FILTROS.map((f) => (
             <Link
@@ -177,7 +176,6 @@ async function ListaAlumnos({ searchParams }: { searchParams: Busqueda }) {
                         <Avatar id={a.id} nombres={a.nombres} apellidos={a.apellidos} foto={a.foto_url ? fotoDe.get(a.foto_url) : null} />
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-medium">{a.nombres} {a.apellidos}</span>
-                          {/* En móvil, el plan va bajo el nombre. */}
                           <span className="block truncate text-xs text-tenue md:hidden">
                             {plan ? plan.nombre : "Sin plan"}
                             {anios !== null && <> · <span className="cifra">{anios}</span> años</>}

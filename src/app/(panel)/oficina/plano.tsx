@@ -188,15 +188,12 @@ export function Plano({
         e.stopPropagation();
       }}
     >
-      {/* Muros del fondo y lo que cuelga en ellos */}
       <polygon points={puntos(a, b, subir(b, ALTO_MURO), subir(a, ALTO_MURO))} fill="var(--iso-muro-a)" />
       <polygon points={puntos(a, d, subir(d, ALTO_MURO), subir(a, ALTO_MURO))} fill="var(--iso-muro-b)" />
       <Ventanas />
       <Reloj minuto={minuto} />
       <Pizarra />
       <PantallaSala lineas={escena.pantalla} />
-
-      {/* Piso: oficina abierta, alfombra de la sala, caucho del gimnasio y piso técnico de los datos */}
       <polygon points={puntos(a, b, c, d)} fill="var(--iso-piso)" />
       <Rejilla c={0} r={0} dc={COLUMNAS} dr={FILAS} paso={1} />
       <polygon points={rombo(7, 0, 5, 5)} fill="var(--iso-alfombra)" />
@@ -206,12 +203,9 @@ export function Plano({
       <Rejilla c={0} r={7} dc={3.2} dr={3} paso={0.4} />
       <polygon points={rombo(3.8, 7.3, 2, 2)} fill="var(--iso-alfombra)" />
       <polygon points={rombo(7.6, 8.4, 1.1, 1)} fill="var(--iso-tapete)" />
-      {/* Mampara lateral de la sala (detrás de todo lo que hay dentro) */}
       <Vidrio desde={iso(7, 0)} hasta={iso(7, 5)} />
 
       {objetos.map((o) => o.nodo)}
-
-      {/* Encima de todo: nombres, globos y la consulta a la base de datos */}
       {PUESTOS.filter((p) => !puestos[p.id]).map((p) => (
         <Placa key={p.id} en={iso(centroDe(p).c, centroDe(p).r)} texto="Libre" tenue alTocar={enJunta ? undefined : () => alPuesto(p.id)} />
       ))}

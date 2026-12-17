@@ -82,7 +82,6 @@ export function SelectorAcento() {
             >
               <input type="radio" name="acento" value={o.valor} checked={marcado} onChange={() => elegir(o.valor)} className="sr-only" />
               <span className="sr-only">{o.nombre}</span>
-              {/* La muestra usa el tono del tema visible, como el acento real. */}
               <span
                 aria-hidden
                 style={{ "--m-osc": o.osc, "--m-cla": o.cla } as React.CSSProperties}

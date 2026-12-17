@@ -2,22 +2,9 @@ import "server-only";
 import { AsyncLocalStorage } from "node:async_hooks";
 
 /**
- * Cliente mínimo de los agentes: Groq primero, después OpenRouter y Gemini (formato chat completions).
- *
- * Groq (GROQ_API_KEY, plan gratuito: cuota diaria por modelo; no guarda prompts por defecto) va primero:
- * es muy rápido y sus modelos de producción no se saturan como los gratuitos de OpenRouter.
- *
- * Después, OpenRouter (solo servidor, con la clave secreta OPENROUTER_API_KEY). Solo modelos gratuitos (`:free`), nunca de pago: los que OpenRouter ofrece en
- * ese momento (su API pública), con los preferidos de OPENROUTER_MODELOS primero. Plan gratis: 50
- * peticiones al día (1.000 con 10 créditos comprados).
- *
- * Si uno está saturado, responde vacío o falla, se prueba el siguiente (el respaldo propio de OpenRouter
- * con `models` no salta cuando un gratuito está saturado). No se usa "openrouter/free": elige al azar
- * entre todos los gratuitos, incluidos clasificadores de seguridad y modelos de código que no conversan.
- *
- * Último respaldo: Gemini de Google AI Studio (GEMINI_API_KEY, plan gratuito sin facturación). Sin facturación,
- * al pasarse del límite Groq y Gemini responden 429 y no cobran. Los dos tienen endpoint compatible con el
- * mismo formato de chat.
+ * Cliente de los agentes en formato chat completions: Groq primero (rápido), luego los modelos gratuitos
+ * de OpenRouter y al final Gemini. Si uno falla, está saturado o responde vacío, se prueba el siguiente.
+ * Solo planes gratuitos: al pasarse del límite responden 429 y no cobran.
  */
 
 const URL_API = "https://openrouter.ai/api/v1/chat/completions";

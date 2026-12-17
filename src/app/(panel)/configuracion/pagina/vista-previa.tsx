@@ -86,7 +86,6 @@ export function VistaPrevia({ paso, oculta, enlace, children }: { paso: Paso; oc
         </div>
       </div>
       <div className={`overflow-hidden border border-linea bg-hueso/40 shadow-filo ${dispositivo === "celular" ? "rounded-[1.75rem] lg:mx-auto lg:max-w-[26rem]" : "rounded-[var(--radius-elevada)]"}`}>
-        {/* Barra de navegador: la dirección real del enlace, para leerla como la página publicada. */}
         <div aria-hidden className="hidden items-center gap-3 border-b border-linea px-4 py-2.5 lg:flex">
           {dispositivo === "computador" && (
             <span className="flex gap-1.5">
@@ -100,7 +99,6 @@ export function VistaPrevia({ paso, oculta, enlace, children }: { paso: Paso; oc
           </span>
         </div>
         <div ref={previa} data-sin-revelar className="bg-fondo [contain:paint] lg:max-h-[calc(100dvh-9.5rem)] lg:overflow-y-auto lg:overscroll-contain">
-          {/* Al cambiar de dispositivo la página se funde (no se estira): no hay un ancho intermedio que mirar. */}
           <m.div
             key={dispositivo}
             initial={{ opacity: 0 }}

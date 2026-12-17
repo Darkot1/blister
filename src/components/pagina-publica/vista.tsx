@@ -8,15 +8,8 @@ import { Portada, type Cifra } from "./portada";
 import { Contacto, Equipo, Metodos, SobreMi, Testimonios, rv } from "./secciones";
 
 /**
- * La página pública de un espacio, armada como una landing: portada con el nombre en grande, franjas
- * de fondo alterno para cada sección y un cierre con el formulario. La usan /e/<slug> y la vista
- * previa del editor, así que lo que se edita es exactamente lo que se publica.
- *
- * Todo se adapta a su contenedor (`@container`), no a la ventana: la vista previa del editor, más
- * estrecha, se ve como se verá en un celular o en un computador según su ancho real.
- *
- * El diseño (orden, ancho y visibilidad de secciones, color, estilo y tono de portada, texto del botón)
- * viene de `datos.diseno`; cada sección sale solo si tiene contenido.
+ * La página pública como landing. La usan /e/<slug> y la vista previa del editor, así que lo que se edita
+ * es lo que se publica. Se adapta a su contenedor (`@container`), no a la ventana.
  */
 export function VistaPaginaPublica({
   datos: recibidos,
@@ -110,8 +103,6 @@ export function VistaPaginaPublica({
           </div>
         </div>
       </header>
-
-      {/* Con otra composición la portada se monta de nuevo y repite su entrada: en el editor se ve el cambio. */}
       <Portada key={diseno.portada} datos={datos} diseno={diseno} nombre={nombre} foto={urlFoto(datos.foto_ruta)} cifras={cifras} estilo={estilo} />
 
       {franjas.map((franja, i) => (
@@ -157,7 +148,6 @@ function Franja({ par, pegada = false, children }: { par: boolean; pegada?: bool
 function Llamada({ boton, oferta, horas, quien }: { boton: string; oferta: string | null; horas: number | null; quien: string }) {
   return (
     <div id="llamada" className="relative overflow-hidden bg-acento text-sobre-acento">
-      {/* Un barrido de luz muy leve sobre el color: le da cuerpo sin añadir otro color. */}
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_120%_at_85%_0%,rgb(255_255_255/0.14),transparent_70%)]" />
       <Revela className="relative mx-auto flex w-full max-w-6xl flex-col items-start gap-6 px-5 py-14 @3xl/pagina:flex-row @3xl/pagina:items-center @3xl/pagina:justify-between @3xl/pagina:px-10 @3xl/pagina:py-16">
         <div className="min-w-0">

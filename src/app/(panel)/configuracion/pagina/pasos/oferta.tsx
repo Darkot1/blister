@@ -80,7 +80,6 @@ export function PasoOferta({ b, cambiar, actualizar, errores, creando }: PropsPa
       <Bloque id="b-metodos" titulo="Cómo trabajas" accion={<span className="text-xs tabular-nums text-tenue">{b.metodos.length}/{MAX_METODOS}</span>}>
         <p className="text-sm text-tenue">Los pasos de empezar contigo. Quitan la incertidumbre de «¿y después qué?».</p>
         {errores.metodos && <p className="text-sm text-peligro">{errores.metodos[0]}</p>}
-        {/* Reordenar anima con `layout`: el editor carga ese paquete (LazyMotion domMax en editor.tsx). */}
           <ol className="space-y-3">
             <AnimatePresence initial={false}>
               {b.metodos.map((metodo, i) => (

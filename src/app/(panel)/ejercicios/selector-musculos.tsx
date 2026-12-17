@@ -54,7 +54,6 @@ export function ExploradorEjercicios({
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
-      {/* En escritorio el mapa se queda a la vista y, si no cabe, se desplaza dentro de su panel. */}
       <aside
         aria-label="Buscar por músculo"
         className="rounded-[var(--radius-tarjeta)] bg-superficie ring-1 ring-linea lg:sticky lg:top-8 lg:max-h-[calc(100dvh-4rem)] lg:overflow-y-auto lg:overscroll-contain"
@@ -72,8 +71,6 @@ export function ExploradorEjercicios({
 
       <div className="min-w-0">
         {busqueda}
-
-        {/* Músculos (profundos y elegidos) a la izquierda de los tipos: todo filtro queda a la vista. */}
         <div className="mb-5 flex flex-wrap items-center gap-1.5">
           {profundos.length > 0 && (
             <div>

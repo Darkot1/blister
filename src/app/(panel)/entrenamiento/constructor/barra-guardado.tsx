@@ -50,7 +50,6 @@ export function BarraGuardado({
             · {dias} {dias === 1 ? "día" : "días"} · {ejercicios} ejercicios
           </span>
         </p>
-        {/* En el móvil, los dos botones en una sola fila para no tapar el día. */}
         <div className={`w-full gap-2 sm:flex sm:w-auto sm:flex-wrap ${asignar ? "grid grid-cols-2" : "flex"}`}>
           {asignar}
           <Boton type="button" onClick={alGuardar} disabled={guardando || (!sucio && existe)} title="Ctrl + S" className="max-sm:flex-1">

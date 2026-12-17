@@ -173,7 +173,6 @@ export function EditorBloque({
           }}
         >
           <SortableContext items={bloque.ejercicios.map((e) => e.clave)} strategy={verticalListSortingStrategy}>
-            {/* Fila ancha: las columnas se nombran una vez aquí, no en cada ejercicio. */}
             <div aria-hidden className="hidden grid-cols-[minmax(0,1fr)_auto_2rem] gap-x-3 border-b border-linea px-4 py-1.5 @2xl:grid">
               <span className="etiqueta">Ejercicio</span>
               <span className={`etiqueta grid ${COLUMNAS_PRESCRIPCION} gap-2`}>

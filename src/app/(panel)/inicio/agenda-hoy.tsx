@@ -130,7 +130,6 @@ export function AgendaHoy({
 
       {deHoy.length > 0 && (
         <div className="mt-4 px-5">
-          {/* Cinta del día: un tramo por cita, en orden. */}
           <div aria-hidden className="flex gap-1">
             {momentos.slice(0, 24).map((m, i) => (
               <span key={deHoy[i].id} className={`h-2 max-w-10 flex-1 rounded-[1px] ${TRAMO[m]}`} />
@@ -153,7 +152,6 @@ export function AgendaHoy({
 
       {deHoy.length ? (
         <ol className="relative mt-4 flex-1 border-t border-white/10 py-1">
-          {/* Línea de tiempo vertical que une las marcas. */}
           <span aria-hidden className="absolute top-0 bottom-0 left-[calc(1.25rem+0.75rem-0.5px)] w-px bg-white/15" />
           {deHoy.slice(0, 7).map((c, i) => {
             const momento = momentos[i];

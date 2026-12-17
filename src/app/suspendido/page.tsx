@@ -47,7 +47,6 @@ async function Estado() {
 
   return (
     <div className="overflow-hidden rounded-[var(--radius-tarjeta)] bg-superficie ring-1 ring-linea">
-      {/* Franja de aviso arriba: en pausa, no en error. */}
       <div aria-hidden className="h-1 bg-aviso" />
       <div className="p-6 sm:p-8">
       <div className="mb-5 grid size-11 place-items-center rounded-[var(--radius-control)] bg-aviso/10 text-aviso ring-1 ring-aviso/30">

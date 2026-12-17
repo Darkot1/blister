@@ -38,7 +38,6 @@ export function TarjetaPerfil({
             {!perfil?.avatar_url && <p className="mt-1.5 text-xs text-tenue">Toca la cámara para poner tu foto.</p>}
           </div>
         </div>
-        {/* Ficha de planilla: rótulo mono a la izquierda, dato a la derecha, una regla por renglón. */}
         <dl className="divide-y divide-linea border-t border-linea text-sm">
           {filas.map(([etiqueta, valor]) => (
             <div key={etiqueta} className="grid grid-cols-1 gap-1 px-5 py-2.5 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-baseline sm:gap-3">

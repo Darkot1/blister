@@ -59,7 +59,6 @@ async function Secciones({ searchParams }: { searchParams: PageProps<"/configura
 
   return (
     <div className="space-y-6">
-      {/* En el celular las 5 pestañas caben en una fila (ícono arriba, nombre abajo) sin desplazarse de lado. */}
       <nav aria-label="Secciones de Ajustes">
         <div className="grid grid-cols-5 gap-0.5 rounded-[var(--radius-control)] bg-hueso p-0.5 sm:inline-flex sm:gap-0">
           {SECCIONES.map(({ clave, texto, Icono }) => {

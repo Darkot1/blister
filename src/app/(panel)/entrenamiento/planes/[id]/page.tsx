@@ -158,8 +158,6 @@ async function Plan({
           Aún no está activo. Actívalo cuando {quien} vaya a empezarlo; si tiene otro plan activo, ese quedará como completado.
         </p>
       )}
-
-      {/* Lo primero: por dónde va el alumno. */}
       {plan.estado !== "borrador" && plan.dias.length > 0 && (
         <PorDondeVa
           enCurso={enCurso}
@@ -176,7 +174,6 @@ async function Plan({
         <p className="trama rounded-[var(--radius-tarjeta)] border border-dashed border-linea-fuerte/60 px-4 py-6 text-sm text-tenue">Este plan no tiene días.</p>
       ) : (
         <section aria-labelledby="titulo-dia">
-          {/* Días como pestañas (enlaces): se ve uno a la vez, por defecto el que le toca. */}
           <nav aria-label="Días del plan" className="-mx-1 mb-5 flex gap-1.5 overflow-x-auto px-1 pt-1 pb-1.5 [scrollbar-width:thin]">
             {plan.dias.map((d, i) => {
               const activo = i === indiceAbierto;
@@ -193,7 +190,6 @@ async function Plan({
                 >
                   {enCurso && i === indiceSiguiente && (
                     <>
-                      {/* Lengüeta naranja: el día que le toca (lo que pasa ahora). */}
                       <span aria-hidden title="Le toca" className="absolute inset-x-2.5 top-0 h-[3px] rounded-b-[1px] bg-acento" />
                       <span className="sr-only">Le toca:</span>
                     </>

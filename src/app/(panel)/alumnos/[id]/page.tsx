@@ -169,7 +169,6 @@ async function PerfilAlumno({
                 <CalendarPlus aria-hidden className="size-4" /> Agendar
               </EnlaceBoton>
             )}
-            {/* Agendar es lo frecuente; editar sus datos, ocasional. */}
             <EnlaceBoton href={`/alumnos/${alumno.id}/editar`} variante="secundario">
               <Pencil aria-hidden className="size-4" /> Editar
             </EnlaceBoton>
@@ -185,15 +184,11 @@ async function PerfilAlumno({
         objetivo={objetivo}
         archivado={archivado}
       />
-
-      {/* La ficha de ingreso (cuestionario de salud y autorizaciones) va primero: sin ella no se sabe si puede entrenar. */}
       {!archivado && (
         <Suspense fallback={<Esqueleto className="mb-4 h-28 w-full" />}>
           <FichaIngreso supabase={supabase} alumnoId={alumno.id} nombre={alumno.nombres} recienAgregado={parametros.nuevo === "1"} />
         </Suspense>
       )}
-
-      {/* Lesiones antes que el plan: es lo primero que hay que tener presente al entrenarlo. */}
       <Suspense fallback={<Esqueleto className="mb-4 h-32 w-full" />}>
         <CondicionesAlumno supabase={supabase} alumnoId={alumno.id} nombre={alumno.nombres} />
       </Suspense>
@@ -210,13 +205,9 @@ async function PerfilAlumno({
       <Suspense fallback={<Esqueleto className="mb-4 h-48 w-full" />}>
         <PlanAlumno supabase={supabase} alumnoId={alumno.id} nombre={alumno.nombres} archivado={archivado} />
       </Suspense>
-
-      {/* Qué peso proponer la próxima vez, según lo que hizo y cuánto le sobraba. */}
       <Suspense fallback={null}>
         <SiguienteCarga supabase={supabase} alumnoId={alumno.id} nombre={alumno.nombres} archivado={archivado} />
       </Suspense>
-
-      {/* Lo que el alumno apunta desde su app: revisión semanal y entrenos registrados por él. */}
       <Suspense fallback={<Esqueleto className="mb-4 h-32 w-full" />}>
         <LoQueCuenta supabase={supabase} alumnoId={alumno.id} nombre={alumno.nombres} conectado={Boolean(alumno.usuario_id)} />
       </Suspense>

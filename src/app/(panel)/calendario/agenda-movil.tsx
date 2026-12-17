@@ -26,7 +26,6 @@ export function AgendaMovil({
         const { semana, numero } = partesDia(d);
         return (
           <li key={d} aria-current={esHoy ? "date" : undefined}>
-            {/* Cabecera del día como renglón de planilla: cifra del día, rótulo y regla. */}
             <h3 className="mb-2 flex items-baseline gap-2 border-b border-linea pb-1.5">
               <span className={`cifra-display text-[1.75rem] ${esHoy ? "text-tinta" : "text-grafito"}`}>{numero}</span>
               <span className={`etiqueta ${esHoy ? "text-tinta" : ""}`}>{semana}</span>

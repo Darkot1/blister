@@ -158,13 +158,10 @@ export function GraficaProgreso({
           }}
         >
           <defs>
-            {/* Barrido de la entrada: descubre área y meta a la par del trazo. */}
             <clipPath id={`${idClip}-barrido`}>
               <Barrido entrada={entrada} x={margen.izquierda - 6} ancho={anchoUtil + 12} alto={alto} />
             </clipPath>
           </defs>
-
-          {/* Reglas del eje Y: las que siguen se deslizan, las nuevas aparecen, las que sobran se van. */}
           <AnimatePresence initial={false}>
             {marcas.map((v) => (
               <m.g
@@ -212,8 +209,6 @@ export function GraficaProgreso({
               </m.g>
             </g>
           )}
-
-          {/* Trazo y área: cada conjunto de datos tiene el suyo; el viejo se apaga mientras el nuevo se dibuja. */}
           <AnimatePresence initial={false}>
             <Trazo
               key={clave}
@@ -228,8 +223,6 @@ export function GraficaProgreso({
               alto={alto}
             />
           </AnimatePresence>
-
-          {/* Marcas: por posición en la serie, para que al cambiar de datos se deslicen en vez de remontarse. */}
           <g aria-hidden>
             {datos.map((p, i) => {
               const esUltimo = i === ultimo;
@@ -260,13 +253,10 @@ export function GraficaProgreso({
               />
             )}
           </g>
-
-          {/* Cursor. */}
           <g aria-hidden className={`transition-opacity duration-150 ease-salida ${actual ? "opacity-100" : "opacity-0"}`}>
             <m.line x1={0} x2={0} y1={margen.arriba} y2={base} style={{ x: suaveX }} className="stroke-linea-fuerte" strokeWidth="1" strokeDasharray="2 3" />
             <m.circle cx={0} cy={0} r="6" style={{ x: suaveX, y: suaveY }} className="fill-tinta stroke-superficie" strokeWidth="2.5" />
           </g>
-          {/* Área de toque: todo el lienzo (la cruz busca el punto más cercano en X). */}
           <rect x={0} y={0} width={ancho} height={alto} fill="transparent" />
         </svg>
 
