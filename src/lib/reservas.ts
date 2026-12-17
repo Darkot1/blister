@@ -165,18 +165,69 @@ export function duracionMasUsada(franjas: { duracion_minutos: number }[]) {
   return mejor;
 }
 
-/** Franjas guardadas → celdas marcadas. */
+/**
+ * Franjas guardadas → celdas marcadas. Un borde que no cae en la celda se ajusta hacia adentro
+ * (6:10 → 6:15): así nunca se abre una hora que el entrenador no abrió.
+ */
 export function celdasDeFranjas(franjas: FranjaDia[], paso: number) {
   const celdas = new Set<string>();
   for (const f of franjas) {
-    for (let m = Math.floor(minutosDe(f.desde) / paso) * paso; m < minutosDe(f.hasta); m += paso) {
+    const fin = minutosDe(f.hasta);
+    for (let m = Math.ceil(minutosDe(f.desde) / paso) * paso; m + paso <= fin; m += paso) {
       celdas.add(claveCelda(f.dia_semana, m));
     }
   }
   return celdas;
 }
 
+/** Si alguna franja guardada tiene un borde que la grilla no puede mostrar tal cual. */
+export function hayBordesSueltos(franjas: FranjaDia[], paso: number) {
+  return franjas.some((f) => minutosDe(f.desde) % paso !== 0 || minutosDe(f.hasta) % paso !== 0);
+}
+
 /** Celdas marcadas → franjas: une las celdas seguidas de cada día, en orden. */
+/** Pasa celdas de `de` minutos a celdas más finas de `a` minutos (30 → 15): cada una se parte sin perder horas. */
+export function dividirCeldas(celdas: Iterable<string>, de: number, a: number) {
+  const nuevas = new Set<string>();
+  for (const c of celdas) {
+    const [dia, minuto] = c.split("-").map(Number);
+    for (let m = minuto; m < minuto + de; m += a) nuevas.add(claveCelda(dia, m));
+  }
+  return nuevas;
+}
+
+/**
+ * Un toque en la grilla abre o quita un turno completo, no media hora suelta:
+ *   * En una hora libre, marca `duracion` minutos desde ahí. Si choca con horas ya abiertas o con el final
+ *     del día, completa hacia atrás para que igual quepa un turno entero.
+ *   * En una hora abierta, quita el turno que la contiene (o el sobrante del final, si cae ahí).
+ */
+export function alternarTurno(
+  celdas: Set<string>,
+  dia: number,
+  minuto: number,
+  { paso, duracion, desde, hasta }: { paso: number; duracion: number; desde: number; hasta: number },
+) {
+  const siguiente = new Set(celdas);
+  const abierta = (m: number) => celdas.has(claveCelda(dia, m));
+  if (abierta(minuto)) {
+    let ini = minuto;
+    while (ini - paso >= desde && abierta(ini - paso)) ini -= paso;
+    let fin = minuto + paso;
+    while (fin < hasta && abierta(fin)) fin += paso;
+    const inicioTurno = ini + Math.floor((minuto - ini) / duracion) * duracion;
+    const finTurno = Math.min(inicioTurno + duracion, fin);
+    for (let m = Math.floor(inicioTurno / paso) * paso; m < finTurno; m += paso) siguiente.delete(claveCelda(dia, m));
+    return siguiente;
+  }
+  const faltan = Math.max(1, Math.ceil(duracion / paso));
+  const libres: number[] = [];
+  for (let m = minuto; libres.length < faltan && m < hasta && !abierta(m); m += paso) libres.push(m);
+  for (let m = minuto - paso; libres.length < faltan && m >= desde && !abierta(m); m -= paso) libres.push(m);
+  for (const m of libres) siguiente.add(claveCelda(dia, m));
+  return siguiente;
+}
+
 export function franjasDeCeldas(celdas: Iterable<string>, paso: number): FranjaDia[] {
   const porDia = new Map<number, number[]>();
   for (const clave of celdas) {

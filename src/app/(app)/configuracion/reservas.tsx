@@ -6,12 +6,15 @@ import { Aviso } from "@/components/ui/aviso";
 import { Boton } from "@/components/ui/boton";
 import { CabeceraTarjeta, claseSegmentado, claseSegmento, Tarjeta } from "@/components/ui/tarjeta";
 import {
+  alternarTurno,
   celdasDeFranjas,
   claveCelda,
   DIAS_SEMANA,
+  dividirCeldas,
   DURACIONES,
   duracionMasUsada,
   franjasDeCeldas,
+  hayBordesSueltos,
   horaLegible,
   iniciosDeTurno,
   minutosDe,
@@ -29,15 +32,17 @@ const FIN_DIA = 23 * 60;
 
 /**
  * Horas libres del entrenador para que sus alumnos reserven desde su app: una grilla de la semana donde
- * toca (o arrastra con el mouse) las horas en que atiende. Las celdas seguidas forman una franja y cada
- * turno muestra a qué hora empieza, así se ve el último. Se guarda todo junto con un botón.
+ * cada toque abre o quita un turno completo (con el mouse también se puede arrastrar). Las celdas seguidas
+ * forman una franja y cada turno muestra a qué hora empieza, así se ve el último. Se guarda todo junto.
  */
 export function TarjetaReservas({ franjas }: { franjas: Franja[] }) {
   // El tamaño de celda y la ventana se fijan al abrir: guardar no debe cambiar la grilla bajo el dedo.
-  const [paso] = useState(() => pasoPara(franjas));
+  // Solo se afina a 15 minutos si hace falta para que un turno de 45 quepa justo en celdas enteras.
+  const [paso, setPaso] = useState(() => (duracionMasUsada(franjas) % 30 ? 15 : pasoPara(franjas)));
   const inicial = useMemo(() => celdasDeFranjas(franjas, paso), [franjas, paso]);
   const duracionInicial = useMemo(() => duracionMasUsada(franjas), [franjas]);
   const mezcladas = new Set(franjas.map((f) => f.duracion_minutos)).size > 1;
+  const [sueltas] = useState(() => hayBordesSueltos(franjas, pasoPara(franjas)));
 
   const [celdas, setCeldas] = useState<Set<string>>(inicial);
   const [duracion, setDuracion] = useState(duracionInicial);
@@ -107,14 +112,17 @@ export function TarjetaReservas({ franjas }: { franjas: Franja[] }) {
     });
   }
 
-  // Con mouse o lápiz se pinta arrastrando; en el celular se toca celda por celda (así la página se
-  // sigue desplazando con el dedo).
-  const pintando = useRef<boolean | null>(null);
-  const ultimoPuntero = useRef<string | null>(null);
+  // Un toque (dedo, mouse o teclado) abre o quita un turno completo. Con mouse o lápiz también se puede
+  // arrastrar para pintar celda por celda; en el celular no, así la página se sigue desplazando con el dedo.
+  const arrastre = useRef<{ valor: boolean; origen: string; movido: boolean } | null>(null);
+  const huboArrastre = useRef(false);
   useEffect(() => {
     const soltar = () => {
-      pintando.current = null;
-      setTimeout(() => (ultimoPuntero.current = null), 0);
+      if (arrastre.current?.movido) {
+        huboArrastre.current = true;
+        setTimeout(() => (huboArrastre.current = false), 0);
+      }
+      arrastre.current = null;
     };
     window.addEventListener("pointerup", soltar);
     window.addEventListener("pointercancel", soltar);
@@ -124,13 +132,29 @@ export function TarjetaReservas({ franjas }: { franjas: Franja[] }) {
     };
   }, []);
 
+  function tocar(dia: number, minuto: number) {
+    setResultado({});
+    setCeldas((antes) => alternarTurno(antes, dia, minuto, { paso, duracion, desde, hasta }));
+  }
+
+  function cambiarDuracion(nueva: number) {
+    setDuracion(nueva);
+    setResultado({});
+    if (nueva % paso !== 0) {
+      setPaso(15);
+      setCeldas((antes) => dividirCeldas(antes, paso, 15));
+    }
+  }
+
   // Al abrir, la grilla se desplaza hasta las primeras horas abiertas (o las 6 a. m.).
   const contenedor = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const minutos = [...inicial].map((c) => Number(c.split("-")[1]));
     const objetivo = minutos.length ? Math.min(...minutos) : 6 * 60;
-    const fila = Math.max(0, Math.floor((objetivo - desde) / paso) - 1);
-    contenedor.current?.scrollTo({ top: fila * 28 });
+    const fila = filas[Math.max(0, Math.floor((objetivo - desde) / paso) - 1)];
+    const rotulo = contenedor.current?.querySelector<HTMLElement>(`[data-minuto="${fila}"]`);
+    const cabecera = contenedor.current?.querySelector<HTMLElement>("[data-cabecera]")?.offsetHeight ?? 0;
+    if (rotulo) contenedor.current?.scrollTo({ top: rotulo.offsetTop - cabecera });
     // Solo al montar: después se mueve quien la usa.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -178,10 +202,10 @@ export function TarjetaReservas({ franjas }: { franjas: Franja[] }) {
     <Tarjeta className="overflow-hidden">
       <section aria-labelledby="titulo-reservas">
         <CabeceraTarjeta id="titulo-reservas" titulo="Horario de reservas" />
-        <div className="space-y-5 p-5">
+        <div className="space-y-5 p-4 sm:p-5">
           <p className="text-sm text-grafito">
-            Toca las horas en que atiendes; con el mouse también puedes arrastrar. Tus alumnos reservan esos turnos desde su app, con
-            al menos 3 horas de anticipación.
+            Toca una hora para abrir un turno de {duracion} minutos desde ahí, y tócalo otra vez para quitarlo. Con el mouse
+            también puedes arrastrar. Tus alumnos reservan esos turnos desde su app, con al menos 3 horas de anticipación.
           </p>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -195,10 +219,7 @@ export function TarjetaReservas({ franjas }: { franjas: Franja[] }) {
                   type="button"
                   role="radio"
                   aria-checked={duracion === d}
-                  onClick={() => {
-                    setDuracion(d);
-                    setResultado({});
-                  }}
+                  onClick={() => cambiarDuracion(d)}
                   className={claseSegmento(duracion === d)}
                 >
                   <span className="cifra">{d}</span> min
@@ -206,6 +227,12 @@ export function TarjetaReservas({ franjas }: { franjas: Franja[] }) {
               ))}
             </div>
           </div>
+          {sueltas && (
+            <p className="text-xs text-aviso">
+              Algunas de tus franjas no empezaban o terminaban en un cuarto de hora. En la grilla se ven ajustadas hacia adentro, y
+              así se guardan si cambias algo.
+            </p>
+          )}
           {mezcladas && (
             <p className="text-xs text-aviso">
               Tenías franjas con turnos de distinta duración. Al guardar, todas quedan de {duracion} minutos.
@@ -215,11 +242,12 @@ export function TarjetaReservas({ franjas }: { franjas: Franja[] }) {
           {/* Grilla: columna de horas + 7 días. Las celdas son de {paso} minutos. */}
           <div
             ref={contenedor}
-            className="max-h-[30rem] select-none overflow-auto overscroll-contain rounded-[var(--radius-control)] ring-1 ring-linea"
-            onPointerLeave={() => (pintando.current = null)}
+            className="relative -mx-4 max-h-[65vh] select-none overflow-auto overscroll-contain border-y border-linea sm:mx-0 sm:max-h-[30rem] sm:rounded-[var(--radius-control)] sm:border-0 sm:ring-1 sm:ring-linea"
+            onPointerLeave={() => (arrastre.current = null)}
           >
-            <div className="grid min-w-[30rem] grid-cols-[3.75rem_repeat(7,minmax(0,1fr))]">
-              <div className="sticky top-0 left-0 z-20 border-b border-linea bg-superficie" />
+            {/* En el celular la grilla ocupa todo el ancho y no se desplaza de lado: 7 días caben en pantalla. */}
+            <div className="grid grid-cols-[2.5rem_repeat(7,minmax(0,1fr))] sm:min-w-[30rem] sm:grid-cols-[3.75rem_repeat(7,minmax(0,1fr))]">
+              <div data-cabecera className="sticky top-0 left-0 z-20 border-b border-linea bg-superficie" />
               {CORTO.map((nombre, i) => (
                 <div
                   key={nombre}
@@ -249,20 +277,24 @@ export function TarjetaReservas({ franjas }: { franjas: Franja[] }) {
                           aria-label={`${d.nombre}, ${horaLegible(textoHora(minuto))}${inicio !== undefined ? `, empieza un turno a las ${horaLegible(textoHora(inicio))}` : ""}${sobra ? ", no alcanza para un turno" : ""}`}
                           onFocus={() => setFoco(clave)}
                           onPointerDown={(e) => {
-                            ultimoPuntero.current = e.pointerType;
                             if (e.pointerType === "touch") return;
                             e.preventDefault();
-                            const valor = !activa;
-                            pintando.current = valor;
-                            marcar(clave, valor);
+                            arrastre.current = { valor: !activa, origen: clave, movido: false };
                             setFoco(clave);
                           }}
                           onPointerEnter={() => {
-                            if (pintando.current !== null) marcar(clave, pintando.current);
+                            const a = arrastre.current;
+                            if (!a || (clave === a.origen && !a.movido)) return;
+                            if (!a.movido) {
+                              a.movido = true;
+                              marcar(a.origen, a.valor);
+                            }
+                            marcar(clave, a.valor);
                           }}
                           onClick={() => {
-                            if (ultimoPuntero.current && ultimoPuntero.current !== "touch") return;
-                            marcar(clave, !activa);
+                            if (huboArrastre.current) return;
+                            tocar(d.valor, minuto);
+                            setFoco(clave);
                           }}
                           onKeyDown={(e) => {
                             const mov: Record<string, [number, number]> = {
@@ -276,7 +308,7 @@ export function TarjetaReservas({ franjas }: { franjas: Franja[] }) {
                             e.preventDefault();
                             moverFoco(d.valor + m[0], f + m[1]);
                           }}
-                          className={`relative h-7 border-l border-linea text-left text-[0.6875rem] leading-none transition-colors duration-100 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-acento ${
+                          className={`relative h-9 touch-manipulation border-l border-linea text-left text-[0.625rem] leading-none sm:h-7 sm:text-[0.6875rem] transition-colors duration-100 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-acento ${
                             enPunto ? "border-t border-t-linea" : "border-t border-t-linea/40"
                           } ${
                             sobra
@@ -287,7 +319,7 @@ export function TarjetaReservas({ franjas }: { franjas: Franja[] }) {
                           }`}
                         >
                           {inicio !== undefined && (
-                            <span className="cifra pointer-events-none absolute top-1 left-1.5">{horaTurno(inicio)}</span>
+                            <span className="cifra pointer-events-none absolute top-1 left-1 sm:left-1.5">{horaTurno(inicio)}</span>
                           )}
                         </button>
                       );
@@ -347,7 +379,8 @@ export function TarjetaReservas({ franjas }: { franjas: Franja[] }) {
             </ul>
             {conSobra && (
               <p className="mt-2 text-xs text-aviso">
-                Las horas en amarillo no alcanzan para un turno completo de {duracion} minutos: nadie podrá reservarlas.
+                Las horas en amarillo no alcanzan para un turno completo de {duracion} minutos, así que nadie podrá reservarlas.
+                Tócalas para quitarlas, o toca la hora siguiente para completar el turno.
               </p>
             )}
           </div>
@@ -385,10 +418,15 @@ function FilaGrilla({ minuto, enPunto, children }: { minuto: number; enPunto: bo
   const h = Math.floor(minuto / 60) % 24;
   return (
     <>
-      <div className={`sticky left-0 z-10 h-7 bg-superficie pr-2 text-right ${enPunto ? "border-t border-linea" : ""}`}>
+      <div
+        data-minuto={minuto}
+        className={`sticky left-0 z-10 h-9 bg-superficie pr-1 text-right sm:h-7 sm:pr-2 ${enPunto ? "border-t border-linea" : ""}`}
+      >
         {enPunto && (
-          <span className="cifra block pt-1 text-[0.6875rem] whitespace-nowrap text-tenue">
-            {h % 12 || 12} {h < 12 ? "a. m." : "p. m."}
+          <span className="cifra block pt-1 text-[0.625rem] whitespace-nowrap text-tenue sm:text-[0.6875rem]">
+            {h % 12 || 12}
+            <span className="sm:hidden"> {h < 12 ? "am" : "pm"}</span>
+            <span className="hidden sm:inline"> {h < 12 ? "a. m." : "p. m."}</span>
           </span>
         )}
       </div>

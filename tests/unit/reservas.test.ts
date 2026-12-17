@@ -7,11 +7,14 @@ import {
   esquemaHorario,
   esquemaHorarioSemana,
   franjasDeCeldas,
+  hayBordesSueltos,
   iniciosDeTurno,
   pasoPara,
   horaEn,
   horaLegible,
   turnosEnFranja,
+  alternarTurno,
+  dividirCeldas,
 } from "@/lib/reservas";
 
 describe("reservas", () => {
@@ -115,6 +118,16 @@ describe("grilla del horario", () => {
     expect(pasoPara([{ dia_semana: 1, desde: "06:15", hasta: "07:15" }])).toBe(15);
   });
 
+  it("ajusta hacia adentro los bordes que no caen en la celda", () => {
+    const sueltas = [{ dia_semana: 1, desde: "06:10", hasta: "07:20" }];
+    expect(pasoPara(sueltas)).toBe(15);
+    expect(hayBordesSueltos(sueltas, 15)).toBe(true);
+    expect(franjasDeCeldas(celdasDeFranjas(sueltas, 15), 15)).toEqual([
+      { dia_semana: 1, desde: "06:15", hasta: "07:15" },
+    ]);
+    expect(hayBordesSueltos(franjas, 30)).toBe(false);
+  });
+
   it("elige la duración más usada", () => {
     expect(duracionMasUsada([])).toBe(60);
     expect(duracionMasUsada([{ duracion_minutos: 45 }, { duracion_minutos: 45 }, { duracion_minutos: 60 }])).toBe(45);
@@ -138,5 +151,44 @@ describe("grilla del horario", () => {
     });
     expect(corta.success).toBe(false);
     expect(esquemaHorarioSemana.safeParse({ duracion_minutos: 50, franjas: [] }).success).toBe(false);
+  });
+});
+
+describe("un toque abre o quita un turno completo", () => {
+  const ventana = { paso: 30, duracion: 60, desde: 5 * 60, hasta: 23 * 60 };
+  const lista = (c: Set<string>) => [...c].sort();
+
+  it("en una hora libre marca un turno entero, no media hora", () => {
+    expect(lista(alternarTurno(new Set(), 1, 6 * 60, ventana))).toEqual(["1-360", "1-390"]);
+  });
+
+  it("al final del día completa hacia atrás para que quepa el turno", () => {
+    expect(lista(alternarTurno(new Set(), 2, 22 * 60 + 30, ventana))).toEqual(["2-1320", "2-1350"]);
+  });
+
+  it("junto a horas abiertas completa hacia el otro lado", () => {
+    const abiertas = new Set(["3-420", "3-450"]);
+    expect(lista(alternarTurno(abiertas, 3, 6 * 60 + 30, ventana))).toEqual(["3-360", "3-390", "3-420", "3-450"]);
+  });
+
+  it("en una hora abierta quita solo el turno que la contiene", () => {
+    const tres = new Set(["1-360", "1-390", "1-420", "1-450", "1-480", "1-510"]);
+    expect(lista(alternarTurno(tres, 1, 7 * 60 + 30, ventana))).toEqual(["1-360", "1-390", "1-480", "1-510"]);
+  });
+
+  it("en el sobrante del final quita solo el sobrante", () => {
+    const conSobra = new Set(["1-360", "1-390", "1-420"]);
+    expect(lista(alternarTurno(conSobra, 1, 7 * 60, ventana))).toEqual(["1-360", "1-390"]);
+  });
+
+  it("con turnos de 45 minutos y celdas de 15 marca tres celdas", () => {
+    const fino = { ...ventana, paso: 15, duracion: 45 };
+    expect(alternarTurno(new Set(), 4, 6 * 60, fino).size).toBe(3);
+  });
+
+  it("partir celdas de 30 en 15 conserva las mismas horas", () => {
+    const partidas = dividirCeldas(["1-360", "1-390"], 30, 15);
+    expect(lista(partidas)).toEqual(["1-360", "1-375", "1-390", "1-405"]);
+    expect(franjasDeCeldas(partidas, 15)).toEqual(franjasDeCeldas(["1-360", "1-390"], 30));
   });
 });

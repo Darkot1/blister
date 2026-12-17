@@ -5,7 +5,8 @@ import { SelectorAcento } from "@/components/app/selector-acento";
 import { SelectorTema } from "@/components/app/selector-tema";
 import { Esqueleto } from "@/components/ui/esqueleto";
 import Link from "next/link";
-import { CabeceraTarjeta, claseSegmentado, claseSegmento, Tarjeta } from "@/components/ui/tarjeta";
+import { CalendarClock, Palette, Plug, Store, UserRound } from "lucide-react";
+import { CabeceraTarjeta, Tarjeta } from "@/components/ui/tarjeta";
 import { fechaCorta } from "@/lib/formato";
 import { obtenerContexto, obtenerCuenta } from "@/lib/sesion";
 import { googleConfigurado } from "@/lib/google/calendario";
@@ -29,11 +30,11 @@ const ROL: Record<string, string> = {
 const PROVEEDOR: Record<string, string> = { email: "Correo y contraseña", google: "Google" };
 
 const SECCIONES = [
-  { clave: "perfil", texto: "Perfil" },
-  { clave: "horario", texto: "Horario" },
-  { clave: "espacio", texto: "Espacio" },
-  { clave: "conexiones", texto: "Conexiones" },
-  { clave: "apariencia", texto: "Apariencia" },
+  { clave: "perfil", texto: "Perfil", Icono: UserRound },
+  { clave: "horario", texto: "Horario", Icono: CalendarClock },
+  { clave: "espacio", texto: "Espacio", Icono: Store },
+  { clave: "conexiones", texto: "Conexiones", Icono: Plug },
+  { clave: "apariencia", texto: "Apariencia", Icono: Palette },
 ] as const;
 type Seccion = (typeof SECCIONES)[number]["clave"];
 
@@ -58,19 +59,26 @@ async function Secciones({ searchParams }: { searchParams: PageProps<"/configura
 
   return (
     <div className="space-y-6">
-      <nav aria-label="Secciones de Ajustes" className="-mx-1 overflow-x-auto px-1 pb-1">
-        <div className={claseSegmentado}>
-          {SECCIONES.map((s) => (
-            <Link
-              key={s.clave}
-              href={`/configuracion?seccion=${s.clave}`}
-              scroll={false}
-              aria-current={activa === s.clave ? "page" : undefined}
-              className={`${claseSegmento(activa === s.clave)} inline-flex shrink-0 items-center`}
-            >
-              {s.texto}
-            </Link>
-          ))}
+      {/* En el celular las 5 pestañas caben en una fila (ícono arriba, nombre abajo) sin desplazarse de lado. */}
+      <nav aria-label="Secciones de Ajustes">
+        <div className="grid grid-cols-5 gap-0.5 rounded-[var(--radius-control)] bg-hueso p-0.5 sm:inline-flex sm:gap-0">
+          {SECCIONES.map(({ clave, texto, Icono }) => {
+            const activo = activa === clave;
+            return (
+              <Link
+                key={clave}
+                href={`/configuracion?seccion=${clave}`}
+                scroll={false}
+                aria-current={activo ? "page" : undefined}
+                className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-[calc(var(--radius-control)-2px)] px-1 py-2 text-[0.6875rem] leading-none transition-[color,background-color,transform] duration-150 ease-salida active:scale-[0.97] sm:h-8 sm:flex-row sm:gap-1.5 sm:px-3 sm:py-0 sm:text-sm ${
+                  activo ? "bg-tinta font-semibold text-sobre-tinta" : "text-grafito hover:text-tinta"
+                }`}
+              >
+                <Icono aria-hidden className="size-4 shrink-0" />
+                <span className="max-w-full truncate">{texto}</span>
+              </Link>
+            );
+          })}
         </div>
       </nav>
 
