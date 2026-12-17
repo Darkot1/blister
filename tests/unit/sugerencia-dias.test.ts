@@ -35,6 +35,15 @@ describe("diasSugeridos", () => {
     expect(r.get("c2")).toBe("d3");
   });
 
+  it("las citas sin día antes de una con día terminan justo antes de ese día", () => {
+    // El "le toca" del plan ya cuenta la cita del miércoles (Día 2), así que diría Día 3.
+    const r = diasSugeridos(
+      [cita("c1", 0), cita("c2", 2, { rutina: { planId: "p1", orden: 2 } }), cita("c3", 4)],
+      new Map([["a1", plan("d3")]]),
+    );
+    expect([r.get("c1"), r.get("c3")]).toEqual(["d1", "d3"]);
+  });
+
   it("no cuenta las canceladas ni las que no son de entrenamiento", () => {
     const r = diasSugeridos(
       [cita("c1", 0, { estado: "cancelada" }), cita("c2", 1, { tipo: "valoracion" }), cita("c3", 2)],
