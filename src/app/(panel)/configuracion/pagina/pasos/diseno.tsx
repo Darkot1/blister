@@ -1,6 +1,6 @@
 "use client";
 
-import { PanelDiseno } from "../diseno";
+import { PanelDiseno } from "../diseno/panel";
 import type { PropsPaso } from "./comun";
 
 export function PasoDiseno({ b, actualizar, errores }: PropsPaso) {
