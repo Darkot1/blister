@@ -4,6 +4,8 @@ export const PAGINAS_LEGALES = [
   { href: "/privacidad", texto: "Privacidad" },
   { href: "/terminos", texto: "Términos" },
   { href: "/cookies", texto: "Cookies" },
+  { href: "/seguridad", texto: "Seguridad" },
+  { href: "/eliminar-cuenta", texto: "Eliminar cuenta" },
 ] as const;
 
 /** Enlaces a los textos legales, para los pies de página. */
