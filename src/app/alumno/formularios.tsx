@@ -6,7 +6,7 @@ import { BotonEnvio } from "@/components/ui/boton-envio";
 import { BotonAccion } from "@/components/ui/boton-accion";
 import { Aviso } from "@/components/ui/aviso";
 import type { EstadoFormulario } from "@/lib/validaciones/alumno";
-import { conectarAlumno, empezarMiEntreno, pedirEnlaceAlumno } from "./acciones";
+import { conectarAlumno, empezarMiEntreno, entrarConCodigo, pedirEnlaceAlumno } from "./acciones";
 
 const inicial: EstadoFormulario = {};
 
@@ -17,14 +17,7 @@ const inicial: EstadoFormulario = {};
 export function FormularioCorreoAlumno({ token }: { token?: string }) {
   const [estado, accion] = useActionState(pedirEnlaceAlumno, inicial);
 
-  if (estado.ok) {
-    return (
-      <Aviso tipo="exito">
-        Te mandamos un enlace a <strong>{estado.valores?.correo}</strong>. Ábrelo en este mismo navegador para entrar. Si no llega en unos
-        minutos, revisa la carpeta de spam.
-      </Aviso>
-    );
-  }
+  if (estado.ok) return <FormularioCodigo correo={estado.valores?.correo ?? ""} token={token} />;
 
   return (
     <form action={accion} className="space-y-4" noValidate>
@@ -38,6 +31,30 @@ export function FormularioCorreoAlumno({ token }: { token?: string }) {
         defaultValue={estado.valores?.correo} errores={estado.errores?.correo} />
       <BotonEnvio className="w-full" textoPendiente="Enviando…">Mandarme el enlace</BotonEnvio>
     </form>
+  );
+}
+
+/**
+ * Después de mandar el correo: entrar con el código que trae, sin depender de en qué navegador se abra el enlace.
+ * El enlace del correo sigue sirviendo igual.
+ */
+function FormularioCodigo({ correo, token }: { correo: string; token?: string }) {
+  const [estado, accion] = useActionState(entrarConCodigo, inicial);
+  return (
+    <div className="space-y-4">
+      <Aviso tipo="exito">
+        Te mandamos un correo a <strong>{correo}</strong>. Escribe aquí el código que trae, o abre el enlace en este mismo navegador. Si
+        no llega en unos minutos, revisa la carpeta de spam.
+      </Aviso>
+      <form action={accion} className="space-y-4" noValidate>
+        <input type="hidden" name="correo" value={correo} />
+        {token && <input type="hidden" name="token" value={token} />}
+        {estado.error && <Aviso>{estado.error}</Aviso>}
+        <Campo etiqueta="Código del correo" nombre="codigo" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*"
+          maxLength={10} required defaultValue={estado.valores?.codigo} errores={estado.errores?.codigo} />
+        <BotonEnvio className="w-full" textoPendiente="Entrando…">Entrar</BotonEnvio>
+      </form>
+    </div>
   );
 }
 

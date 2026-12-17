@@ -18,6 +18,7 @@ import {
 } from "@/lib/calendario";
 import { CalendarioSemana, type CitaVista } from "./semana";
 import { RutinasSemana } from "./rutinas-semana";
+import { diasSugeridos } from "@/lib/entrenamiento/sugerencia-dias";
 
 export const metadata: Metadata = { title: "Calendario" };
 
@@ -90,10 +91,14 @@ async function Agenda({ searchParams }: { searchParams: PageProps<"/calendario">
     rutina: c.sesion_id ? (rutinaDe.get(c.sesion_id) ?? null) : null,
     sesionId: c.sesion_id,
     plan: planes.get(c.alumno_id) ?? null,
+    diaSugeridoId: null,
     // El estado de Google solo tiene sentido en las citas propias (van a mi calendario).
     google: !google || c.entrenador_id !== usuarioId ? null : c.google_error ? "error" : c.google_evento_id ? "sincronizada" : "pendiente",
     googleError: c.google_error,
   }));
+  // Citas de entrenamiento sin día: cada una sugiere el día que sigue en el plan, no todas el mismo.
+  const sugeridos = diasSugeridos(vista, planes);
+  for (const c of vista) c.diaSugeridoId = sugeridos.get(c.id) ?? null;
   const activos = (activosBd ?? []).map((a) => ({
     id: a.id,
     nombre: `${a.nombres} ${a.apellidos}`,

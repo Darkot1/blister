@@ -60,6 +60,30 @@ export async function pedirEnlaceAlumno(_: EstadoFormulario, formData: FormData)
   return { ok: true, valores };
 }
 
+const esquemaCodigo = z.object({
+  correo: z.email("Escribe un correo válido").trim().toLowerCase(),
+  codigo: z.string().trim().regex(/^\d{6,10}$/, "Escribe el código de números que llegó en el correo"),
+});
+
+/**
+ * Entra con el código que trae el mismo correo del enlace. Sirve cuando el enlace se abre en otro
+ * navegador (por ejemplo, el de la app de correo): el código se escribe aquí y la sesión queda en este.
+ */
+export async function entrarConCodigo(_: EstadoFormulario, formData: FormData): Promise<EstadoFormulario> {
+  const token = formData.get("token");
+  const valores = { correo: String(formData.get("correo") ?? ""), codigo: String(formData.get("codigo") ?? "") };
+  const datos = esquemaCodigo.safeParse({ correo: formData.get("correo"), codigo: formData.get("codigo") });
+  if (!datos.success) return { errores: z.flattenError(datos.error).fieldErrors, valores };
+
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.auth.verifyOtp({ email: datos.data.correo, token: datos.data.codigo, type: "email" });
+  if (error) {
+    if (error.code === "over_request_rate_limit") return { error: "Hiciste muchos intentos. Espera unos minutos.", valores };
+    return { errores: { codigo: ["El código no es correcto o ya venció. Pide otro correo si hace falta."] }, valores };
+  }
+  redirect(esTokenAcceso(token) ? `/alumno/acceso/${token}` : "/alumno");
+}
+
 /** Con la sesión abierta, conecta la cuenta con el alumno del enlace. */
 export async function conectarAlumno(token: string): Promise<{ error?: string } | void> {
   if (!esTokenAcceso(token)) return { error: "Este enlace no es válido." };
