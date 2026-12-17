@@ -42,9 +42,11 @@ export default function PaginaEliminarCuenta() {
       <ul>
         <li>
           Tus datos los registró tu entrenador, que es quien decide sobre ellos.
-          Pídele que te elimine de su espacio: puede hacerlo desde tu ficha y se
-          borran al momento tu ficha de ingreso, mediciones, fotos, notas y
-          planes.
+          Pídele que te elimine de su espacio. Si aún no tienes sesiones ni
+          citas, puede hacerlo desde tu ficha y se borran al momento tu ficha de
+          ingreso, mediciones, fotos, notas y planes. Si ya entrenaste con él,
+          se borran dentro de los 15 días hábiles siguientes a tu pedido, y las
+          sesiones y citas pasadas quedan como historial de su espacio.
         </li>
         <li>
           Si prefieres, escríbenos a <strong>{RESPONSABLE.correo}</strong> y le

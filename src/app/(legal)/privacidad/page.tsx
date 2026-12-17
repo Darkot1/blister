@@ -61,7 +61,7 @@ const PLAZOS = [
   {
     datos: "Ficha del alumno: datos de salud, mediciones, fotos, notas, planes y constancias",
     plazo:
-      "Mientras el entrenador lo tenga como alumno. Si lo elimina, se borran al momento. Sus sesiones y citas pasadas quedan como historial del espacio mientras este exista.",
+      "Mientras el entrenador lo tenga como alumno. Si no tiene sesiones ni citas, el entrenador puede eliminarlo desde la app y se borra al momento. Si las tiene, se borra a pedido del alumno dentro de 15 días hábiles; las sesiones y citas pasadas quedan como historial del espacio.",
   },
   {
     datos: "Datos de salud de un alumno que revoca su autorización",
@@ -185,8 +185,9 @@ export default function PaginaPrivacidad() {
         </li>
         <li><strong>Google</strong>, para entrar con Google y para Google Calendar si lo conectas.</li>
         <li>
-          <strong>Telegram</strong>, solo si el entrenador conecta el bot: le enviamos su agenda y avisos, que pueden incluir el nombre de
-          sus alumnos y la hora de sus citas.
+          <strong>Telegram</strong>, solo si el entrenador conecta el bot. Por ahí le enviamos su agenda y avisos, y por ahí nos manda
+          mensajes, notas de voz y fotos de progreso de sus alumnos. Todo eso puede incluir nombres, horarios y datos de salud. Las notas
+          de voz se convierten en texto con Groq.
         </li>
         <li>
           <strong>Proveedores de inteligencia artificial</strong> (OpenRouter, Groq y Google AI Studio), solo cuando un entrenador convoca una
